@@ -129,10 +129,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "75939179",
       "covered_at": "2026-10-23T13:06:11.548277+00:00"
+    },
+    {
+      "story_id": "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
+      "title": "Israel Launches Crackdown in West Bank After Deadly Attack",
+      "url": "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
+      "source": "New York Times",
+      "published_at": "2026-10-24T11:04:10+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "75963269",
+      "covered_at": "2026-10-24T11:53:28.075573+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-23T13:06:11.548292+00:00",
+  "updated_at": "2026-10-24T11:53:28.075585+00:00",
   "story_ids": [
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
@@ -143,6 +153,7 @@
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
+    "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
     "d938cabc6cb3525c145a4e10e53f9fd57b837c4dbb6aba9f98ef0a21abaaa536",
     "f895a5dd3601687754d83432d1790129f8746a44a1e56b2caccd929a82cec22c",
@@ -161,7 +172,8 @@
     "https://www.foxnews.com/politics/ice-crackdown-divides-swing-state-candidates-as-gop-nominee-vows-to-mandate-sheriff-cooperation",
     "https://www.foxnews.com/world/43-years-after-beirut-terror-attack-killed-241-americans-rabbi-recalls-chaplains-extraordinary-response",
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
-    "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html"
+    "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
+    "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html"
   ],
   "titles": [
     "43 years after beirut terror attack killed 241 americans, rabbi recalls chaplains’ extraordinary response",
@@ -171,6 +183,7 @@
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
     "ice crackdown divides swing state candidates as gop nominee vows to mandate sheriff cooperation",
+    "israel launches crackdown in west bank after deadly attack",
     "kildunne drops to bench as england ring changes",
     "mariah carey wins bitter legal battle with brother as $20m lawsuit over tell-all memoir is tossed",
     "michigan midterm elections 2026: key races, candidates and past results - nbc news",
