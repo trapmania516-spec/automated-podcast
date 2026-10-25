@@ -149,16 +149,27 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "75972850",
       "covered_at": "2026-10-25T06:31:00.752161+00:00"
+    },
+    {
+      "story_id": "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
+      "title": "Public Colleges Are Passing the $50,000-a-Year Mark. For Locals.",
+      "url": "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
+      "source": "New York Times",
+      "published_at": "2026-10-25T11:11:21+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "75975592",
+      "covered_at": "2026-10-25T12:11:00.149795+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-25T06:31:00.752175+00:00",
+  "updated_at": "2026-10-25T12:11:00.149808+00:00",
   "story_ids": [
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
     "19d155f08394d75aad6f6e08ea84413a0e0a6479dd247eafbc6d677c4ac4849d",
     "1cc1748fe475573514c8b3be325b289a7c2d411cbc39abcd3f3582ff607acc02",
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
+    "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
@@ -185,7 +196,8 @@
     "https://www.foxnews.com/world/43-years-after-beirut-terror-attack-killed-241-americans-rabbi-recalls-chaplains-extraordinary-response",
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
-    "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html"
+    "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
+    "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html"
   ],
   "titles": [
     "43 years after beirut terror attack killed 241 americans, rabbi recalls chaplains’ extraordinary response",
@@ -202,6 +214,7 @@
     "morning news brief",
     "obama jokes about the ‘well-known evil empire, canada’ - cnn",
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
+    "public colleges are passing the $50,000-a-year mark. for locals.",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news"
   ]
 }
