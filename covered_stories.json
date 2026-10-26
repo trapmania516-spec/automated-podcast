@@ -159,10 +159,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "75975592",
       "covered_at": "2026-10-25T12:11:00.149795+00:00"
+    },
+    {
+      "story_id": "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
+      "title": "Marci Webber Killed Her Child. When Should the Mental Hospital Free Her?",
+      "url": "https://www.nytimes.com/2026/10/25/us/marci-webber-mental-hospital-lindsay-clancy.html",
+      "source": "New York Times",
+      "published_at": "2026-10-26T11:36:50+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "75997250",
+      "covered_at": "2026-10-26T12:25:15.337185+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-25T12:11:00.149808+00:00",
+  "updated_at": "2026-10-26T12:25:15.337199+00:00",
   "story_ids": [
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
@@ -175,6 +185,7 @@
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
+    "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
     "d938cabc6cb3525c145a4e10e53f9fd57b837c4dbb6aba9f98ef0a21abaaa536",
@@ -197,7 +208,8 @@
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
     "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
-    "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html"
+    "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
+    "https://www.nytimes.com/2026/10/25/us/marci-webber-mental-hospital-lindsay-clancy.html"
   ],
   "titles": [
     "43 years after beirut terror attack killed 241 americans, rabbi recalls chaplains’ extraordinary response",
@@ -209,6 +221,7 @@
     "ice crackdown divides swing state candidates as gop nominee vows to mandate sheriff cooperation",
     "israel launches crackdown in west bank after deadly attack",
     "kildunne drops to bench as england ring changes",
+    "marci webber killed her child. when should the mental hospital free her?",
     "mariah carey wins bitter legal battle with brother as $20m lawsuit over tell-all memoir is tossed",
     "michigan midterm elections 2026: key races, candidates and past results - nbc news",
     "morning news brief",
