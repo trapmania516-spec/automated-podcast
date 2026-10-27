@@ -169,10 +169,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "75997250",
       "covered_at": "2026-10-26T12:25:15.337185+00:00"
+    },
+    {
+      "story_id": "7e4d640522177df8ea65e1797b7b12f42ac7147005ee8119dcdd531621aaaec9",
+      "title": "Trump takes campaign blitz to Texas with one week until midterms and more top headlines",
+      "url": "https://www.foxnews.com/us/trump-takes-campaign-blitz-texas-one-week-until-midterms-more-top-headlines",
+      "source": "Fox News",
+      "published_at": "2026-10-27T11:20:23+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76026165",
+      "covered_at": "2026-10-27T12:19:29.660537+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-26T12:25:15.337199+00:00",
+  "updated_at": "2026-10-27T12:19:29.660548+00:00",
   "story_ids": [
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
@@ -182,6 +192,7 @@
     "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
+    "7e4d640522177df8ea65e1797b7b12f42ac7147005ee8119dcdd531621aaaec9",
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
@@ -204,6 +215,7 @@
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
     "https://www.foxnews.com/outkick-sports/presidents-cup-hero-jacob-bridgeman-joins-president-trump-stage-south-carolina-leads-clemson-chant",
     "https://www.foxnews.com/politics/ice-crackdown-divides-swing-state-candidates-as-gop-nominee-vows-to-mandate-sheriff-cooperation",
+    "https://www.foxnews.com/us/trump-takes-campaign-blitz-texas-one-week-until-midterms-more-top-headlines",
     "https://www.foxnews.com/world/43-years-after-beirut-terror-attack-killed-241-americans-rabbi-recalls-chaplains-extraordinary-response",
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
@@ -228,6 +240,7 @@
     "obama jokes about the ‘well-known evil empire, canada’ - cnn",
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
     "public colleges are passing the $50,000-a-year mark. for locals.",
-    "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news"
+    "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
+    "trump takes campaign blitz to texas with one week until midterms and more top headlines"
   ]
 }
