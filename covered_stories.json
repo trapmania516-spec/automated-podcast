@@ -179,11 +179,22 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76026165",
       "covered_at": "2026-10-27T12:19:29.660537+00:00"
+    },
+    {
+      "story_id": "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
+      "title": "A Historic Show of Strength for Israel’s Arab Minority",
+      "url": "https://www.nytimes.com/2026/10/27/world/middleeast/israel-election-arab-parties.html",
+      "source": "New York Times",
+      "published_at": "2026-10-28T11:32:42+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76048953",
+      "covered_at": "2026-10-28T12:23:32.057672+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-27T12:19:29.660548+00:00",
+  "updated_at": "2026-10-28T12:23:32.057695+00:00",
   "story_ids": [
+    "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
     "19d155f08394d75aad6f6e08ea84413a0e0a6479dd247eafbc6d677c4ac4849d",
@@ -221,10 +232,12 @@
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
     "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
     "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
-    "https://www.nytimes.com/2026/10/25/us/marci-webber-mental-hospital-lindsay-clancy.html"
+    "https://www.nytimes.com/2026/10/25/us/marci-webber-mental-hospital-lindsay-clancy.html",
+    "https://www.nytimes.com/2026/10/27/world/middleeast/israel-election-arab-parties.html"
   ],
   "titles": [
     "43 years after beirut terror attack killed 241 americans, rabbi recalls chaplains’ extraordinary response",
+    "a historic show of strength for israel’s arab minority",
     "a.i. and its dangers are embedded in the midterm elections",
     "another woman alleges sexual assault at fraternity near university of chicago - cnn",
     "chemical tank explodes in ohio, forcing evacuations",
