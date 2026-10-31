@@ -209,10 +209,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76085649",
       "covered_at": "2026-10-30T12:21:11.479454+00:00"
+    },
+    {
+      "story_id": "908e1da1a36e8a505a02bdf0beb4603da293535e233aef9697a8458f5266e514",
+      "title": "Politics: Latest and breaking political news today - Politico",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9BS2lMcWVoRUFmbUg3clFmemhrdDFidF84ZVJ3dnVQWko3LVpwR0p5N2ZnSXJtN2trMk1ILXlkUXJBbjlqcTF2eA?oc=5",
+      "source": "Politico via Google News",
+      "published_at": "2026-10-31T11:17:59+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76098339",
+      "covered_at": "2026-10-31T11:54:04.367786+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-30T12:21:11.479469+00:00",
+  "updated_at": "2026-10-31T11:54:04.367801+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -227,6 +237,7 @@
     "7e4d640522177df8ea65e1797b7b12f42ac7147005ee8119dcdd531621aaaec9",
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
     "8795df926896a4be740f960806560b188d2a0987771093030a0dd69dbb3bc78f",
+    "908e1da1a36e8a505a02bdf0beb4603da293535e233aef9697a8458f5266e514",
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
@@ -239,6 +250,7 @@
   "urls": [
     "https://abcnews.com/US/wireStory/chemical-tank-explodes-ohio-forcing-evacuations-prompting-fears-137440182",
     "https://news.google.com/rss/articles/CBMiREFVX3lxTFAwRHNwRVVrUGtMdlJEMEpUcEswNUY3eFhtVVBkbUhvOTlZNExzdmlHa21neHJuZ3hFUGI2RENpci0yQi1R?oc=5",
+    "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9BS2lMcWVoRUFmbUg3clFmemhrdDFidF84ZVJ3dnVQWko3LVpwR0p5N2ZnSXJtN2trMk1ILXlkUXJBbjlqcTF2eA?oc=5",
     "https://news.google.com/rss/articles/CBMickFVX3lxTE5VWE96aXR0S3I2YjZPYWRXb21UM1lCZXoxbFdDenBTUzdjMmJHUjljRTdFc3hHQm9DTlBiSXIzRGg1c1U4N05MbHk0OFhtSVNpc2RNcWZhMzdpRldLWE5jYzd0cEZQRV8zR1d1VUtWWWlYQQ?oc=5",
     "https://news.google.com/rss/articles/CBMif0FVX3lxTE5Hc0VQb0lGZm1CT3hLa0FOdzhkeWtfbGpxMkNIbWdyVnU3SEE3SXhFLVQxd0pzVUhmdmREYnByNjNSbWFTejI3Slc4a0lQdUhBbnFCNE1MQTdYclJmOThoaklzQ0x3RHFCQ0JHQzQtS2Q4X0ZETlZ2allsUUFTRzQ?oc=5",
     "https://news.google.com/rss/articles/CBMihgFBVV95cUxQYVZCQUh5cXdJVnVIbFZYSG9qa0lDM1BndGVoNFRNbk96cEJ1bmtyMldIWFgydXI0Q3BRWldEVm1VZDZIZmh4YTAwTmpDeTZucF96QkxtYmN3UExrMjQtaS1ZUTJNYW1xeGx6Sm92OEV1S1pqNDdtQVp3ODN1LXd1WUdpTmxPUQ?oc=5",
@@ -276,6 +288,7 @@
     "michigan midterm elections 2026: key races, candidates and past results - nbc news",
     "morning news brief",
     "obama jokes about the ‘well-known evil empire, canada’ - cnn",
+    "politics: latest and breaking political news today - politico",
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
