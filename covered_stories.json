@@ -219,10 +219,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76098339",
       "covered_at": "2026-10-31T11:54:04.367786+00:00"
+    },
+    {
+      "story_id": "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
+      "title": "Australia’s campaign finance laws face their ‘Citizens United’ moment - Politico",
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSGRGNjhyeXoxcmVxREpMd0loU0NQcVAwX1RNaVVMOHMyMjJJLU5BY3AzQXVrNGstZ3ByY0xicXp5YldTLVdRaE9SN3dobnVnVVZ6Z29zb21CRjhPNHM4TTVQOWVWSDRKbXNfeWVibndlVDNYdEJUMzdNNTZuNk1uX0d4aWtDVk16YUtmQVpGZ0huQlZSWWNTX0dYa3gyaE1JRFo4QzRpZTQxZGtpUDBpQ2llOGo4UTA?oc=5",
+      "source": "Politico via Google News",
+      "published_at": "2026-11-01T11:18:00+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76111516",
+      "covered_at": "2026-11-01T12:03:13.460269+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-10-31T11:54:04.367801+00:00",
+  "updated_at": "2026-11-01T12:03:13.460294+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -241,6 +251,7 @@
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
+    "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
     "d938cabc6cb3525c145a4e10e53f9fd57b837c4dbb6aba9f98ef0a21abaaa536",
@@ -256,6 +267,7 @@
     "https://news.google.com/rss/articles/CBMihgFBVV95cUxQYVZCQUh5cXdJVnVIbFZYSG9qa0lDM1BndGVoNFRNbk96cEJ1bmtyMldIWFgydXI0Q3BRWldEVm1VZDZIZmh4YTAwTmpDeTZucF96QkxtYmN3UExrMjQtaS1ZUTJNYW1xeGx6Sm92OEV1S1pqNDdtQVp3ODN1LXd1WUdpTmxPUQ?oc=5",
     "https://news.google.com/rss/articles/CBMiogFBVV95cUxQamo1WlhRUTl4eGFicHo0cllPQ0s2Q051UDNTb1o1UGI1bUVsT1RIVGxIdXF4YmNGSWlxelpxQkE1NjVVTkhXTU5mRTNRRVVqQ2tBc2pRUktmcU4xRFFLQWdEby03NDBpR0VvWEhPWThhNGE0cVhCdFMxUlp5RVF2Njl1VUZYN0kxQ2tiOVhPQTZ5eUFDLWp0ak1BZDNqTUZfVFE?oc=5",
     "https://news.google.com/rss/articles/CBMiswFBVV95cUxNX250WGNmOUw5T01lRmNodGkxSHZBcUg5cmJWQVBmV1J0V1pzalNLQWlLd3I3SHo4WDg2SWhobm1pNGhLX0Z1M0RWTmpHdzYyNGx0Nmk5TXoyOVFkemxrMGZwd1A2TE1KMWNWS3czZE9vOXFfcmtWV3d2TnRIRjVMM3VaSlFjNlFtTTB2Rzh6THlFOGtVVHpkMlB5QTZyc1FEM1Q0ZGtXdnBfUVlOTXJ6UzRXbw?oc=5",
+    "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSGRGNjhyeXoxcmVxREpMd0loU0NQcVAwX1RNaVVMOHMyMjJJLU5BY3AzQXVrNGstZ3ByY0xicXp5YldTLVdRaE9SN3dobnVnVVZ6Z29zb21CRjhPNHM4TTVQOWVWSDRKbXNfeWVibndlVDNYdEJUMzdNNTZuNk1uX0d4aWtDVk16YUtmQVpGZ0huQlZSWWNTX0dYa3gyaE1JRFo4QzRpZTQxZGtpUDBpQ2llOGo4UTA?oc=5",
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
@@ -277,6 +289,7 @@
     "a historic show of strength for israel’s arab minority",
     "a.i. and its dangers are embedded in the midterm elections",
     "another woman alleges sexual assault at fraternity near university of chicago - cnn",
+    "australia’s campaign finance laws face their ‘citizens united’ moment - politico",
     "chemical tank explodes in ohio, forcing evacuations",
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
