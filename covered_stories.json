@@ -229,10 +229,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76111516",
       "covered_at": "2026-11-01T12:03:13.460269+00:00"
+    },
+    {
+      "story_id": "531cb6b0b3add1521d2a3673dfa8212f6ff7ca9930a54e086cf5b46846d90583",
+      "title": "The midterms are reshaping the landscape for Trump and Democrats. What's next? - USA Today",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNVkY3WHczMExXTnkzck1qam9FeFAtM3NnZzR2OGxlRU5BRG1CdElwMDRSSFVwZEczN3QwSHVRUmk4alZaTmktVTU5X3F2NnVOdXJQaVg2SmhFV1JhcFlKMDAyeHVsWmJDbUVqUGUyOFdhdFlZbFdaMEM1Y3dJT0prUDI5LUl0Z0dXNzJmRHhUZ190dXN2bUpSWDN0bmZKSlZzeXFxOXBjcmFNcm1ta2F3ZjRhOFl0czlobWZQeg?oc=5",
+      "source": "USA Today via Google News",
+      "published_at": "2026-11-02T11:34:00+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76134642",
+      "covered_at": "2026-11-02T12:35:23.790515+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-01T12:03:13.460294+00:00",
+  "updated_at": "2026-11-02T12:35:23.790528+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -242,6 +252,7 @@
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
     "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
+    "531cb6b0b3add1521d2a3673dfa8212f6ff7ca9930a54e086cf5b46846d90583",
     "676baf0ecc6b7242a494387880f56c536cf28da5b746b50562d93b975dba19fd",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
     "7e4d640522177df8ea65e1797b7b12f42ac7147005ee8119dcdd531621aaaec9",
@@ -268,6 +279,7 @@
     "https://news.google.com/rss/articles/CBMiogFBVV95cUxQamo1WlhRUTl4eGFicHo0cllPQ0s2Q051UDNTb1o1UGI1bUVsT1RIVGxIdXF4YmNGSWlxelpxQkE1NjVVTkhXTU5mRTNRRVVqQ2tBc2pRUktmcU4xRFFLQWdEby03NDBpR0VvWEhPWThhNGE0cVhCdFMxUlp5RVF2Njl1VUZYN0kxQ2tiOVhPQTZ5eUFDLWp0ak1BZDNqTUZfVFE?oc=5",
     "https://news.google.com/rss/articles/CBMiswFBVV95cUxNX250WGNmOUw5T01lRmNodGkxSHZBcUg5cmJWQVBmV1J0V1pzalNLQWlLd3I3SHo4WDg2SWhobm1pNGhLX0Z1M0RWTmpHdzYyNGx0Nmk5TXoyOVFkemxrMGZwd1A2TE1KMWNWS3czZE9vOXFfcmtWV3d2TnRIRjVMM3VaSlFjNlFtTTB2Rzh6THlFOGtVVHpkMlB5QTZyc1FEM1Q0ZGtXdnBfUVlOTXJ6UzRXbw?oc=5",
     "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSGRGNjhyeXoxcmVxREpMd0loU0NQcVAwX1RNaVVMOHMyMjJJLU5BY3AzQXVrNGstZ3ByY0xicXp5YldTLVdRaE9SN3dobnVnVVZ6Z29zb21CRjhPNHM4TTVQOWVWSDRKbXNfeWVibndlVDNYdEJUMzdNNTZuNk1uX0d4aWtDVk16YUtmQVpGZ0huQlZSWWNTX0dYa3gyaE1JRFo4QzRpZTQxZGtpUDBpQ2llOGo4UTA?oc=5",
+    "https://news.google.com/rss/articles/CBMivAFBVV95cUxNVkY3WHczMExXTnkzck1qam9FeFAtM3NnZzR2OGxlRU5BRG1CdElwMDRSSFVwZEczN3QwSHVRUmk4alZaTmktVTU5X3F2NnVOdXJQaVg2SmhFV1JhcFlKMDAyeHVsWmJDbUVqUGUyOFdhdFlZbFdaMEM1Y3dJT0prUDI5LUl0Z0dXNzJmRHhUZ190dXN2bUpSWDN0bmZKSlZzeXFxOXBjcmFNcm1ta2F3ZjRhOFl0czlobWZQeg?oc=5",
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
@@ -305,6 +317,7 @@
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
+    "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
     "trump floats nominating ted cruz to supreme court for future vacancy - usa today",
     "trump takes campaign blitz to texas with one week until midterms and more top headlines"
   ]
