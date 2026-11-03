@@ -239,10 +239,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76134642",
       "covered_at": "2026-11-02T12:35:23.790515+00:00"
+    },
+    {
+      "story_id": "954ac7fd0243c2bd40d2c363bcb50793c0a5e24d84931fb690d5a4a26109f59f",
+      "title": "Control of Congress is at stake today. And, judge to consider motion in Clancy case",
+      "url": "https://www.npr.org/2026/11/03/g-s1-151445/up-first-newsletter-midterms-election-day-iran-war-lindsay-clancy",
+      "source": "NPR News",
+      "published_at": "2026-11-03T11:43:49+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76153413",
+      "covered_at": "2026-11-03T12:12:39.795377+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-02T12:35:23.790528+00:00",
+  "updated_at": "2026-11-03T12:12:39.795395+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -260,6 +270,7 @@
     "8795df926896a4be740f960806560b188d2a0987771093030a0dd69dbb3bc78f",
     "908e1da1a36e8a505a02bdf0beb4603da293535e233aef9697a8458f5266e514",
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
+    "954ac7fd0243c2bd40d2c363bcb50793c0a5e24d84931fb690d5a4a26109f59f",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
@@ -289,6 +300,7 @@
     "https://www.foxnews.com/us/trump-takes-campaign-blitz-texas-one-week-until-midterms-more-top-headlines",
     "https://www.foxnews.com/world/43-years-after-beirut-terror-attack-killed-241-americans-rabbi-recalls-chaplains-extraordinary-response",
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
+    "https://www.npr.org/2026/11/03/g-s1-151445/up-first-newsletter-midterms-election-day-iran-war-lindsay-clancy",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
     "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
     "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
@@ -303,6 +315,7 @@
     "another woman alleges sexual assault at fraternity near university of chicago - cnn",
     "australia’s campaign finance laws face their ‘citizens united’ moment - politico",
     "chemical tank explodes in ohio, forcing evacuations",
+    "control of congress is at stake today. and, judge to consider motion in clancy case",
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
     "ice crackdown divides swing state candidates as gop nominee vows to mandate sheriff cooperation",
