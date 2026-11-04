@@ -249,10 +249,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76153413",
       "covered_at": "2026-11-03T12:12:39.795377+00:00"
+    },
+    {
+      "story_id": "417264daf64d7e918b46d0268f8c09722333d1bf048f9b34bcda58e49b1444eb",
+      "title": "World reacts to Democrats' midterm elections victory",
+      "url": "https://www.npr.org/2026/11/04/nx-s1-6028664/world-reacts-midterm-elections",
+      "source": "NPR News",
+      "published_at": "2026-11-04T12:34:35+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76174559",
+      "covered_at": "2026-11-04T13:32:12.029837+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-03T12:12:39.795395+00:00",
+  "updated_at": "2026-11-04T13:32:12.029848+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -260,6 +270,7 @@
     "19d155f08394d75aad6f6e08ea84413a0e0a6479dd247eafbc6d677c4ac4849d",
     "1cc1748fe475573514c8b3be325b289a7c2d411cbc39abcd3f3582ff607acc02",
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
+    "417264daf64d7e918b46d0268f8c09722333d1bf048f9b34bcda58e49b1444eb",
     "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
     "531cb6b0b3add1521d2a3673dfa8212f6ff7ca9930a54e086cf5b46846d90583",
@@ -301,6 +312,7 @@
     "https://www.foxnews.com/world/43-years-after-beirut-terror-attack-killed-241-americans-rabbi-recalls-chaplains-extraordinary-response",
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
     "https://www.npr.org/2026/11/03/g-s1-151445/up-first-newsletter-midterms-election-day-iran-war-lindsay-clancy",
+    "https://www.npr.org/2026/11/04/nx-s1-6028664/world-reacts-midterm-elections",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
     "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
     "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
@@ -332,6 +344,7 @@
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
     "trump floats nominating ted cruz to supreme court for future vacancy - usa today",
-    "trump takes campaign blitz to texas with one week until midterms and more top headlines"
+    "trump takes campaign blitz to texas with one week until midterms and more top headlines",
+    "world reacts to democrats' midterm elections victory"
   ]
 }
