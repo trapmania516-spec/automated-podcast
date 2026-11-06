@@ -259,10 +259,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76174559",
       "covered_at": "2026-11-04T13:32:12.029837+00:00"
+    },
+    {
+      "story_id": "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
+      "title": "After cancer surgery, Pope Leo embarks on Latin America trip",
+      "url": "https://www.npr.org/2026/11/06/nx-s1-6032454/pope-leo-latin-america-trip",
+      "source": "NPR News",
+      "published_at": "2026-11-06T09:19:57+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76207111",
+      "covered_at": "2026-11-06T10:08:13.496672+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-04T13:32:12.029848+00:00",
+  "updated_at": "2026-11-06T10:08:13.496683+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -284,6 +294,7 @@
     "954ac7fd0243c2bd40d2c363bcb50793c0a5e24d84931fb690d5a4a26109f59f",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
+    "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
@@ -313,6 +324,7 @@
     "https://www.npr.org/2026/10/23/nx-s1-6003504/morning-news-brief",
     "https://www.npr.org/2026/11/03/g-s1-151445/up-first-newsletter-midterms-election-day-iran-war-lindsay-clancy",
     "https://www.npr.org/2026/11/04/nx-s1-6028664/world-reacts-midterm-elections",
+    "https://www.npr.org/2026/11/06/nx-s1-6032454/pope-leo-latin-america-trip",
     "https://www.nytimes.com/2026/10/22/business/media/ai-disinfo-chatbots-elections.html",
     "https://www.nytimes.com/2026/10/24/world/middleeast/israel-military-hebron-west-bank.html",
     "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
@@ -324,6 +336,7 @@
     "43 years after beirut terror attack killed 241 americans, rabbi recalls chaplains’ extraordinary response",
     "a historic show of strength for israel’s arab minority",
     "a.i. and its dangers are embedded in the midterm elections",
+    "after cancer surgery, pope leo embarks on latin america trip",
     "another woman alleges sexual assault at fraternity near university of chicago - cnn",
     "australia’s campaign finance laws face their ‘citizens united’ moment - politico",
     "chemical tank explodes in ohio, forcing evacuations",
