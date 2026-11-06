@@ -225,6 +225,7 @@ episode. Explain the main story, important background, major issues,
 and why the topic matters. Use readable paragraphs and relevant search
 terms naturally. Do not invent facts, quotations, dates, or statistics.
 Do not claim to have checked sources that were not supplied.
+Do not mention or name major news publications, including CNN, BBC, Reuters, or Fox News, in the title or description.
 End with two to four relevant hashtags.
 
 TAGS:
