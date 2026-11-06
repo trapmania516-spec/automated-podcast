@@ -20,8 +20,13 @@ MODEL = os.getenv(
     "gemini-3.5-flash-lite",
 )
 
-AI_DISCLOSURE = (
-    "Contains AI-generated narration and synthetic AI voiceover."
+AI_DISCLOSURE = "contains AI"
+
+BANNED_PUBLICATION_NAMES = (
+    "CNN",
+    "BBC",
+    "Reuters",
+    "Fox News",
 )
 
 MAX_ATTEMPTS = 6
@@ -212,10 +217,10 @@ Write one compelling, accurate, search-friendly YouTube title
 under 100 characters. Do not use misleading clickbait.
 
 DESCRIPTION:
-The very first sentence must be exactly:
-"{AI_DISCLOSURE}"
+The description must begin with exactly this lowercase disclosure, followed by one blank line:
+{AI_DISCLOSURE}
 
-After that sentence, write a useful description of this specific
+Do not add punctuation or any other words to the disclosure. After the blank line, write a useful description of this specific
 episode. Explain the main story, important background, major issues,
 and why the topic matters. Use readable paragraphs and relevant search
 terms naturally. Do not invent facts, quotations, dates, or statistics.
@@ -262,16 +267,23 @@ Return valid JSON only in this exact structure:
     if not description:
         raise ValueError("No YouTube description was generated.")
 
-    # Enforce the required disclosure as the opening sentence.
+    # Enforce the exact disclosure and required blank line.
     description = re.sub(
-        r"^\s*" + re.escape(AI_DISCLOSURE),
+        r"^\s*(?:contains\s+AI|Contains AI-generated narration and synthetic AI voiceover\.)",
         "",
         description,
         count=1,
         flags=re.IGNORECASE,
     ).strip()
-
     description = AI_DISCLOSURE + "\n\n" + description
+
+    # Keep major news-publication names out of episode titles and descriptions.
+    for publication in BANNED_PUBLICATION_NAMES:
+        pattern = r"(?<!\w)" + re.escape(publication) + r"(?!\w)"
+        if re.search(pattern, title + "\n" + description, re.IGNORECASE):
+            raise ValueError(
+                f"Generated metadata mentions a prohibited news publication: {publication}"
+            )
 
     if not isinstance(tags, list):
         raise ValueError("Generated tags are not in list format.")
