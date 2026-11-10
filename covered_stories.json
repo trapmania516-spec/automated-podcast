@@ -309,14 +309,25 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76265658",
       "covered_at": "2026-11-09T12:40:41.436565+00:00"
+    },
+    {
+      "story_id": "0c9135d03928b8c5e3c3d060de377c2fb716f599f03ce64535cbaf5051eebf1d",
+      "title": "PAUL MAURO: Sanctuary states have a DMV problem — and Trump can demand answers",
+      "url": "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
+      "source": "Fox News",
+      "published_at": "2026-11-10T12:00:13+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76283954",
+      "covered_at": "2026-11-10T12:23:49.426757+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-09T12:40:41.436581+00:00",
+  "updated_at": "2026-11-10T12:23:49.426770+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
     "0b599878bd463d608cff537f7b2809c5e650e50062d27cf94b57853348a1df39",
+    "0c9135d03928b8c5e3c3d060de377c2fb716f599f03ce64535cbaf5051eebf1d",
     "19d155f08394d75aad6f6e08ea84413a0e0a6479dd247eafbc6d677c4ac4849d",
     "1cc1748fe475573514c8b3be325b289a7c2d411cbc39abcd3f3582ff607acc02",
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
@@ -363,6 +374,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
+    "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
     "https://www.foxnews.com/outkick-sports/presidents-cup-hero-jacob-bridgeman-joins-president-trump-stage-south-carolina-leads-clemson-chant",
     "https://www.foxnews.com/politics/ice-crackdown-divides-swing-state-candidates-as-gop-nominee-vows-to-mandate-sheriff-cooperation",
@@ -403,6 +415,7 @@
     "morning news brief",
     "nvidia’s stock price set to drop after investigation into ceo jensen huang",
     "obama jokes about the ‘well-known evil empire, canada’ - cnn",
+    "paul mauro: sanctuary states have a dmv problem — and trump can demand answers",
     "politics: latest and breaking political news today - politico",
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
     "public colleges are passing the $50,000-a-year mark. for locals.",
