@@ -319,10 +319,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76283954",
       "covered_at": "2026-11-10T12:23:49.426757+00:00"
+    },
+    {
+      "story_id": "39c9ad23efffb40dd83131d1ab657bd8d37b48280c2a17f7deead8ae7213523c",
+      "title": "Hundreds of schools in Italy, UK evacuated over 'hoax' bomb threats",
+      "url": "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
+      "source": "CNBC - Top News",
+      "published_at": "2026-11-11T11:44:56+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76300479",
+      "covered_at": "2026-11-11T12:57:44.267199+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-10T12:23:49.426770+00:00",
+  "updated_at": "2026-11-11T12:57:44.267215+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -331,6 +341,7 @@
     "19d155f08394d75aad6f6e08ea84413a0e0a6479dd247eafbc6d677c4ac4849d",
     "1cc1748fe475573514c8b3be325b289a7c2d411cbc39abcd3f3582ff607acc02",
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
+    "39c9ad23efffb40dd83131d1ab657bd8d37b48280c2a17f7deead8ae7213523c",
     "417264daf64d7e918b46d0268f8c09722333d1bf048f9b34bcda58e49b1444eb",
     "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
@@ -373,6 +384,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxNVkY3WHczMExXTnkzck1qam9FeFAtM3NnZzR2OGxlRU5BRG1CdElwMDRSSFVwZEczN3QwSHVRUmk4alZaTmktVTU5X3F2NnVOdXJQaVg2SmhFV1JhcFlKMDAyeHVsWmJDbUVqUGUyOFdhdFlZbFdaMEM1Y3dJT0prUDI5LUl0Z0dXNzJmRHhUZ190dXN2bUpSWDN0bmZKSlZzeXFxOXBjcmFNcm1ta2F3ZjRhOFl0czlobWZQeg?oc=5",
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
+    "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
     "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
@@ -404,6 +416,7 @@
     "control of congress is at stake today. and, judge to consider motion in clancy case",
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
+    "hundreds of schools in italy, uk evacuated over 'hoax' bomb threats",
     "ice crackdown divides swing state candidates as gop nominee vows to mandate sheriff cooperation",
     "israel launches crackdown in west bank after deadly attack",
     "kansas governor election live results 2026 - ap news",
