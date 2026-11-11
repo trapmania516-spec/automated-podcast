@@ -161,10 +161,11 @@ jobs:
           git push origin HEAD:main
 
       - name: Save generated files
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: podcast-${{ github.run_number }}
           path: output/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 1
