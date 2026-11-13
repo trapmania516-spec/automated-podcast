@@ -339,10 +339,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76315600",
       "covered_at": "2026-11-12T12:45:57.902691+00:00"
+    },
+    {
+      "story_id": "ccdfd7e2bb653cc4f87ad9877006c9b3823106c64c0f1b9fcbfcfd21c0ad69fe",
+      "title": "NHL’s next media deal will test the league’s strength",
+      "url": "https://www.cnbc.com/2026/11/13/nhls-next-media-deal-will-test-the-leagues-strength.html",
+      "source": "CNBC - Top News",
+      "published_at": "2026-11-13T11:48:56+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76336671",
+      "covered_at": "2026-11-13T12:50:51.494786+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-12T12:45:57.902708+00:00",
+  "updated_at": "2026-11-13T12:50:51.494800+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -373,6 +383,7 @@
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
+    "ccdfd7e2bb653cc4f87ad9877006c9b3823106c64c0f1b9fcbfcfd21c0ad69fe",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
     "d938cabc6cb3525c145a4e10e53f9fd57b837c4dbb6aba9f98ef0a21abaaa536",
     "f6b74bc39dffb7ded672043135c3b69c59299c82538ada09851ecf3b9405b91f",
@@ -396,6 +407,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
+    "https://www.cnbc.com/2026/11/13/nhls-next-media-deal-will-test-the-leagues-strength.html",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
     "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
@@ -439,6 +451,7 @@
     "mississippi u.s. senate election live results 2026 - ap news",
     "morning news brief",
     "nfl and all its teams honored memory of military service members on veterans day without any fumbles",
+    "nhl’s next media deal will test the league’s strength",
     "nvidia’s stock price set to drop after investigation into ceo jensen huang",
     "obama jokes about the ‘well-known evil empire, canada’ - cnn",
     "paul mauro: sanctuary states have a dmv problem — and trump can demand answers",
