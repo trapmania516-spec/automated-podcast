@@ -359,10 +359,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76363074",
       "covered_at": "2026-11-14T12:32:38.936765+00:00"
+    },
+    {
+      "story_id": "47a51219e70e45c74447db3e484706074db8ebb5a75d6dd96afcbfe87103cf1a",
+      "title": "Mississippi - AP News",
+      "url": "https://news.google.com/rss/articles/CBMiSkFVX3lxTE1RUWtvaDFDdkpYZVFRR0I3RmVVRUE1dmNuRW1uaFo0d0FJUzRseTZPN2ZyVlJIU2tld0hhZllOT3BoM2d5T1ZqZm13?oc=5",
+      "source": "Associated Press via Google News",
+      "published_at": "2026-11-15T11:34:15+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76386752",
+      "covered_at": "2026-11-15T12:23:03.552472+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-14T12:32:38.936776+00:00",
+  "updated_at": "2026-11-15T12:23:03.552485+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -373,6 +383,7 @@
     "2b0739b25b8ff22923ce98a305fb9747c6f49fef98dc65cefa3711a34b57794e",
     "39c9ad23efffb40dd83131d1ab657bd8d37b48280c2a17f7deead8ae7213523c",
     "417264daf64d7e918b46d0268f8c09722333d1bf048f9b34bcda58e49b1444eb",
+    "47a51219e70e45c74447db3e484706074db8ebb5a75d6dd96afcbfe87103cf1a",
     "4aabddbc44cca1fada69234b2e7a6b4e7a493d29ef5208ec5272ec74783dad70",
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
     "531cb6b0b3add1521d2a3673dfa8212f6ff7ca9930a54e086cf5b46846d90583",
@@ -406,6 +417,7 @@
     "https://news.google.com/rss/articles/CBMiP0FVX3lxTE9fRi02OXd4bXBMeDZqWl9nMVZwbF9YY3QyQzluc1o4U2RIR1VWMGR6VjVzTjVuSlFtOVVpeWhRRQ?oc=5",
     "https://news.google.com/rss/articles/CBMiREFVX3lxTFAwRHNwRVVrUGtMdlJEMEpUcEswNUY3eFhtVVBkbUhvOTlZNExzdmlHa21neHJuZ3hFUGI2RENpci0yQi1R?oc=5",
     "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9BS2lMcWVoRUFmbUg3clFmemhrdDFidF84ZVJ3dnVQWko3LVpwR0p5N2ZnSXJtN2trMk1ILXlkUXJBbjlqcTF2eA?oc=5",
+    "https://news.google.com/rss/articles/CBMiSkFVX3lxTE1RUWtvaDFDdkpYZVFRR0I3RmVVRUE1dmNuRW1uaFo0d0FJUzRseTZPN2ZyVlJIU2tld0hhZllOT3BoM2d5T1ZqZm13?oc=5",
     "https://news.google.com/rss/articles/CBMibEFVX3lxTFBUM0VmeFZ2SjF1RGJlVENLazFvbHZxWjRIYUlNMFlKal9sRW1ySS1UQWo4djh3cWpLcXJLWWFuWXBmdkllMTd2aVRhWF9YZFM5ZGRmN3pxZW5nWERXMjREbTVDeGF2RXRfM3ZTUw?oc=5",
     "https://news.google.com/rss/articles/CBMickFVX3lxTE5VWE96aXR0S3I2YjZPYWRXb21UM1lCZXoxbFdDenBTUzdjMmJHUjljRTdFc3hHQm9DTlBiSXIzRGg1c1U4N05MbHk0OFhtSVNpc2RNcWZhMzdpRldLWE5jYzd0cEZQRV8zR1d1VUtWWWlYQQ?oc=5",
     "https://news.google.com/rss/articles/CBMidkFVX3lxTE1nWHBNNWZibldPNElQNFdGbHpZVmdlaFY0em9Va3BrSlZ6djdaV0ZYQWdXLVIyQm1rb2xpeVdueDdvRmRZdjc3SEJ4WFk0V1ZqWW1zUG12eEpoVmxnbXd1SlpITzBEMHVlZVNyTlE0ekYwVmRQS2c?oc=5",
@@ -460,6 +472,7 @@
     "marci webber killed her child. when should the mental hospital free her?",
     "mariah carey wins bitter legal battle with brother as $20m lawsuit over tell-all memoir is tossed",
     "michigan midterm elections 2026: key races, candidates and past results - nbc news",
+    "mississippi - ap news",
     "mississippi u.s. senate election live results 2026 - ap news",
     "morning news brief",
     "nfl and all its teams honored memory of military service members on veterans day without any fumbles",
