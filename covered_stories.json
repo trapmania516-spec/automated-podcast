@@ -369,10 +369,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76386752",
       "covered_at": "2026-11-15T12:23:03.552472+00:00"
+    },
+    {
+      "story_id": "977abc04116a1b90cc8acc2afc220242fdcaae5566acba305c19b5ab65ae14d4",
+      "title": "FAA Outages Spark Funding Fight - CNN",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPTzNwb0VpUHRuVk1XTXlBXzJOREFHd0g2WXd4SFRZVU1NV21ULUtWYzg5NlB3X3lkLTJOaHowM2xMamd6RzZGTFlFWFNSNWpSMW1IRUdPb08tTy1jRHpSNV9vU24xQm93Q1hWZkJlWjY2NjdPcVRKX2dCUmdnbjVpNm5LcDlIWUpQczhTeTNBU2xoM1E?oc=5",
+      "source": "CNN via Google News",
+      "published_at": "2026-11-16T12:00:26+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76400803",
+      "covered_at": "2026-11-16T12:34:14.366517+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-15T12:23:03.552485+00:00",
+  "updated_at": "2026-11-16T12:34:14.366530+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -399,6 +409,7 @@
     "92531318ac792afa0757fd689ec9e121b42a44d6816787c7f250c90e12cb67f9",
     "9537aa0a29918ea12076c26281ff0e0f31979977116242c04b956ace3ebccc63",
     "954ac7fd0243c2bd40d2c363bcb50793c0a5e24d84931fb690d5a4a26109f59f",
+    "977abc04116a1b90cc8acc2afc220242fdcaae5566acba305c19b5ab65ae14d4",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
@@ -424,6 +435,7 @@
     "https://news.google.com/rss/articles/CBMif0FVX3lxTE5Hc0VQb0lGZm1CT3hLa0FOdzhkeWtfbGpxMkNIbWdyVnU3SEE3SXhFLVQxd0pzVUhmdmREYnByNjNSbWFTejI3Slc4a0lQdUhBbnFCNE1MQTdYclJmOThoaklzQ0x3RHFCQ0JHQzQtS2Q4X0ZETlZ2allsUUFTRzQ?oc=5",
     "https://news.google.com/rss/articles/CBMifkFVX3lxTE40QzF6VWVSbVp6Zkx1Q0I1OGU4aG5UVTdmMDM5UTdIVTNDd0t5RmJ1RHUxVW9DMmVialI4TWxCMERpUy1pTk1la01IS1ZVdFJJUnJGNmdBX29GU2M5ZlVqaDJ5VFctbUZtRXpLbVlpNGlYNDdkdkM0UEhod0Jmdw?oc=5",
     "https://news.google.com/rss/articles/CBMihgFBVV95cUxQYVZCQUh5cXdJVnVIbFZYSG9qa0lDM1BndGVoNFRNbk96cEJ1bmtyMldIWFgydXI0Q3BRWldEVm1VZDZIZmh4YTAwTmpDeTZucF96QkxtYmN3UExrMjQtaS1ZUTJNYW1xeGx6Sm92OEV1S1pqNDdtQVp3ODN1LXd1WUdpTmxPUQ?oc=5",
+    "https://news.google.com/rss/articles/CBMikwFBVV95cUxPTzNwb0VpUHRuVk1XTXlBXzJOREFHd0g2WXd4SFRZVU1NV21ULUtWYzg5NlB3X3lkLTJOaHowM2xMamd6RzZGTFlFWFNSNWpSMW1IRUdPb08tTy1jRHpSNV9vU24xQm93Q1hWZkJlWjY2NjdPcVRKX2dCUmdnbjVpNm5LcDlIWUpQczhTeTNBU2xoM1E?oc=5",
     "https://news.google.com/rss/articles/CBMiogFBVV95cUxQamo1WlhRUTl4eGFicHo0cllPQ0s2Q051UDNTb1o1UGI1bUVsT1RIVGxIdXF4YmNGSWlxelpxQkE1NjVVTkhXTU5mRTNRRVVqQ2tBc2pRUktmcU4xRFFLQWdEby03NDBpR0VvWEhPWThhNGE0cVhCdFMxUlp5RVF2Njl1VUZYN0kxQ2tiOVhPQTZ5eUFDLWp0ak1BZDNqTUZfVFE?oc=5",
     "https://news.google.com/rss/articles/CBMiswFBVV95cUxNX250WGNmOUw5T01lRmNodGkxSHZBcUg5cmJWQVBmV1J0V1pzalNLQWlLd3I3SHo4WDg2SWhobm1pNGhLX0Z1M0RWTmpHdzYyNGx0Nmk5TXoyOVFkemxrMGZwd1A2TE1KMWNWS3czZE9vOXFfcmtWV3d2TnRIRjVMM3VaSlFjNlFtTTB2Rzh6THlFOGtVVHpkMlB5QTZyc1FEM1Q0ZGtXdnBfUVlOTXJ6UzRXbw?oc=5",
     "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSGRGNjhyeXoxcmVxREpMd0loU0NQcVAwX1RNaVVMOHMyMjJJLU5BY3AzQXVrNGstZ3ByY0xicXp5YldTLVdRaE9SN3dobnVnVVZ6Z29zb21CRjhPNHM4TTVQOWVWSDRKbXNfeWVibndlVDNYdEJUMzdNNTZuNk1uX0d4aWtDVk16YUtmQVpGZ0huQlZSWWNTX0dYa3gyaE1JRFo4QzRpZTQxZGtpUDBpQ2llOGo4UTA?oc=5",
@@ -462,6 +474,7 @@
     "australia’s campaign finance laws face their ‘citizens united’ moment - politico",
     "chemical tank explodes in ohio, forcing evacuations",
     "control of congress is at stake today. and, judge to consider motion in clancy case",
+    "faa outages spark funding fight - cnn",
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
     "hundreds of schools in italy, uk evacuated over 'hoax' bomb threats",
