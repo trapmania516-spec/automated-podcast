@@ -379,10 +379,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76400803",
       "covered_at": "2026-11-16T12:34:14.366517+00:00"
+    },
+    {
+      "story_id": "7de928a733576d78e0f3ceada8e2b3c9d058d0bf7d970fb88a1efb2926f0a50a",
+      "title": "Trump Asia trip live updates: Trump and Quad leaders gather in Manila",
+      "url": "https://abcnews.com/Politics/live-updates/trump-asia-trip-2026?id=138187702",
+      "source": "ABC News",
+      "published_at": "2026-11-17T11:44:40+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76420884",
+      "covered_at": "2026-11-17T12:33:37.199126+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-16T12:34:14.366530+00:00",
+  "updated_at": "2026-11-17T12:33:37.199140+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -400,6 +410,7 @@
     "676baf0ecc6b7242a494387880f56c536cf28da5b746b50562d93b975dba19fd",
     "71c87f8a6b713dabb59003e2964e6dfaf41fc44e27f59b49ead802d1f3ed49d9",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
+    "7de928a733576d78e0f3ceada8e2b3c9d058d0bf7d970fb88a1efb2926f0a50a",
     "7e4d640522177df8ea65e1797b7b12f42ac7147005ee8119dcdd531621aaaec9",
     "7e77ce72a020f0c17c86329e2bb88e564d6c4ac27f0b321bad7c0c4b9d7b9759",
     "84c19465ff4be904928c28fe99e22a58dc5e8df254c4f9d168cfd1b89a6b6bb9",
@@ -424,6 +435,7 @@
     "f8e15b865b4999e0993b4affab2903555b56c351b4d23c5245d8c77b998cfc66"
   ],
   "urls": [
+    "https://abcnews.com/Politics/live-updates/trump-asia-trip-2026?id=138187702",
     "https://abcnews.com/US/wireStory/chemical-tank-explodes-ohio-forcing-evacuations-prompting-fears-137440182",
     "https://news.google.com/rss/articles/CBMiP0FVX3lxTE9fRi02OXd4bXBMeDZqWl9nMVZwbF9YY3QyQzluc1o4U2RIR1VWMGR6VjVzTjVuSlFtOVVpeWhRRQ?oc=5",
     "https://news.google.com/rss/articles/CBMiREFVX3lxTFAwRHNwRVVrUGtMdlJEMEpUcEswNUY3eFhtVVBkbUhvOTlZNExzdmlHa21neHJuZ3hFUGI2RENpci0yQi1R?oc=5",
@@ -499,6 +511,7 @@
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
+    "trump asia trip live updates: trump and quad leaders gather in manila",
     "trump floats nominating ted cruz to supreme court for future vacancy - usa today",
     "trump takes campaign blitz to texas with one week until midterms and more top headlines",
     "world reacts to democrats' midterm elections victory"
