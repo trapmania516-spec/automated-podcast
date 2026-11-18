@@ -389,10 +389,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76420884",
       "covered_at": "2026-11-17T12:33:37.199126+00:00"
+    },
+    {
+      "story_id": "bb33a888ff666c42d2d84827c604115119fc1cb2ba6f04e467af7d338bc1ff69",
+      "title": "Iran live updates: Tehran claims drone attack targeting US sites in Kuwait",
+      "url": "https://abcnews.com/International/live-updates/iran-live-updates-tanker-attacked-strait-hormuz-ukmto?id=138171071",
+      "source": "ABC News",
+      "published_at": "2026-11-18T11:50:31+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76446732",
+      "covered_at": "2026-11-18T12:36:31.122125+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-17T12:33:37.199140+00:00",
+  "updated_at": "2026-11-18T12:36:31.122139+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -425,6 +435,7 @@
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
+    "bb33a888ff666c42d2d84827c604115119fc1cb2ba6f04e467af7d338bc1ff69",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
     "ccdfd7e2bb653cc4f87ad9877006c9b3823106c64c0f1b9fcbfcfd21c0ad69fe",
     "d4af335eaef7f0353b4e6b2614c3be4378c676c17b3b603a0d3409bbe06370ad",
@@ -435,6 +446,7 @@
     "f8e15b865b4999e0993b4affab2903555b56c351b4d23c5245d8c77b998cfc66"
   ],
   "urls": [
+    "https://abcnews.com/International/live-updates/iran-live-updates-tanker-attacked-strait-hormuz-ukmto?id=138171071",
     "https://abcnews.com/Politics/live-updates/trump-asia-trip-2026?id=138187702",
     "https://abcnews.com/US/wireStory/chemical-tank-explodes-ohio-forcing-evacuations-prompting-fears-137440182",
     "https://news.google.com/rss/articles/CBMiP0FVX3lxTE9fRi02OXd4bXBMeDZqWl9nMVZwbF9YY3QyQzluc1o4U2RIR1VWMGR6VjVzTjVuSlFtOVVpeWhRRQ?oc=5",
@@ -491,6 +503,7 @@
     "headlines - politico",
     "hundreds of schools in italy, uk evacuated over 'hoax' bomb threats",
     "ice crackdown divides swing state candidates as gop nominee vows to mandate sheriff cooperation",
+    "iran live updates: tehran claims drone attack targeting us sites in kuwait",
     "israel launches crackdown in west bank after deadly attack",
     "kansas governor election live results 2026 - ap news",
     "kildunne drops to bench as england ring changes",
