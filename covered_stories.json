@@ -399,10 +399,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76446732",
       "covered_at": "2026-11-18T12:36:31.122125+00:00"
+    },
+    {
+      "story_id": "cbcdd7a38a85ed97ddce7cf1102f8e2eb76a3ad03ec6182c20d280ab2830ff94",
+      "title": "Strongmen ‘friends,’ AI’s potential and other takeaways from Trump’s China trip and sit-down with Putin and Xi - CNN",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE44dTd6Qk9GYTFVZ2wtbm5kYWVoMG1KN3BpazZrRkNnTFZCZGFrUk1PeG5ld3E5WFhXTXVvMnVPUzFNRjM5N1Y2aDk3V3VuREFpZmdPRnVkSkhoSUFHaE5yQ1Q1Z2JNaldGdENYa3duVnJJZGFneE5LX0kxME4?oc=5",
+      "source": "CNN via Google News",
+      "published_at": "2026-11-19T11:51:10+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76463783",
+      "covered_at": "2026-11-19T12:48:47.281392+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-18T12:36:31.122139+00:00",
+  "updated_at": "2026-11-19T12:48:47.281406+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -437,6 +447,7 @@
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "bb33a888ff666c42d2d84827c604115119fc1cb2ba6f04e467af7d338bc1ff69",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
+    "cbcdd7a38a85ed97ddce7cf1102f8e2eb76a3ad03ec6182c20d280ab2830ff94",
     "ccdfd7e2bb653cc4f87ad9877006c9b3823106c64c0f1b9fcbfcfd21c0ad69fe",
     "d4af335eaef7f0353b4e6b2614c3be4378c676c17b3b603a0d3409bbe06370ad",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
@@ -457,6 +468,7 @@
     "https://news.google.com/rss/articles/CBMickFVX3lxTE5VWE96aXR0S3I2YjZPYWRXb21UM1lCZXoxbFdDenBTUzdjMmJHUjljRTdFc3hHQm9DTlBiSXIzRGg1c1U4N05MbHk0OFhtSVNpc2RNcWZhMzdpRldLWE5jYzd0cEZQRV8zR1d1VUtWWWlYQQ?oc=5",
     "https://news.google.com/rss/articles/CBMidkFVX3lxTE1nWHBNNWZibldPNElQNFdGbHpZVmdlaFY0em9Va3BrSlZ6djdaV0ZYQWdXLVIyQm1rb2xpeVdueDdvRmRZdjc3SEJ4WFk0V1ZqWW1zUG12eEpoVmxnbXd1SlpITzBEMHVlZVNyTlE0ekYwVmRQS2c?oc=5",
     "https://news.google.com/rss/articles/CBMif0FVX3lxTE5Hc0VQb0lGZm1CT3hLa0FOdzhkeWtfbGpxMkNIbWdyVnU3SEE3SXhFLVQxd0pzVUhmdmREYnByNjNSbWFTejI3Slc4a0lQdUhBbnFCNE1MQTdYclJmOThoaklzQ0x3RHFCQ0JHQzQtS2Q4X0ZETlZ2allsUUFTRzQ?oc=5",
+    "https://news.google.com/rss/articles/CBMifEFVX3lxTE44dTd6Qk9GYTFVZ2wtbm5kYWVoMG1KN3BpazZrRkNnTFZCZGFrUk1PeG5ld3E5WFhXTXVvMnVPUzFNRjM5N1Y2aDk3V3VuREFpZmdPRnVkSkhoSUFHaE5yQ1Q1Z2JNaldGdENYa3duVnJJZGFneE5LX0kxME4?oc=5",
     "https://news.google.com/rss/articles/CBMifkFVX3lxTE40QzF6VWVSbVp6Zkx1Q0I1OGU4aG5UVTdmMDM5UTdIVTNDd0t5RmJ1RHUxVW9DMmVialI4TWxCMERpUy1pTk1la01IS1ZVdFJJUnJGNmdBX29GU2M5ZlVqaDJ5VFctbUZtRXpLbVlpNGlYNDdkdkM0UEhod0Jmdw?oc=5",
     "https://news.google.com/rss/articles/CBMihgFBVV95cUxQYVZCQUh5cXdJVnVIbFZYSG9qa0lDM1BndGVoNFRNbk96cEJ1bmtyMldIWFgydXI0Q3BRWldEVm1VZDZIZmh4YTAwTmpDeTZucF96QkxtYmN3UExrMjQtaS1ZUTJNYW1xeGx6Sm92OEV1S1pqNDdtQVp3ODN1LXd1WUdpTmxPUQ?oc=5",
     "https://news.google.com/rss/articles/CBMikwFBVV95cUxPTzNwb0VpUHRuVk1XTXlBXzJOREFHd0g2WXd4SFRZVU1NV21ULUtWYzg5NlB3X3lkLTJOaHowM2xMamd6RzZGTFlFWFNSNWpSMW1IRUdPb08tTy1jRHpSNV9vU24xQm93Q1hWZkJlWjY2NjdPcVRKX2dCUmdnbjVpNm5LcDlIWUpQczhTeTNBU2xoM1E?oc=5",
@@ -523,6 +535,7 @@
     "presidents cup hero jacob bridgeman joins president trump on stage in south carolina, leads clemson chant",
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
+    "strongmen ‘friends,’ ai’s potential and other takeaways from trump’s china trip and sit-down with putin and xi - cnn",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
     "trump asia trip live updates: trump and quad leaders gather in manila",
     "trump floats nominating ted cruz to supreme court for future vacancy - usa today",
