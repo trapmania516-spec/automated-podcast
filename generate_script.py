@@ -112,6 +112,7 @@ def generate_content_with_retry(client, prompt, max_retries=6):
 
     groq_key = os.getenv("GROQ_API_KEY")
     groq_last_error = None
+    groq_last_error = None
     if groq_key:
         groq_model = os.getenv("GROQ_TEXT_MODEL", "openai/gpt-oss-120b")
         for attempt in range(max_retries):
