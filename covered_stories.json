@@ -439,10 +439,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76523019",
       "covered_at": "2026-11-22T12:40:54.319617+00:00"
+    },
+    {
+      "story_id": "65244f455426fb74309fcb302a0d67472086883e3154d08d0249583a2fa0efdd",
+      "title": "Stocks making the biggest moves Monday: Zoom, Hewlett Packard Enterprise, Agilent & more",
+      "url": "https://www.cnbc.com/2026/11/23/stocks-moving-the-most-today-live-updates.html",
+      "source": "CNBC - Top News",
+      "published_at": "2026-11-23T22:29:24+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76545581",
+      "covered_at": "2026-11-23T23:25:19.727839+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-22T12:40:54.319631+00:00",
+  "updated_at": "2026-11-23T23:25:19.727850+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -459,6 +469,7 @@
     "4ea5b3f5e477710fcdb021c33e0122f0a2a12f309a0f99782db694fa52b54b6a",
     "531cb6b0b3add1521d2a3673dfa8212f6ff7ca9930a54e086cf5b46846d90583",
     "62756a8bb585387477a3f4eeff655b09c368a33ffb3613035a6fea5afd05bb88",
+    "65244f455426fb74309fcb302a0d67472086883e3154d08d0249583a2fa0efdd",
     "676baf0ecc6b7242a494387880f56c536cf28da5b746b50562d93b975dba19fd",
     "71c87f8a6b713dabb59003e2964e6dfaf41fc44e27f59b49ead802d1f3ed49d9",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
@@ -516,6 +527,7 @@
     "https://www.cbsnews.com/news/recipe-apple-cider-risotto-with-bacon-and-butternut-squash",
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
     "https://www.cnbc.com/2026/11/13/nhls-next-media-deal-will-test-the-leagues-strength.html",
+    "https://www.cnbc.com/2026/11/23/stocks-moving-the-most-today-live-updates.html",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
     "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
@@ -573,6 +585,7 @@
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "recipe: apple cider risotto with bacon and butternut squash",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
+    "stocks making the biggest moves monday: zoom, hewlett packard enterprise, agilent & more",
     "strongmen ‘friends,’ ai’s potential and other takeaways from trump’s china trip and sit-down with putin and xi - cnn",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
     "trump asia trip live updates: trump and quad leaders gather in manila",
