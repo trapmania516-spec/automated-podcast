@@ -449,10 +449,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76545581",
       "covered_at": "2026-11-23T23:25:19.727839+00:00"
+    },
+    {
+      "story_id": "988f787fd10f57823770eae140854fa28e79d48ecbb8a86ceb6f3119f7566e61",
+      "title": "Armed men take hostages at supermarket in Cartagena, Colombia",
+      "url": "https://www.cbsnews.com/news/cartagena-colombia-hostages-supermarket",
+      "source": "CBS News",
+      "published_at": "2026-11-24T20:59:44+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76567104",
+      "covered_at": "2026-11-24T22:02:56.635914+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-23T23:25:19.727850+00:00",
+  "updated_at": "2026-11-24T22:02:56.635930+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -484,6 +494,7 @@
     "9537aa0a29918ea12076c26281ff0e0f31979977116242c04b956ace3ebccc63",
     "954ac7fd0243c2bd40d2c363bcb50793c0a5e24d84931fb690d5a4a26109f59f",
     "977abc04116a1b90cc8acc2afc220242fdcaae5566acba305c19b5ab65ae14d4",
+    "988f787fd10f57823770eae140854fa28e79d48ecbb8a86ceb6f3119f7566e61",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
@@ -524,6 +535,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxNVkY3WHczMExXTnkzck1qam9FeFAtM3NnZzR2OGxlRU5BRG1CdElwMDRSSFVwZEczN3QwSHVRUmk4alZaTmktVTU5X3F2NnVOdXJQaVg2SmhFV1JhcFlKMDAyeHVsWmJDbUVqUGUyOFdhdFlZbFdaMEM1Y3dJT0prUDI5LUl0Z0dXNzJmRHhUZ190dXN2bUpSWDN0bmZKSlZzeXFxOXBjcmFNcm1ta2F3ZjRhOFl0czlobWZQeg?oc=5",
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
+    "https://www.cbsnews.com/news/cartagena-colombia-hostages-supermarket",
     "https://www.cbsnews.com/news/recipe-apple-cider-risotto-with-bacon-and-butternut-squash",
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
     "https://www.cnbc.com/2026/11/13/nhls-next-media-deal-will-test-the-leagues-strength.html",
@@ -555,6 +567,7 @@
     "a.i. and its dangers are embedded in the midterm elections",
     "after cancer surgery, pope leo embarks on latin america trip",
     "another woman alleges sexual assault at fraternity near university of chicago - cnn",
+    "armed men take hostages at supermarket in cartagena, colombia",
     "australia’s campaign finance laws face their ‘citizens united’ moment - politico",
     "chemical tank explodes in ohio, forcing evacuations",
     "control of congress is at stake today. and, judge to consider motion in clancy case",
