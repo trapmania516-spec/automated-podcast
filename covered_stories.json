@@ -459,10 +459,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76567104",
       "covered_at": "2026-11-24T22:02:56.635914+00:00"
+    },
+    {
+      "story_id": "c6949d3f0c71fad11f44d688cec6fd6852a6233acf0b25b443247316f3c21bdd",
+      "title": "SpaceX, Musk pledge to donate a share each to active Trump Accounts",
+      "url": "https://www.cnbc.com/2026/11/25/spacex-musk-trump-account-stock.html",
+      "source": "CNBC - Top News",
+      "published_at": "2026-11-25T20:25:09+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76599290",
+      "covered_at": "2026-11-25T21:31:48.122714+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-24T22:02:56.635930+00:00",
+  "updated_at": "2026-11-25T21:31:48.122728+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -501,6 +511,7 @@
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "bb33a888ff666c42d2d84827c604115119fc1cb2ba6f04e467af7d338bc1ff69",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
+    "c6949d3f0c71fad11f44d688cec6fd6852a6233acf0b25b443247316f3c21bdd",
     "cbcdd7a38a85ed97ddce7cf1102f8e2eb76a3ad03ec6182c20d280ab2830ff94",
     "ccdfd7e2bb653cc4f87ad9877006c9b3823106c64c0f1b9fcbfcfd21c0ad69fe",
     "d4af335eaef7f0353b4e6b2614c3be4378c676c17b3b603a0d3409bbe06370ad",
@@ -540,6 +551,7 @@
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
     "https://www.cnbc.com/2026/11/13/nhls-next-media-deal-will-test-the-leagues-strength.html",
     "https://www.cnbc.com/2026/11/23/stocks-moving-the-most-today-live-updates.html",
+    "https://www.cnbc.com/2026/11/25/spacex-musk-trump-account-stock.html",
     "https://www.foxnews.com/entertainment/mariah-carey-wins-bitter-legal-battle-brother-20m-lawsuit-tell-all-memoir-tossed",
     "https://www.foxnews.com/opinion/paul-mauro-sanctuary-states-dmv-problem-trump-can-demand-answers",
     "https://www.foxnews.com/outkick-sports/former-chiefs-falcons-defensive-end-allen-bailey-dead-37",
@@ -598,6 +610,7 @@
     "public colleges are passing the $50,000-a-year mark. for locals.",
     "recipe: apple cider risotto with bacon and butternut squash",
     "rep. ilhan omar says she will move out of her washington, dc, home after federal search - ap news",
+    "spacex, musk pledge to donate a share each to active trump accounts",
     "stocks making the biggest moves monday: zoom, hewlett packard enterprise, agilent & more",
     "strongmen ‘friends,’ ai’s potential and other takeaways from trump’s china trip and sit-down with putin and xi - cnn",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
