@@ -469,10 +469,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76599290",
       "covered_at": "2026-11-25T21:31:48.122714+00:00"
+    },
+    {
+      "story_id": "f0ae95ec73555624e7100b6c7ca87bc778bfa109f424233e0e8119a6ff70e3ae",
+      "title": "Macy’s Thanksgiving Day Parade Upends Plans and Adds Costs for Marching Bands",
+      "url": "https://www.nytimes.com/2026/11/25/nyregion/macys-thanksgiving-day-parade-marching-bands.html",
+      "source": "New York Times",
+      "published_at": "2026-11-26T20:00:35+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76628226",
+      "covered_at": "2026-11-26T20:58:31.330630+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-25T21:31:48.122728+00:00",
+  "updated_at": "2026-11-26T20:58:31.330643+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -517,6 +527,7 @@
     "d4af335eaef7f0353b4e6b2614c3be4378c676c17b3b603a0d3409bbe06370ad",
     "d68c77b171a9b8824bb28a4c23ee5e5c4ef4c22ec29d528020a092a0914affe9",
     "d938cabc6cb3525c145a4e10e53f9fd57b837c4dbb6aba9f98ef0a21abaaa536",
+    "f0ae95ec73555624e7100b6c7ca87bc778bfa109f424233e0e8119a6ff70e3ae",
     "f191b8b0ae8e1988d9764330b0d431e84755d6c128aa883e3a2a05a804684c45",
     "f6b74bc39dffb7ded672043135c3b69c59299c82538ada09851ecf3b9405b91f",
     "f895a5dd3601687754d83432d1790129f8746a44a1e56b2caccd929a82cec22c",
@@ -569,7 +580,8 @@
     "https://www.nytimes.com/2026/10/25/business/california-colleges-costs.html",
     "https://www.nytimes.com/2026/10/25/us/marci-webber-mental-hospital-lindsay-clancy.html",
     "https://www.nytimes.com/2026/10/27/world/middleeast/israel-election-arab-parties.html",
-    "https://www.nytimes.com/2026/11/09/business/nvidia-stock-price-jensen-huang-ceo.html"
+    "https://www.nytimes.com/2026/11/09/business/nvidia-stock-price-jensen-huang-ceo.html",
+    "https://www.nytimes.com/2026/11/25/nyregion/macys-thanksgiving-day-parade-marching-bands.html"
   ],
   "titles": [
     "2026 u.s. house election results - ap news",
@@ -593,6 +605,7 @@
     "israel launches crackdown in west bank after deadly attack",
     "kansas governor election live results 2026 - ap news",
     "kildunne drops to bench as england ring changes",
+    "macy’s thanksgiving day parade upends plans and adds costs for marching bands",
     "marci webber killed her child. when should the mental hospital free her?",
     "mariah carey wins bitter legal battle with brother as $20m lawsuit over tell-all memoir is tossed",
     "michigan midterm elections 2026: key races, candidates and past results - nbc news",
