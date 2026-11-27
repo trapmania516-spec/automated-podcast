@@ -479,10 +479,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76628226",
       "covered_at": "2026-11-26T20:58:31.330630+00:00"
+    },
+    {
+      "story_id": "a216c9b507314b7415254357beff0aa4680b047c12612fc2946942f8d4831ce2",
+      "title": "EXCLUSIVE Hackers breach US Air Force flagship Cloud One computing platform - Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPQnhWb2oyc2Qta3k0bUhwbGZTcWZMREZ0VU41eVNZWDJZTDlBcmMxZzFrLXlmVGJpUHBRbVdBRlNoQU9lWUlIcVpMcXQwWWpyYVJ2eDJQa1ZvNFU5MUFHLWdpQW1BVloyUW5lTUlVSlFpLXJwVHNLMl9fQnBFTTNnemY4Q0JiUkN3SXFndG1pX1l1TmdySFJDOHJlWC1fMnE3cjlaVFB5M1hWbU0?oc=5",
+      "source": "Reuters via Google News",
+      "published_at": "2026-11-27T19:45:22+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76650016",
+      "covered_at": "2026-11-27T20:42:45.464616+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-26T20:58:31.330643+00:00",
+  "updated_at": "2026-11-27T20:42:45.464636+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -516,6 +526,7 @@
     "977abc04116a1b90cc8acc2afc220242fdcaae5566acba305c19b5ab65ae14d4",
     "988f787fd10f57823770eae140854fa28e79d48ecbb8a86ceb6f3119f7566e61",
     "9c66549d620c1cb2fc480e1a73934ad040380c9600e9abd40cd1720a89d6cf31",
+    "a216c9b507314b7415254357beff0aa4680b047c12612fc2946942f8d4831ce2",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
@@ -551,6 +562,7 @@
     "https://news.google.com/rss/articles/CBMikwFBVV95cUxPTzNwb0VpUHRuVk1XTXlBXzJOREFHd0g2WXd4SFRZVU1NV21ULUtWYzg5NlB3X3lkLTJOaHowM2xMamd6RzZGTFlFWFNSNWpSMW1IRUdPb08tTy1jRHpSNV9vU24xQm93Q1hWZkJlWjY2NjdPcVRKX2dCUmdnbjVpNm5LcDlIWUpQczhTeTNBU2xoM1E?oc=5",
     "https://news.google.com/rss/articles/CBMilgFBVV95cUxNQW5DbF9GWDJrVDMwVEJpcHJOMDRSd2FicnFhZjI4Unh4WVdKTnRRSUt6Rl9TV2ZVSDNUT1hGN3RYQVRyWU5FZmRuTlJrWXJJc19zdWxoWXUwVWEzM3psYnNMbnJMMXFWbFluWTMzZExWODF5T1NyQ05wOGJCM0kwNW9oZnpxQ2tMN2dOaElWMnV4bWd6WGc?oc=5",
     "https://news.google.com/rss/articles/CBMiogFBVV95cUxQamo1WlhRUTl4eGFicHo0cllPQ0s2Q051UDNTb1o1UGI1bUVsT1RIVGxIdXF4YmNGSWlxelpxQkE1NjVVTkhXTU5mRTNRRVVqQ2tBc2pRUktmcU4xRFFLQWdEby03NDBpR0VvWEhPWThhNGE0cVhCdFMxUlp5RVF2Njl1VUZYN0kxQ2tiOVhPQTZ5eUFDLWp0ak1BZDNqTUZfVFE?oc=5",
+    "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPQnhWb2oyc2Qta3k0bUhwbGZTcWZMREZ0VU41eVNZWDJZTDlBcmMxZzFrLXlmVGJpUHBRbVdBRlNoQU9lWUlIcVpMcXQwWWpyYVJ2eDJQa1ZvNFU5MUFHLWdpQW1BVloyUW5lTUlVSlFpLXJwVHNLMl9fQnBFTTNnemY4Q0JiUkN3SXFndG1pX1l1TmdySFJDOHJlWC1fMnE3cjlaVFB5M1hWbU0?oc=5",
     "https://news.google.com/rss/articles/CBMisAFBVV95cUxOZTNEZ1JPSkE4cFpLWGRiTUhGYTFBa0J4bEh2enkwN3hEOGV1TzMtMlByZklmT2VRRFk5Z3pzbENhYmFPenB0aUJaQ09SUUI4RUF3YTQ4dTNkUXVIeWRvY1VOeFVJVHh0WmFrLVo3c1lIa1BicTNxc0c4RF9ZYW5hYnJqZkJHNlE3RGdjU2JvZFc1UnF6eE1YWkRzV0FzM3p3OFdLc2tyOW1WZXNyZkpoZA?oc=5",
     "https://news.google.com/rss/articles/CBMiswFBVV95cUxNX250WGNmOUw5T01lRmNodGkxSHZBcUg5cmJWQVBmV1J0V1pzalNLQWlLd3I3SHo4WDg2SWhobm1pNGhLX0Z1M0RWTmpHdzYyNGx0Nmk5TXoyOVFkemxrMGZwd1A2TE1KMWNWS3czZE9vOXFfcmtWV3d2TnRIRjVMM3VaSlFjNlFtTTB2Rzh6THlFOGtVVHpkMlB5QTZyc1FEM1Q0ZGtXdnBfUVlOTXJ6UzRXbw?oc=5",
     "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSGRGNjhyeXoxcmVxREpMd0loU0NQcVAwX1RNaVVMOHMyMjJJLU5BY3AzQXVrNGstZ3ByY0xicXp5YldTLVdRaE9SN3dobnVnVVZ6Z29zb21CRjhPNHM4TTVQOWVWSDRKbXNfeWVibndlVDNYdEJUMzdNNTZuNk1uX0d4aWtDVk16YUtmQVpGZ0huQlZSWWNTX0dYa3gyaE1JRFo4QzRpZTQxZGtpUDBpQ2llOGo4UTA?oc=5",
@@ -596,6 +608,7 @@
     "chemical tank explodes in ohio, forcing evacuations",
     "control of congress is at stake today. and, judge to consider motion in clancy case",
     "dems crash elon musk’s texas honeymoon - politico",
+    "exclusive hackers breach us air force flagship cloud one computing platform - reuters",
     "faa outages spark funding fight - cnn",
     "former chiefs, falcons defensive end allen bailey dead at 37",
     "headlines - politico",
