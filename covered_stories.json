@@ -489,10 +489,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76650016",
       "covered_at": "2026-11-27T20:42:45.464616+00:00"
+    },
+    {
+      "story_id": "70e7395951603ad98d8a278a3f676dec3c794438b896e0a575384198f4bcbead",
+      "title": "Los Angeles hit by 5.0 magnitude earthquake",
+      "url": "https://www.cbsnews.com/news/4-7-earthquake-manhattan-beach",
+      "source": "CBS News",
+      "published_at": "2026-11-28T18:40:31+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76666056",
+      "covered_at": "2026-11-28T19:43:32.439896+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-27T20:42:45.464636+00:00",
+  "updated_at": "2026-11-28T19:43:32.439907+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -511,6 +521,7 @@
     "62756a8bb585387477a3f4eeff655b09c368a33ffb3613035a6fea5afd05bb88",
     "65244f455426fb74309fcb302a0d67472086883e3154d08d0249583a2fa0efdd",
     "676baf0ecc6b7242a494387880f56c536cf28da5b746b50562d93b975dba19fd",
+    "70e7395951603ad98d8a278a3f676dec3c794438b896e0a575384198f4bcbead",
     "71c87f8a6b713dabb59003e2964e6dfaf41fc44e27f59b49ead802d1f3ed49d9",
     "72a99b447da8cf82829ba0fafe35ab2a115d049135802562006e4538d5d8db4c",
     "7de928a733576d78e0f3ceada8e2b3c9d058d0bf7d970fb88a1efb2926f0a50a",
@@ -569,6 +580,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxNVkY3WHczMExXTnkzck1qam9FeFAtM3NnZzR2OGxlRU5BRG1CdElwMDRSSFVwZEczN3QwSHVRUmk4alZaTmktVTU5X3F2NnVOdXJQaVg2SmhFV1JhcFlKMDAyeHVsWmJDbUVqUGUyOFdhdFlZbFdaMEM1Y3dJT0prUDI5LUl0Z0dXNzJmRHhUZ190dXN2bUpSWDN0bmZKSlZzeXFxOXBjcmFNcm1ta2F3ZjRhOFl0czlobWZQeg?oc=5",
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
+    "https://www.cbsnews.com/news/4-7-earthquake-manhattan-beach",
     "https://www.cbsnews.com/news/cartagena-colombia-hostages-supermarket",
     "https://www.cbsnews.com/news/recipe-apple-cider-risotto-with-bacon-and-butternut-squash",
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
@@ -618,6 +630,7 @@
     "israel launches crackdown in west bank after deadly attack",
     "kansas governor election live results 2026 - ap news",
     "kildunne drops to bench as england ring changes",
+    "los angeles hit by 5.0 magnitude earthquake",
     "macy’s thanksgiving day parade upends plans and adds costs for marching bands",
     "marci webber killed her child. when should the mental hospital free her?",
     "mariah carey wins bitter legal battle with brother as $20m lawsuit over tell-all memoir is tossed",
