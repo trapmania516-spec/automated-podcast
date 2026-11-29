@@ -38,6 +38,7 @@ PUBLISHER_NAMES = (
     "Kyiv Post", "The Moscow Times", "The Irish Times",
     "The Sunday Times", "The Daily Telegraph",
 )
+
 SOURCE_NAME_KEYS = {
     "source", "source_name", "publisher", "publisher_name", "publication",
     "publication_name", "outlet", "outlet_name", "feed_title", "feed_name",
@@ -47,6 +48,7 @@ SOURCE_URL_KEYS = {
     "url", "link", "article_url", "source_url", "feed_url", "website",
     "website_url", "source_link", "canonical_url",
 }
+
 GENERIC_SOURCE_PATTERNS = (
     r"\baccording to (?:news reports|media reports|an article|the article|the publication|the outlet|a news outlet)\b",
     r"\bas reported by\b",
@@ -97,8 +99,9 @@ def _add_url_domain(terms, value):
     labels = host.split(".")
     if len(labels) >= 2:
         terms.append(".".join(labels[-2:]))
-    if len(labels[0]) >= 5:
-        terms.append(labels[0])
+    first_label = labels[0]
+    if len(first_label) >= 5:
+        terms.append(first_label)
 
 
 def publication_terms_from_story(story):
@@ -120,11 +123,14 @@ def publication_terms_from_story(story):
 
     if isinstance(story, (dict, list)):
         walk(story)
-    unique, seen = [], set()
+
+    unique = []
+    seen = set()
     for term in terms:
         term = re.sub(r"\s+", " ", str(term)).strip()
-        if term and term.casefold() not in seen:
-            seen.add(term.casefold())
+        normalized = term.casefold()
+        if term and normalized not in seen:
+            seen.add(normalized)
             unique.append(term)
     return unique
 
