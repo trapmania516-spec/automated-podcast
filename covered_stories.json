@@ -499,10 +499,20 @@
       "spreaker_show_id": "7230032",
       "spreaker_episode_id": "76666056",
       "covered_at": "2026-11-28T19:43:32.439896+00:00"
+    },
+    {
+      "story_id": "b91ed6c284e9aa13f038b89aa01cd9236c2597f87c204f84e8696d64e1cc6b88",
+      "title": "Transcript: Rep. Brian Fitzpatrick on \"Face the Nation with Margaret Brennan,\" Nov. 29, 2026",
+      "url": "https://www.cbsnews.com/news/brian-fitzpatrick-pennsylvania-republican-face-the-nation-transcript-11-29-2026",
+      "source": "CBS News",
+      "published_at": "2026-11-29T19:03:11+00:00",
+      "spreaker_show_id": "7230032",
+      "spreaker_episode_id": "76684848",
+      "covered_at": "2026-11-29T19:48:31.321146+00:00"
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-28T19:43:32.439907+00:00",
+  "updated_at": "2026-11-29T19:48:31.321159+00:00",
   "story_ids": [
     "06336d6a38631238cad93b292b8c9d57183f5282de9c5802c7349ad70888ffbf",
     "0a81cf6d64987b89a68c19271f13f5b90eee24d979480f3acc236d42bad23e78",
@@ -540,6 +550,7 @@
     "a216c9b507314b7415254357beff0aa4680b047c12612fc2946942f8d4831ce2",
     "b0f58d85eff2cc56e61ae89bdd063213ac6cb2defca024ec64b59b8efe609b5e",
     "b75c1ede5f4219c392f9c3c397855bc30194a4a9dd466ec739b11bc85bd17372",
+    "b91ed6c284e9aa13f038b89aa01cd9236c2597f87c204f84e8696d64e1cc6b88",
     "ba6875d22eec1861a1fe95e84f410be46fb4f719b9ae062f908854b1a513e9e3",
     "bb33a888ff666c42d2d84827c604115119fc1cb2ba6f04e467af7d338bc1ff69",
     "c1e101398e89af6dde1ec01163e7c25c3e45d73249a2046a9a2c221155f51fae",
@@ -581,6 +592,7 @@
     "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTy0tNDdCQk42ek5nY2RhcE56SmZmNE1TSmo1VVNtZmhLTjN2MkgxNlNEUzJEU2doRkJjWlFLNXJROEZPbEVVcV9faFVJMU9SSEFtTXo5M2JwRElkVzBTSmxWVm96QW9KYmhOVURBbi1UcVFHYUxScmtxVnZ2TktLM3gyN0s2TlhtX04xZmtzTm5qWXl1cnB0RDBlWjZEY3ByRG1yVmYzaEJuN1ZaNTBmNHN4QXp1YUJfR1QxOQ?oc=5",
     "https://www.bbc.co.uk/sport/rugby-union/articles/c3ewe42q4jqzo?at_medium=RSS&at_campaign=rss",
     "https://www.cbsnews.com/news/4-7-earthquake-manhattan-beach",
+    "https://www.cbsnews.com/news/brian-fitzpatrick-pennsylvania-republican-face-the-nation-transcript-11-29-2026",
     "https://www.cbsnews.com/news/cartagena-colombia-hostages-supermarket",
     "https://www.cbsnews.com/news/recipe-apple-cider-risotto-with-bacon-and-butternut-squash",
     "https://www.cnbc.com/2026/11/11/hoax-bomb-threats-schools-italy-uk.html",
@@ -653,6 +665,7 @@
     "stocks making the biggest moves monday: zoom, hewlett packard enterprise, agilent & more",
     "strongmen ‘friends,’ ai’s potential and other takeaways from trump’s china trip and sit-down with putin and xi - cnn",
     "the midterms are reshaping the landscape for trump and democrats. what's next? - usa today",
+    "transcript: rep. brian fitzpatrick on \"face the nation with margaret brennan,\" nov. 29, 2026",
     "trump asia trip live updates: trump and quad leaders gather in manila",
     "trump floats nominating ted cruz to supreme court for future vacancy - usa today",
     "trump takes campaign blitz to texas with one week until midterms and more top headlines",
