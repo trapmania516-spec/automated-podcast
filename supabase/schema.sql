@@ -103,10 +103,11 @@ alter table public.jobs enable row level security;
 alter table public.applications enable row level security;
 
 drop policy if exists "Profiles are publicly readable" on public.profiles;
-create policy "Profiles are publicly readable"
+drop policy if exists "Members can view their own profile" on public.profiles;
+create policy "Members can view their own profile"
 on public.profiles for select
-to anon, authenticated
-using (true);
+to authenticated
+using (id = auth.uid());
 
 drop policy if exists "Members can update their own profile" on public.profiles;
 create policy "Members can update their own profile"
@@ -173,6 +174,7 @@ on public.applications for insert
 to authenticated
 with check (
   applicant_id = auth.uid()
+  and lower(applicant_email) = lower((select auth.jwt() ->> 'email'))
   and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'job_seeker')
   and exists (select 1 from public.jobs j where j.id = job_id and j.status = 'published')
 );
@@ -192,7 +194,7 @@ with check (
 revoke update on public.applications from authenticated;
 grant update (status) on public.applications to authenticated;
 
-grant select on public.profiles to anon, authenticated;
+grant select on public.profiles to authenticated;
 grant update (full_name, company_name) on public.profiles to authenticated;
 grant select on public.jobs to anon, authenticated;
 grant insert, update, delete on public.jobs to authenticated;
