@@ -9,7 +9,8 @@ https://workwell-764.pages.dev/
 ## Applicant features
 
 - Responsive public job feed, keyword and location search, and filters.
-- Detailed job views with responsibilities, requirements and company information.
+- Detailed job views with responsibilities, requirements, company information and role-specific illustrative photos.
+- Optional `image_url` field for listing images; use HTTPS image URLs and avoid implying stock imagery shows the actual employer premises or staff.
 - Job-seeker-only email/password registration and sign-in.
 - A dedicated application interview page with four short screening questions.
 - Every new application is stored with **Pending** status.
@@ -25,7 +26,7 @@ To add or update a listing:
 1. Open the Supabase project dashboard and select **Table Editor → jobs**.
 2. Insert a row or edit an existing row.
 3. Set `employer_id` to `NULL` for Workwell-managed listings.
-4. Fill in title, company, location, employment type, category, summary, responsibilities and requirements.
+4. Fill in title, company, location, employment type, category, summary, responsibilities and requirements. Use **To be confirmed** for employment type if EMJ Limited has not supplied the contract type yet. Add `image_url` for a relevant illustrative photo. The exact location should be entered when confirmed; do not treat the current placeholder as a real worksite.
 5. Set `status` to `published` to make it visible, or `closed` to remove it from the public feed.
 6. Set `source_type` to `manual` for a listing added by Workwell, or `ai_assisted` for a listing discovered or assisted by AI. Add its original `source_url` when available.
 

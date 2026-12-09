@@ -62,3 +62,8 @@ body.application-page-open{background:#f7faf5}
 @media(max-width:760px){.application-page{padding:20px 14px 45px}.application-grid{grid-template-columns:1fr;gap:14px}.application-role-card,.application-form-panel{padding:20px}.application-role-card h1{font-size:22px}.application-form-panel h2{font-size:25px}.application-success-wrap{margin:25px auto}.application-success{padding:25px 20px}.application-success h1{font-size:25px}}
 
 main[hidden],#siteFooter[hidden]{display:none!important}
+
+/* Illustrative listing photos */
+.job-card-image{display:block;width:100%;height:126px;object-fit:cover;border-radius:8px;margin:0 0 14px;background:#edf2e9}
+.detail-job-image{display:block;width:100%;max-height:190px;height:180px;object-fit:cover;border-radius:9px;margin:0 0 18px;background:#edf2e9}
+@media(max-width:700px){.job-card-image{height:112px}.detail-job-image{height:155px}}
