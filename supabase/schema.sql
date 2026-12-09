@@ -199,10 +199,10 @@ with check (
   exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = (select auth.uid()))
 );
 
--- Explicit table grants are required for the Supabase Data API on newer projects.
--- RLS remains the row-level authorization layer.
+-- Explicit least-privilege table grants are required for the Supabase Data API.
+-- Remove any inherited/default privileges first; RLS remains the row-level authorization layer.
+revoke all on public.profiles, public.jobs, public.applications from PUBLIC, anon, authenticated;
 -- Limit employers to changing only the application status field.
-revoke update on public.applications from authenticated;
 grant update (status) on public.applications to authenticated;
 
 grant select on public.profiles to authenticated;
