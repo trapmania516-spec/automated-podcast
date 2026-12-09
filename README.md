@@ -17,42 +17,42 @@ A responsive job board for job seekers and employers. This repository is now ded
 
 Static HTML, CSS and JavaScript, Supabase Auth and Postgres, Cloudflare Pages hosting. No front-end build framework or npm install is required.
 
-## 1. Create the database
+## 1. Database and authentication
 
-1. Create a Supabase project.
-2. Open SQL Editor in the Supabase dashboard.
-3. Run the complete script in supabase/schema.sql.
-4. In Authentication → URL Configuration, add your final website address to the allowed Site URL and Redirect URLs.
+The Workwell Supabase database has been provisioned. The schema is in `supabase/schema.sql` and is applied to the connected Supabase project.
 
 The schema creates profiles, jobs and applications; creates a profile automatically when a user registers; and applies RLS policies so that public visitors can read published job listings, employers manage only their own listings, and applications are visible only to the applicant and the employer who owns the role.
 
-## 2. Configure Cloudflare Pages
+The browser configuration in `config.js` contains the Supabase project URL and publishable key. The publishable key is intentionally public and is protected by the database RLS policies. Never place a Supabase service_role key or secret key in browser code.
 
-Cloudflare Pages supports connecting private GitHub repositories.
+After the site has its final public URL, add that URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL. Confirm email verification and password policies before public launch.
+
+## 2. Deploy with Cloudflare Pages
 
 1. Open Cloudflare Dashboard → Workers & Pages → Create application → Pages → Connect to Git.
-2. Connect/authorize your GitHub account if asked, and select trapmania516-spec/automated-podcast.
-3. Set the production branch to main.
-4. Set Build command to: bash ./build.sh
-5. Set Build output directory to: dist
+2. Connect/authorize your GitHub account if asked, and select `trapmania516-spec/automated-podcast`.
+3. Set the production branch to `main`.
+4. Set Build command to: `bash ./build.sh`
+5. Set Build output directory to: `dist`
 6. Save and deploy.
 
-The included build.sh copies only the website assets into dist and creates dist/config.js from the environment variables. You do not need a framework preset or package install.
+The included build script copies the website assets and public Supabase configuration into `dist`. You do not need a framework preset, package install, or private deployment secrets.
 
-## 3. Add the Supabase browser settings
+## 3. Verify the live site
 
-In the Cloudflare Pages project, open Settings → Variables and Secrets → Build variables and add:
+After deployment:
 
-- SUPABASE_URL — the Supabase Project URL.
-- SUPABASE_ANON_KEY — the Supabase publishable/anon browser key.
-
-Trigger a new deployment after adding the variables. Do not use a service_role key in a browser app. The anon/publishable key is designed to be exposed to browsers; database access is controlled by the RLS policies in supabase/schema.sql.
-
-After deployment, open the site and create a test job-seeker account and a test employer account. Confirm employer posting, listing visibility, applying, and the two dashboards.
+1. Open the public website and confirm the job feed loads from Supabase.
+2. Register a test job-seeker account and confirm sign-in.
+3. Register a test employer account and publish a test listing.
+4. Confirm the listing appears publicly.
+5. Apply using the job-seeker account.
+6. Confirm the employer sees the application and can update its status.
+7. Confirm the job seeker sees their application in their dashboard.
 
 ## Local preview
 
-Open index.html in a modern browser, or serve the repository with a static server. With no Supabase values, sample jobs, local posting, saved jobs and preview applications use localStorage in that browser only. They are not shared with other visitors.
+Open `index.html` in a modern browser, or serve the repository with a static server. If you temporarily clear the Supabase settings in `config.js`, sample jobs, local posting, saved jobs and preview applications use localStorage in that browser only. They are not shared with other visitors.
 
 ## Production scope and safeguards
 
@@ -64,9 +64,9 @@ Open index.html in a modern browser, or serve the repository with a static serve
 
 ## Files
 
-- index.html — page layout and dialogs
-- styles.css — responsive design
-- app.js — search, filters, authentication, job listings, applications and dashboards
-- config.js — local public configuration template
-- build.sh — creates the Cloudflare Pages deployment directory and public config
-- supabase/schema.sql — schema, auth trigger and RLS policies
+- `index.html` — page layout and dialogs
+- `styles.css` — responsive design
+- `app.js` — search, filters, authentication, job listings, applications and dashboards
+- `config.js` — public Supabase project URL and publishable browser key
+- `build.sh` — creates the Cloudflare Pages deployment directory
+- `supabase/schema.sql` — schema, auth trigger and RLS policies
