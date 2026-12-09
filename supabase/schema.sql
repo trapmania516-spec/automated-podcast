@@ -1,6 +1,10 @@
 -- Workwell database schema for Supabase
--- Run the complete file once in Supabase Dashboard > SQL Editor.
+-- Public Data API grants are explicit because new public tables are no longer auto-exposed.
 create extension if not exists pgcrypto;
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema public to anon, authenticated;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -49,11 +53,11 @@ create index if not exists jobs_employer_idx on public.jobs(employer_id, created
 create index if not exists applications_applicant_idx on public.applications(applicant_id, created_at desc);
 create index if not exists applications_job_idx on public.applications(job_id, created_at desc);
 
-create or replace function public.prevent_profile_role_change()
+create or replace function private.prevent_profile_role_change()
 returns trigger
 language plpgsql
-security definer
-set search_path = public
+security invoker
+set search_path = ''
 as $$
 begin
   if new.role <> old.role then
@@ -66,13 +70,15 @@ $$;
 drop trigger if exists prevent_profile_role_change_trigger on public.profiles;
 create trigger prevent_profile_role_change_trigger
 before update on public.profiles
-for each row execute function public.prevent_profile_role_change();
+for each row execute function private.prevent_profile_role_change();
 
-create or replace function public.handle_new_user()
+drop function if exists public.prevent_profile_role_change();
+
+create or replace function private.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   requested_role text;
@@ -96,7 +102,11 @@ $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
-for each row execute function public.handle_new_user();
+for each row execute function private.handle_new_user();
+
+drop function if exists public.handle_new_user();
+revoke all on function private.handle_new_user() from public, anon, authenticated;
+revoke all on function private.prevent_profile_role_change() from public, anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.jobs enable row level security;
@@ -190,6 +200,8 @@ with check (
   exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = auth.uid())
 );
 
+-- Explicit table grants are required for the Supabase Data API on newer projects.
+-- RLS remains the row-level authorization layer.
 -- Limit employers to changing only the application status field.
 revoke update on public.applications from authenticated;
 grant update (status) on public.applications to authenticated;
