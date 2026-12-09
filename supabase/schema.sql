@@ -183,7 +183,7 @@ on public.applications for insert
 to authenticated
 with check (
   applicant_id = (select auth.uid())
-  and lower(applicant_email) = lower((select auth.jwt() ->> 'email'))
+  and lower(applicant_email) = lower(((select auth.jwt()) ->> 'email'))
   and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'job_seeker')
   and exists (select 1 from public.jobs j where j.id = job_id and j.status = 'published')
 );
