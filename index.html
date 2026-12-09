@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#132720">
-  <meta name="description" content="Find meaningful work. Explore thoughtful job listings, discover your next opportunity, and connect with teams hiring now.">
+  <meta name="theme-color" content="#172d22">
+  <meta name="description" content="Discover thoughtful job opportunities, explore roles from growing teams, and find work that moves you forward.">
+  <meta property="og:title" content="Workwell — Find work that moves you forward">
+  <meta property="og:description" content="A more human way to find your next opportunity.">
+  <meta property="og:type" content="website">
   <title>Workwell — Find work that moves you forward</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -17,7 +23,7 @@
   <header class="site-header">
     <a class="brand" href="#" aria-label="Workwell home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>workwell<span class="brand-period">.</span></span></a>
     <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#jobs">Find a job</a><a class="nav-link" href="#how-it-works">How it works</a></nav>
-    <div class="header-actions"><span class="employer-caption">Hiring?</span><button class="button button-dark button-small" id="openPostJob" type="button"><span class="plus-icon" aria-hidden="true">+</span> Post a job</button></div>
+    <div class="header-actions"><span class="employer-caption" id="accountHint">Hiring?</span><button class="button button-outline header-account" id="accountAction" type="button">Sign in</button><button class="button button-dark button-small" id="openPostJob" type="button"><span class="plus-icon" aria-hidden="true">+</span> Post a job</button></div>
   </header>
   <main>
     <section class="hero">
@@ -40,14 +46,14 @@
     <section class="stats-strip" aria-label="Job board highlights">
       <div class="stat-item"><strong id="statJobs">08</strong><span>opportunities to explore</span></div><div class="stat-separator"></div>
       <div class="stat-item"><strong id="statRemote">04</strong><span>remote-friendly roles</span></div><div class="stat-separator"></div>
-      <div class="stat-item"><strong>01</strong><span>place to find your next move</span></div><div class="stats-aside">A little closer to work you love <span aria-hidden="true">↗</span></div>
+      <div class="stat-item"><strong>01</strong><span>place to find your next move</span></div><div class="stats-aside" id="dataModeLabel">Thoughtful work. Real possibilities. <span aria-hidden="true">↗</span></div>
     </section>
     <section class="jobs-section" id="jobs">
       <div class="section-heading"><div><div class="section-kicker">THE OPPORTUNITY BOARD</div><h2>Find your <span>fit.</span></h2><p class="section-subtitle">Explore roles where your skills can make a difference.</p></div><div class="view-note"><span class="live-dot"></span> New opportunities, updated often</div></div>
       <div class="jobs-layout">
         <aside class="filters-panel" aria-label="Job filters">
           <div class="filters-top"><h3>Filters</h3><button class="text-button" id="clearFilters" type="button">Clear all</button></div>
-          <div class="filter-group"><label class="filter-heading" for="categoryFilter">Category</label><select class="select-control" id="categoryFilter"><option value="all">All categories</option><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option></select></div>
+          <div class="filter-group"><label class="filter-heading" for="categoryFilter">Category</label><select class="select-control" id="categoryFilter"><option value="all">All categories</option><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option><option>Education</option><option>Healthcare</option><option>Other</option></select></div>
           <div class="filter-group"><span class="filter-heading">Job type</span>
             <label class="check-row"><input type="checkbox" name="jobType" value="Full-time"><span class="custom-check"></span><span>Full-time</span><span class="check-count" id="countFull">—</span></label>
             <label class="check-row"><input type="checkbox" name="jobType" value="Part-time"><span class="custom-check"></span><span>Part-time</span><span class="check-count" id="countPart">—</span></label>
@@ -74,27 +80,43 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>workwell<span class="brand-period">.</span></span></a><p>Make room for work that matters.</p><span class="footer-copy">© <span id="currentYear"></span> Workwell. Built for what’s next.</span><p class="demo-notice">Demo mode: job posts and applications are saved in this browser only.</p></footer>
+  <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>workwell<span class="brand-period">.</span></span></a><p>Make room for work that matters.</p><span class="footer-copy">© <span id="currentYear"></span> Workwell. Built for what’s next.</span><p class="demo-notice" id="demoNotice">Preview mode: sample roles and account actions are stored only in this browser. Connect Supabase to launch for real users.</p></footer>
+
   <div class="modal-backdrop" id="detailModal" hidden><section class="modal modal-detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button><div id="detailContent"></div></section></div>
-  <div class="modal-backdrop" id="postModal" hidden><section class="modal modal-post" role="dialog" aria-modal="true" aria-labelledby="postTitle">
-    <button class="modal-close" type="button" data-close-post aria-label="Close dialog">×</button><div class="modal-kicker">FOR EMPLOYERS</div><h2 id="postTitle">Share an opportunity.</h2><p class="modal-intro">Tell people what makes this role worth their next move.</p>
+  <div class="modal-backdrop" id="postModal" hidden><section class="modal modal-post" role="dialog" aria-modal="true" aria-labelledby="postTitle"><button class="modal-close" type="button" data-close-post aria-label="Close dialog">×</button><div class="modal-kicker">FOR EMPLOYERS</div><h2 id="postTitle">Share an opportunity.</h2><p class="modal-intro">Tell people what makes this role worth their next move.</p>
     <form id="postJobForm" class="stacked-form"><div class="form-grid">
       <label class="form-field span-two"><span>Job title *</span><input name="title" required maxlength="90" placeholder="e.g. Product Designer"></label>
       <label class="form-field"><span>Company name *</span><input name="company" required maxlength="70" placeholder="Your company"></label>
-      <label class="form-field"><span>Contact email *</span><input name="contactEmail" type="email" required placeholder="hiring@company.com"></label>
       <label class="form-field"><span>Location *</span><input name="location" required maxlength="90" placeholder="e.g. Nairobi, Kenya"></label>
       <label class="form-field"><span>Work type *</span><select name="type" required><option value="Full-time">Full-time</option><option value="Part-time">Part-time</option><option value="Contract">Contract</option></select></label>
-      <label class="form-field"><span>Category *</span><select name="category" required><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option></select></label>
+      <label class="form-field"><span>Category *</span><select name="category" required><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option><option>Education</option><option>Healthcare</option><option>Other</option></select></label>
       <label class="form-field"><span>Currency</span><select name="currency"><option value="KES">KES</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select></label>
-      <label class="form-field"><span>Minimum salary</span><input name="salaryMin" type="number" min="0" placeholder="Optional"></label>
-      <label class="form-field"><span>Maximum salary</span><input name="salaryMax" type="number" min="0" placeholder="Optional"></label>
+      <label class="form-field"><span>Minimum salary</span><input name="salaryMin" type="number" min="0" step="any" placeholder="Optional"></label>
+      <label class="form-field"><span>Maximum salary</span><input name="salaryMax" type="number" min="0" step="any" placeholder="Optional"></label>
       <label class="form-field checkbox-field"><input name="remote" type="checkbox"><span>This role can be done remotely</span></label>
       <label class="form-field span-two"><span>Short summary *</span><textarea name="summary" required maxlength="220" rows="3" placeholder="Give job seekers a clear reason to learn more (max 220 characters)."></textarea></label>
       <label class="form-field span-two"><span>Responsibilities *</span><textarea name="responsibilities" required rows="4" placeholder="Add one responsibility per line"></textarea></label>
       <label class="form-field span-two"><span>Requirements *</span><textarea name="requirements" required rows="4" placeholder="Add one requirement per line"></textarea></label>
       <label class="form-field span-two"><span>About the company</span><textarea name="companyInfo" rows="3" placeholder="A little about your team and what you do"></textarea></label>
-    </div><div class="form-note">Your listing will appear in this browser immediately after posting.</div><button class="button button-dark form-submit" type="submit">Publish job listing <span aria-hidden="true">→</span></button></form>
+    </div><div class="form-note" id="postFormNote">Your listing will appear in this browser in preview mode.</div><button class="button button-dark form-submit" type="submit">Publish job listing <span aria-hidden="true">→</span></button></form>
   </section></div>
+
+  <div class="modal-backdrop" id="authModal" hidden><section class="modal modal-auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="modal-close" type="button" data-close-auth aria-label="Close dialog">×</button><div class="modal-kicker">WELCOME TO WORKWELL</div><h2 id="authTitle">Good things start here.</h2><p class="modal-intro" id="authIntro">Sign in to continue.</p>
+    <div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="signin">Sign in</button><button type="button" class="auth-tab" data-auth-mode="signup">Create account</button></div>
+    <form id="authForm" class="stacked-form">
+      <div id="signupFields" hidden>
+        <label class="form-field"><span>Your name *</span><input name="fullName" maxlength="90" autocomplete="name" placeholder="Your full name"></label>
+        <label class="form-field"><span>Account type *</span><select name="role" id="signupRole"><option value="job_seeker">I'm looking for a job</option><option value="employer">I'm hiring</option></select></label>
+        <label class="form-field" id="companyNameField" hidden><span>Company name *</span><input name="companyName" maxlength="90" placeholder="Your company"></label>
+      </div>
+      <label class="form-field"><span>Email address *</span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label class="form-field"><span>Password *</span><input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+      <button class="button button-dark form-submit" id="authSubmit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-footnote" id="authFootnote">Your account stays yours. We never display your password.</p>
+  </section></div>
+
+  <div class="modal-backdrop" id="dashboardModal" hidden><section class="modal modal-dashboard" role="dialog" aria-modal="true" aria-labelledby="dashboardTitle"><button class="modal-close" type="button" data-close-dashboard aria-label="Close dialog">×</button><div class="modal-kicker">YOUR WORKWELL</div><h2 id="dashboardTitle">Your dashboard.</h2><p class="modal-intro" id="dashboardIntro"></p><div id="dashboardContent"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
