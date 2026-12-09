@@ -23,9 +23,14 @@ The Workwell Supabase database has been provisioned. The schema is in `supabase/
 
 The schema creates profiles, jobs and applications; creates a profile automatically when a user registers; and applies RLS policies so that public visitors can read published job listings, employers manage only their own listings, and applications are visible only to the applicant and the employer who owns the role.
 
-The browser configuration in `config.js` contains the Supabase project URL and publishable key. The publishable key is intentionally public and is protected by the database RLS policies. Never place a Supabase service_role key or secret key in browser code.
+The production website is https://workwell-764.pages.dev/. The browser configuration in `config.js` contains the Supabase project URL and publishable key. The publishable key is intentionally public and is protected by the database RLS policies. Never place a Supabase service_role key or secret key in browser code.
 
-After the site has its final public URL, add that URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL. Confirm email verification and password policies before public launch.
+Set the Supabase Authentication → URL Configuration values as follows:
+
+- Site URL: `https://workwell-764.pages.dev`
+- Additional Redirect URL: `https://workwell-764.pages.dev/**`
+
+These settings control the default destination for confirmation and recovery links. Confirm email verification and password policies before public launch.
 
 ## 2. Deploy with Cloudflare Pages
 
