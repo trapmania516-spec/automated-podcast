@@ -180,7 +180,7 @@ async function init(){
   const{data,error}=await db.auth.getSession();if(error)console.error(error);session=data?.session||null;if(session)await loadProfile();await loadJobs();accountUI();
  }
  const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);
- window.addEventListener("popstate",()=>{const route=pendingApplicationRoute();if(route)openApplicationPage(route,true);else if(!$("applicationPage").hidden)closeApplicationPage(false);});
+ window.addEventListener("popstate",()=>{const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}else if(!$("applicationPage").hidden)closeApplicationPage(false);});
 }
 init();
 init();
