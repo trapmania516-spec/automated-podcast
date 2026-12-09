@@ -72,7 +72,7 @@ async function generateWithGemini(profile: any, jobs: any[]) {
       "You may improve wording, structure, clarity, and ordering, but every factual claim must remain supported by the candidate profile.",
       "When details are missing, omit them. Do not guess.",
       "Score each job from 0 to 100 based on evidence and published requirements. Do not inflate scores. Explain fit and important gaps.",
-      "Return only jobs with a score of 45 or higher, highest score first, and no more than 12 matches. Return an empty matches array if none fit.",
+      "Return only jobs with a score of 45 or higher, highest score first, and no more than 8 matches. Return an empty matches array if none fit.",
       "Tailored CVs may reorder and emphasize supplied experience and skills, but must not add facts.",
       "Cover letters must be role-specific, factual, professional, and at most 250 words.",
       "The candidate is considering Nairobi, Kenya jobs. Do not claim licences or availability unless supplied.",
@@ -104,9 +104,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return respond({error:"Method not allowed."},405,origin);
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const secrets = Deno.env.get("SUPABASE_SECRET_KEYS");
-    const keyMap = secrets ? JSON.parse(secrets) : {};
-    const serviceKey = keyMap.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) throw new Error("Workwell AI backend configuration is incomplete.");
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"").trim();
     if (!token) return respond({error:"Please sign in to use Workwell AI."},401,origin);
@@ -164,7 +162,7 @@ Deno.serve(async (req: Request) => {
           reason:clean(m.reason,700),missing_requirements:list(m.missing_requirements,12,250),
           tailored_cv:cleanCv(m.tailored_cv,fallback),cover_letter:clean(m.cover_letter,1400),
         };
-      }).sort((a:any,b:any)=>b.score-a.score).slice(0,12);
+      }).sort((a:any,b:any)=>b.score-a.score).slice(0,8);
       const {error:saveError} = await admin.from("workwell_ai_career_profiles").upsert({user_id:user.id,profile,master_cv:masterCv,updated_at:new Date().toISOString()});
       if (saveError) throw new Error("Your CV was created, but Workwell could not save your profile. Please retry.");
       const {data:run,error:runError} = await admin.from("workwell_ai_match_sessions").insert({user_id:user.id,matches}).select("id").single();
