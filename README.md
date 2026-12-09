@@ -87,3 +87,8 @@ Open `index.html` in a modern browser. Without Supabase configuration, sample ro
 - `build.sh` — Cloudflare Pages build
 - `supabase/schema.sql` — original base schema
 - `supabase/migrations/` — production schema updates
+
+
+## Job listing images
+
+Every job must have a relevant image URL. The database enforces `image_url` as NOT NULL, and the job feed displays image-first cards in a responsive grid rather than a text-only list. Use role-matched illustrative photos and verify the image URL before publishing.
