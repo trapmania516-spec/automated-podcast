@@ -72,3 +72,15 @@ main[hidden],#siteFooter[hidden]{display:none!important}
 .job-card-image.image-unavailable{object-fit:cover;background:linear-gradient(135deg,#e7eee2,#dce7d6)}
 @media(max-width:700px){.job-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}.job-card{min-height:400px}.job-card-image{height:146px;flex-basis:146px}.detail-job-image{height:155px}}
 @media(max-width:480px){.job-list{grid-template-columns:1fr}.job-card{min-height:0}.job-card-image{height:176px;flex-basis:176px}}
+
+/* Email verification success screen */
+.signup-verification{padding:14px 2px 2px;text-align:center}
+.signup-verification[hidden]{display:none!important}
+.verification-icon{width:62px;height:62px;margin:3px auto 16px;display:grid;place-items:center;border-radius:50%;background:#edf5e7;color:#527b3f;font-size:28px}
+.verification-kicker{font-size:9px;letter-spacing:.17em;font-weight:800;color:#83a46a;margin:0 0 8px}
+.signup-verification h3{font-family:Manrope,sans-serif;font-size:25px;letter-spacing:-.7px;color:#293d2d;margin:0 0 12px}
+.verification-copy{font-size:12px;line-height:1.75;color:#778579;margin:7px auto;max-width:360px}
+.verification-email{font-size:14px;font-weight:800;color:#38513a;overflow-wrap:anywhere;margin:10px auto;padding:11px 14px;background:#f3f7f0;border:1px solid #e2ebdd;border-radius:8px;max-width:100%}
+.verification-help{font-size:10px;line-height:1.65;color:#8d998d;background:#fafbf9;border-radius:7px;padding:11px 13px;margin:15px 0 17px}
+.verification-back{width:100%;margin-top:2px}
+@media(max-width:700px){.signup-verification h3{font-size:22px}.verification-copy{font-size:11px}}

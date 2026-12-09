@@ -77,7 +77,23 @@ function detail(job,withApply){if(!job)return;detailJobId=job.id;const res=(job.
 function applyForm(job){const name=profile?.full_name||"",email=session?.user?.email||"";return'<div class="apply-card"><h3>Apply for this role</h3><p>Your application will be shared with the employer who posted this role.</p><form id="applyForm" data-job-id="'+esc(job.id)+'"><div class="apply-fields"><label class="form-field"><span>Your name *</span><input name="applicantName" required maxlength="90" value="'+esc(name)+'" autocomplete="name" placeholder="Your full name"></label><label class="form-field"><span>Email address *</span><input name="applicantEmail" required type="email" value="'+esc(email)+'"'+(configured?' readonly':'')+' autocomplete="email" placeholder="you@example.com"></label><label class="form-field wide"><span>Portfolio or LinkedIn link</span><input name="portfolio" type="url" placeholder="https://"></label><label class="form-field wide"><span>Introduction *</span><textarea name="message" required maxlength="1500" rows="4" placeholder="Tell the team why this role interests you..."></textarea></label></div><button class="button button-dark form-submit" type="submit">Send application <span aria-hidden="true">→</span></button></form></div>';}
 function openJob(id){const job=jobs.find(j=>j.id===id);if(!job)return;detail(job,false);openModal(detailModal);}
 function openAuth(mode){authMode=mode||"signin";renderAuthMode();$("authForm").reset();openModal(authModal);}
-function renderAuthMode(){const signup=authMode==="signup";$("authTitle").textContent=signup?"Create your Workwell account.":"Good things start here.";$("authIntro").textContent=signup?"Choose how you would like to use Workwell.":"Sign in to continue to your Workwell account.";$("signupFields").hidden=!signup;$("authForm").elements.fullName.required=signup;$("signupRole").required=signup;$("companyNameField").hidden=!signup||$("signupRole").value!=="employer";$("authForm").elements.companyName.required=signup&&$("signupRole").value==="employer";$("authSubmit").innerHTML=(signup?"Create account":"Sign in")+' <span aria-hidden="true">→</span>';$("authForm").elements.password.autocomplete=signup?"new-password":"current-password";document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.toggle("active",b.dataset.authMode===authMode));}
+function renderAuthMode(){
+ const signup=authMode==="signup";
+ $("signupVerificationPanel").hidden=true;
+ $("authTabs").hidden=false;
+ $("authForm").hidden=false;
+ $("authFootnote").hidden=false;
+ $("authTitle").textContent=signup?"Create your Workwell account.":"Good things start here.";
+ $("authIntro").textContent=signup?"Create a free account to apply for jobs.":"Sign in to continue to your Workwell account.";
+ $("signupFields").hidden=!signup;
+ $("authForm").elements.fullName.required=signup;
+ $("signupRole").required=signup;
+ $("companyNameField").hidden=!signup||$("signupRole").value!=="employer";
+ $("authForm").elements.companyName.required=signup&&$("signupRole").value==="employer";
+ $("authSubmit").innerHTML=(signup?"Create account":"Sign in")+' <span aria-hidden="true">→</span>';
+ $("authForm").elements.password.autocomplete=signup?"new-password":"current-password";
+ document.querySelectorAll("[data-auth-mode]").forEach(b=>b.classList.toggle("active",b.dataset.authMode===authMode));
+}
 async function submitAuth(form){
  if(!db){toast("Account sign-in is available after the site is connected to Supabase.");return;}
  const data=new FormData(form),email=String(data.get("email")).trim(),password=String(data.get("password"));$("authSubmit").disabled=true;
@@ -88,7 +104,17 @@ async function submitAuth(form){
    const{data:result,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,role:"job_seeker"},emailRedirectTo:window.location.origin+window.location.pathname}});
    if(error)throw error;
    if(result.session){session=result.session;await loadProfile();closeModal(authModal);if(returnJobId)openApplicationPage(returnJobId,true);else toast("Your job seeker account is ready. Welcome to Workwell.");}
-   else{$("authIntro").textContent="Check your email for a confirmation link. After confirming, return to Workwell and sign in to complete your application.";toast("Confirmation email requested.");}
+   else{
+    if(result.user?.identities&&result.user.identities.length===0)throw new Error("An account with this email may already exist. Try signing in or use password reset.");
+    $("authTitle").textContent="Verify your email address.";
+    $("authIntro").textContent="Your account request was received. One more step is needed before you can sign in.";
+    $("authTabs").hidden=true;
+    $("authForm").hidden=true;
+    $("authFootnote").hidden=true;
+    $("verificationEmail").textContent=email;
+    $("signupVerificationPanel").hidden=false;
+    $("verificationBackToSignIn").focus();
+   }
   }else{
    const{data:result,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
    session=result.session;await loadProfile();closeModal(authModal);if(returnJobId)openApplicationPage(returnJobId,true);else toast("You are signed in.");
@@ -177,6 +203,7 @@ $("postJobForm").addEventListener("submit",async e=>{e.preventDefault();await su
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();await submitAuth(e.currentTarget);});
 $("signupRole").addEventListener("change",()=>{ $("companyNameField").hidden=$("signupRole").value!=="employer";$("authForm").elements.companyName.required=$("signupRole").value==="employer";});
 document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;renderAuthMode();}));
+$("verificationBackToSignIn").addEventListener("click",()=>{authMode="signin";$("authForm").reset();renderAuthMode();});
 $("detailModal").addEventListener("submit",async e=>{if(e.target.id==="applyForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("submit",async e=>{if(e.target.id==="interviewForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("click",async e=>{

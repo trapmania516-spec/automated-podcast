@@ -104,7 +104,7 @@
   </section></div>
 
   <div class="modal-backdrop" id="authModal" hidden><section class="modal modal-auth" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="modal-close" type="button" data-close-auth aria-label="Close dialog">×</button><div class="modal-kicker">WELCOME TO WORKWELL</div><h2 id="authTitle">Good things start here.</h2><p class="modal-intro" id="authIntro">Sign in to continue.</p>
-    <div class="auth-tabs"><button type="button" class="auth-tab active" data-auth-mode="signin">Sign in</button><button type="button" class="auth-tab" data-auth-mode="signup">Create account</button></div>
+    <div class="auth-tabs" id="authTabs"><button type="button" class="auth-tab active" data-auth-mode="signin">Sign in</button><button type="button" class="auth-tab" data-auth-mode="signup">Create account</button></div>
     <form id="authForm" class="stacked-form">
       <div id="signupFields" hidden>
         <label class="form-field"><span>Your name *</span><input name="fullName" maxlength="90" autocomplete="name" placeholder="Your full name"></label>
@@ -116,6 +116,16 @@
       <button class="button button-dark form-submit" id="authSubmit" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
     <p class="auth-footnote" id="authFootnote">Your account stays yours. We never display your password.</p>
+    <section class="signup-verification" id="signupVerificationPanel" aria-live="polite" hidden>
+      <div class="verification-icon" aria-hidden="true">✉</div>
+      <div class="verification-kicker">ONE LAST STEP</div>
+      <h3>Check your email</h3>
+      <p class="verification-copy">We’ve sent a verification link to:</p>
+      <p class="verification-email" id="verificationEmail"></p>
+      <p class="verification-copy">Open that email and click <strong>Verify email</strong> to activate your Workwell account. After verifying, return here and sign in.</p>
+      <div class="verification-help">Can’t see the message? Check your spam or junk folder and make sure you used the correct email address.</div>
+      <button class="button button-dark form-submit verification-back" id="verificationBackToSignIn" type="button">Back to sign in <span aria-hidden="true">→</span></button>
+    </section>
   </section></div>
 
   <div class="modal-backdrop" id="dashboardModal" hidden><section class="modal modal-dashboard" role="dialog" aria-modal="true" aria-labelledby="dashboardTitle"><button class="modal-close" type="button" data-close-dashboard aria-label="Close dialog">×</button><div class="modal-kicker">YOUR WORKWELL</div><h2 id="dashboardTitle">Your dashboard.</h2><p class="modal-intro" id="dashboardIntro"></p><div id="dashboardContent"></div></section></div>
