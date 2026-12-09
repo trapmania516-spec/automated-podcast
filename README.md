@@ -28,7 +28,7 @@ The production website is https://workwell-764.pages.dev/. The browser configura
 Set the Supabase Authentication → URL Configuration values as follows:
 
 - Site URL: `https://workwell-764.pages.dev`
-- Additional Redirect URL: `https://workwell-764.pages.dev/**`
+- Additional Redirect URL: `https://workwell-764.pages.dev/`
 
 These settings control the default destination for confirmation and recovery links. Confirm email verification and password policies before public launch.
 
