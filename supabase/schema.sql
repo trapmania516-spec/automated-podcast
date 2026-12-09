@@ -117,34 +117,33 @@ drop policy if exists "Members can view their own profile" on public.profiles;
 create policy "Members can view their own profile"
 on public.profiles for select
 to authenticated
-using (id = auth.uid());
+using (id = (select auth.uid()));
 
 drop policy if exists "Members can update their own profile" on public.profiles;
 create policy "Members can update their own profile"
 on public.profiles for update
 to authenticated
-using (id = auth.uid())
-with check (id = auth.uid());
+using (id = (select auth.uid()))
+with check (id = (select auth.uid()));
 
 drop policy if exists "Published jobs are public" on public.jobs;
-create policy "Published jobs are public"
+drop policy if exists "Employers can view all their own jobs" on public.jobs;
+drop policy if exists "Public jobs and employer-owned jobs are visible" on public.jobs;
+create policy "Public jobs and employer-owned jobs are visible"
 on public.jobs for select
 to anon, authenticated
-using (status = 'published');
-
-drop policy if exists "Employers can view all their own jobs" on public.jobs;
-create policy "Employers can view all their own jobs"
-on public.jobs for select
-to authenticated
-using (employer_id = auth.uid());
+using (
+  status = 'published'
+  or (employer_id = (select auth.uid()) and (select auth.uid()) is not null)
+);
 
 drop policy if exists "Employers can publish their own jobs" on public.jobs;
 create policy "Employers can publish their own jobs"
 on public.jobs for insert
 to authenticated
 with check (
-  employer_id = auth.uid()
-  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'employer')
+  employer_id = (select auth.uid())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'employer')
 );
 
 drop policy if exists "Employers can update their own jobs" on public.jobs;
@@ -152,12 +151,12 @@ create policy "Employers can update their own jobs"
 on public.jobs for update
 to authenticated
 using (
-  employer_id = auth.uid()
-  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'employer')
+  employer_id = (select auth.uid())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'employer')
 )
 with check (
-  employer_id = auth.uid()
-  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'employer')
+  employer_id = (select auth.uid())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'employer')
 );
 
 drop policy if exists "Employers can delete their own jobs" on public.jobs;
@@ -165,8 +164,8 @@ create policy "Employers can delete their own jobs"
 on public.jobs for delete
 to authenticated
 using (
-  employer_id = auth.uid()
-  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'employer')
+  employer_id = (select auth.uid())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'employer')
 );
 
 drop policy if exists "Applicants and job owners can read applications" on public.applications;
@@ -174,8 +173,8 @@ create policy "Applicants and job owners can read applications"
 on public.applications for select
 to authenticated
 using (
-  applicant_id = auth.uid()
-  or exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = auth.uid())
+  applicant_id = (select auth.uid())
+  or exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = (select auth.uid()))
 );
 
 drop policy if exists "Job seekers can apply to published jobs" on public.applications;
@@ -183,9 +182,9 @@ create policy "Job seekers can apply to published jobs"
 on public.applications for insert
 to authenticated
 with check (
-  applicant_id = auth.uid()
+  applicant_id = (select auth.uid())
   and lower(applicant_email) = lower((select auth.jwt() ->> 'email'))
-  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'job_seeker')
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'job_seeker')
   and exists (select 1 from public.jobs j where j.id = job_id and j.status = 'published')
 );
 
@@ -194,10 +193,10 @@ create policy "Employers can update application status"
 on public.applications for update
 to authenticated
 using (
-  exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = auth.uid())
+  exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = (select auth.uid()))
 )
 with check (
-  exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = auth.uid())
+  exists (select 1 from public.jobs j where j.id = job_id and j.employer_id = (select auth.uid()))
 );
 
 -- Explicit table grants are required for the Supabase Data API on newer projects.
