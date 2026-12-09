@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132720">
+  <meta name="description" content="Find meaningful work. Explore thoughtful job listings, discover your next opportunity, and connect with teams hiring now.">
+  <title>Workwell — Find work that moves you forward</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="announcement"><span class="announcement-dot"></span>A better way to find your next opportunity<span class="announcement-note">Fresh roles. Clear details. Less noise.</span></div>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Workwell home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>workwell<span class="brand-period">.</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a class="nav-link active" href="#jobs">Find a job</a><a class="nav-link" href="#how-it-works">How it works</a></nav>
+    <div class="header-actions"><span class="employer-caption">Hiring?</span><button class="button button-dark button-small" id="openPostJob" type="button"><span class="plus-icon" aria-hidden="true">+</span> Post a job</button></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-grid"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> YOUR NEXT CHAPTER STARTS HERE</div>
+        <h1>Find work that<br><span>moves you forward.</span></h1>
+        <p class="hero-copy">Good work starts with the right opportunity. Discover roles from teams building what comes next.</p>
+        <form class="hero-search" id="searchForm" role="search">
+          <label class="search-field search-keyword"><span class="field-icon" aria-hidden="true">⌕</span><span class="search-field-copy"><span class="search-label">What are you looking for?</span><input id="keywordInput" type="search" placeholder="Job title, skill or company" autocomplete="off"></span></label>
+          <span class="search-divider" aria-hidden="true"></span>
+          <label class="search-field search-location"><span class="field-icon location-icon" aria-hidden="true">⌖</span><span class="search-field-copy"><span class="search-label">Where?</span><input id="locationInput" type="search" placeholder="City, country or remote" autocomplete="off"></span></label>
+          <button class="button button-lime search-button" type="submit">Find jobs <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="hero-foot"><div class="hero-trust"><span class="avatar-stack" aria-hidden="true"><i>J</i><i>M</i><i>A</i><i>+</i></span><span>Opportunities for your next move</span></div><span class="hero-note">Thoughtful work. Real possibilities.</span></div>
+      </div>
+      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+      <div class="hero-decoration" aria-hidden="true"><div class="decor-card decor-card-top"><span class="decor-spark">✳</span><span>Make your next move count</span></div><div class="decor-card decor-card-bottom"><span class="decor-check">✓</span><span>Great opportunities, one place</span></div></div>
+    </section>
+    <section class="stats-strip" aria-label="Job board highlights">
+      <div class="stat-item"><strong id="statJobs">08</strong><span>opportunities to explore</span></div><div class="stat-separator"></div>
+      <div class="stat-item"><strong id="statRemote">04</strong><span>remote-friendly roles</span></div><div class="stat-separator"></div>
+      <div class="stat-item"><strong>01</strong><span>place to find your next move</span></div><div class="stats-aside">A little closer to work you love <span aria-hidden="true">↗</span></div>
+    </section>
+    <section class="jobs-section" id="jobs">
+      <div class="section-heading"><div><div class="section-kicker">THE OPPORTUNITY BOARD</div><h2>Find your <span>fit.</span></h2><p class="section-subtitle">Explore roles where your skills can make a difference.</p></div><div class="view-note"><span class="live-dot"></span> New opportunities, updated often</div></div>
+      <div class="jobs-layout">
+        <aside class="filters-panel" aria-label="Job filters">
+          <div class="filters-top"><h3>Filters</h3><button class="text-button" id="clearFilters" type="button">Clear all</button></div>
+          <div class="filter-group"><label class="filter-heading" for="categoryFilter">Category</label><select class="select-control" id="categoryFilter"><option value="all">All categories</option><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option></select></div>
+          <div class="filter-group"><span class="filter-heading">Job type</span>
+            <label class="check-row"><input type="checkbox" name="jobType" value="Full-time"><span class="custom-check"></span><span>Full-time</span><span class="check-count" id="countFull">—</span></label>
+            <label class="check-row"><input type="checkbox" name="jobType" value="Part-time"><span class="custom-check"></span><span>Part-time</span><span class="check-count" id="countPart">—</span></label>
+            <label class="check-row"><input type="checkbox" name="jobType" value="Contract"><span class="custom-check"></span><span>Contract</span><span class="check-count" id="countContract">—</span></label>
+          </div>
+          <div class="filter-group"><span class="filter-heading">Workplace</span><label class="check-row"><input type="checkbox" id="remoteFilter"><span class="custom-check"></span><span>Remote only</span><span class="check-count">⌁</span></label></div>
+          <div class="filter-tip"><span class="tip-icon">✳</span><strong>Keep an open mind.</strong><p>Your next great opportunity might come from somewhere unexpected.</p></div>
+        </aside>
+        <div class="results-area">
+          <div class="results-toolbar"><div><strong id="resultsCount">8 jobs</strong><span class="results-caption"> worth a closer look</span></div><label class="sort-label">Sort by <select id="sortFilter" class="sort-select"><option value="newest">Most recent</option><option value="oldest">Oldest first</option><option value="salary">Highest salary</option></select></label></div>
+          <div class="active-filter-row" id="activeFilters" aria-live="polite"></div>
+          <div class="job-list" id="jobList" aria-live="polite"></div>
+          <div class="empty-state" id="emptyState" hidden><div class="empty-icon">⌕</div><h3>No roles found just yet</h3><p>Try a different keyword or loosen your filters to see more opportunities.</p><button class="button button-outline" id="emptyClear" type="button">Clear filters</button></div>
+          <div class="feed-end"><span></span> You are all caught up <span></span></div>
+        </div>
+      </div>
+    </section>
+    <section class="how-section" id="how-it-works">
+      <div class="how-intro"><div class="section-kicker">A MORE HUMAN JOB SEARCH</div><h2>Less scrolling.<br><span>More possibility.</span></h2></div>
+      <div class="how-steps">
+        <article class="how-step"><span class="step-number">01</span><div class="step-icon">⌕</div><h3>Find your direction</h3><p>Search by role, skill or location and narrow the list to what matters to you.</p></article>
+        <article class="how-step"><span class="step-number">02</span><div class="step-icon">↗</div><h3>Get the full picture</h3><p>See the responsibilities, requirements and company details before you apply.</p></article>
+        <article class="how-step"><span class="step-number">03</span><div class="step-icon">✳</div><h3>Make your next move</h3><p>Find a role that fits your goals and take the next step with confidence.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>workwell<span class="brand-period">.</span></span></a><p>Make room for work that matters.</p><span class="footer-copy">© <span id="currentYear"></span> Workwell. Built for what’s next.</span><p class="demo-notice">Demo mode: job posts and applications are saved in this browser only.</p></footer>
+  <div class="modal-backdrop" id="detailModal" hidden><section class="modal modal-detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button><div id="detailContent"></div></section></div>
+  <div class="modal-backdrop" id="postModal" hidden><section class="modal modal-post" role="dialog" aria-modal="true" aria-labelledby="postTitle">
+    <button class="modal-close" type="button" data-close-post aria-label="Close dialog">×</button><div class="modal-kicker">FOR EMPLOYERS</div><h2 id="postTitle">Share an opportunity.</h2><p class="modal-intro">Tell people what makes this role worth their next move.</p>
+    <form id="postJobForm" class="stacked-form"><div class="form-grid">
+      <label class="form-field span-two"><span>Job title *</span><input name="title" required maxlength="90" placeholder="e.g. Product Designer"></label>
+      <label class="form-field"><span>Company name *</span><input name="company" required maxlength="70" placeholder="Your company"></label>
+      <label class="form-field"><span>Contact email *</span><input name="contactEmail" type="email" required placeholder="hiring@company.com"></label>
+      <label class="form-field"><span>Location *</span><input name="location" required maxlength="90" placeholder="e.g. Nairobi, Kenya"></label>
+      <label class="form-field"><span>Work type *</span><select name="type" required><option value="Full-time">Full-time</option><option value="Part-time">Part-time</option><option value="Contract">Contract</option></select></label>
+      <label class="form-field"><span>Category *</span><select name="category" required><option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Operations</option><option>Customer Support</option><option>Sales</option><option>Product</option><option>People</option></select></label>
+      <label class="form-field"><span>Currency</span><select name="currency"><option value="KES">KES</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select></label>
+      <label class="form-field"><span>Minimum salary</span><input name="salaryMin" type="number" min="0" placeholder="Optional"></label>
+      <label class="form-field"><span>Maximum salary</span><input name="salaryMax" type="number" min="0" placeholder="Optional"></label>
+      <label class="form-field checkbox-field"><input name="remote" type="checkbox"><span>This role can be done remotely</span></label>
+      <label class="form-field span-two"><span>Short summary *</span><textarea name="summary" required maxlength="220" rows="3" placeholder="Give job seekers a clear reason to learn more (max 220 characters)."></textarea></label>
+      <label class="form-field span-two"><span>Responsibilities *</span><textarea name="responsibilities" required rows="4" placeholder="Add one responsibility per line"></textarea></label>
+      <label class="form-field span-two"><span>Requirements *</span><textarea name="requirements" required rows="4" placeholder="Add one requirement per line"></textarea></label>
+      <label class="form-field span-two"><span>About the company</span><textarea name="companyInfo" rows="3" placeholder="A little about your team and what you do"></textarea></label>
+    </div><div class="form-note">Your listing will appear in this browser immediately after posting.</div><button class="button button-dark form-submit" type="submit">Publish job listing <span aria-hidden="true">→</span></button></form>
+  </section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
