@@ -60,3 +60,5 @@
 .status-pill.status-pending{background:#fff5de;color:#92713d}.status-pill.status-reviewing{background:#edf2ff;color:#5d6e9b}.status-pill.status-approved{background:#e8f5df;color:#4d7b3c}.status-pill.status-rejected{background:#f6eeee;color:#966969}
 body.application-page-open{background:#f7faf5}
 @media(max-width:760px){.application-page{padding:20px 14px 45px}.application-grid{grid-template-columns:1fr;gap:14px}.application-role-card,.application-form-panel{padding:20px}.application-role-card h1{font-size:22px}.application-form-panel h2{font-size:25px}.application-success-wrap{margin:25px auto}.application-success{padding:25px 20px}.application-success h1{font-size:25px}}
+
+main[hidden],#siteFooter[hidden]{display:none!important}
