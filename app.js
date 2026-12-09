@@ -57,7 +57,9 @@ function jobImage(job,className){
   "Financial Services":"https://images.computerhistory.org/makesoftware/20926907309_40076a20ac_o.jpg",
   "Construction":"https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400",
   "Beauty & Personal Care":"https://images.pexels.com/photos/34930151/pexels-photo-34930151.jpeg?cs=srgb&dl=pexels-jose-antonio-otegui-auzmendi-2150489988-34930151.jpg&fm=jpg",
-  "Customer Service":"https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?cs=srgb&dl=pexels-mikhail-nilov-7682353.jpg&fm=jpg"
+  "Customer Service":"https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?cs=srgb&dl=pexels-mikhail-nilov-7682353.jpg&fm=jpg",
+  "Household & Childcare":"https://www.bakicibak.com.tr/Data/img/blog-post/9/tr_img_1_479.png",
+  "Agriculture & Groundskeeping":"https://samigreenmaxlandscape.com/images/services/garden-maintenance.jpg"
  };
  const fallback=safeHref(categoryImages[job.category])||safeHref(categoryImages["Retail & Supermarket"]);
  const primary=safeHref(job.imageUrl)||fallback;
