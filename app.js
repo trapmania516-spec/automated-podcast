@@ -20,8 +20,9 @@ function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value
 let jobs=configured?[]:readStore(STORAGE_JOBS,demoJobs);
 let localApplications=readStore(STORAGE_APPLICATIONS,[]);
 let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null;
+let aiHasAccess=false,aiSessionId=null,aiMatches=[],aiMasterCv=null;
 const $=id=>document.getElementById(id);
-const detailModal=$("detailModal"),postModal=$("postModal"),authModal=$("authModal"),dashboardModal=$("dashboardModal");
+const detailModal=$("detailModal"),postModal=$("postModal"),authModal=$("authModal"),dashboardModal=$("dashboardModal"),aiCareerModal=$("aiCareerModal");
 function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function safeHref(value){try{const url=new URL(String(value));return url.protocol==="https:"||url.protocol==="http:"?url.href:"";}catch(error){return"";}}
 function initials(value){return String(value||"WW").split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0].toUpperCase()).join("");}
@@ -33,7 +34,7 @@ function toJob(row){return{id:row.id,title:row.title,company:row.company,locatio
 function toInsert(data){return{employer_id:session.user.id,title:data.title,company:data.company,location:data.location,is_remote:data.remote,employment_type:data.type,category:data.category,currency:data.currency,salary_min:data.salaryMin,salary_max:data.salaryMax,summary:data.summary,responsibilities:data.responsibilities,requirements:data.requirements,company_info:data.companyInfo,status:"published"};}
 function toast(message){const node=$("toast");node.textContent=message;node.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("show"),3200);}
 function openModal(node){node.hidden=false;document.body.classList.add("modal-open");const close=node.querySelector(".modal-close");if(close)close.focus();}
-function closeModal(node){node.hidden=true;if([detailModal,postModal,authModal,dashboardModal].every(m=>m.hidden))document.body.classList.remove("modal-open");}
+function closeModal(node){node.hidden=true;if([detailModal,postModal,authModal,dashboardModal,aiCareerModal].every(m=>m.hidden))document.body.classList.remove("modal-open");}
 function accountUI(){const button=$("accountAction");const hint=$("accountHint");if(!configured){button.textContent="Preview mode";button.disabled=true;hint.textContent="Website preview";return;}button.disabled=false;if(session&&profile){button.textContent="My applications";hint.textContent="Job seeker account";}else{button.textContent="Sign in";hint.textContent="For job seekers";}}
 function updateModeUI(){ $("demoNotice").hidden=configured;$("dataModeLabel").textContent=configured?"Workwell-managed opportunities · Updated daily":"Sample opportunities · Preview mode";$("postFormNote").textContent="Job listings are managed by Workwell. Job seekers cannot post listings.";}
 
@@ -77,6 +78,66 @@ function detail(job,withApply){if(!job)return;detailJobId=job.id;const res=(job.
 function applyForm(job){const name=profile?.full_name||"",email=session?.user?.email||"";return'<div class="apply-card"><h3>Apply for this role</h3><p>Your application will be shared with the employer who posted this role.</p><form id="applyForm" data-job-id="'+esc(job.id)+'"><div class="apply-fields"><label class="form-field"><span>Your name *</span><input name="applicantName" required maxlength="90" value="'+esc(name)+'" autocomplete="name" placeholder="Your full name"></label><label class="form-field"><span>Email address *</span><input name="applicantEmail" required type="email" value="'+esc(email)+'"'+(configured?' readonly':'')+' autocomplete="email" placeholder="you@example.com"></label><label class="form-field wide"><span>Portfolio or LinkedIn link</span><input name="portfolio" type="url" placeholder="https://"></label><label class="form-field wide"><span>Introduction *</span><textarea name="message" required maxlength="1500" rows="4" placeholder="Tell the team why this role interests you..."></textarea></label></div><button class="button button-dark form-submit" type="submit">Send application <span aria-hidden="true">→</span></button></form></div>';}
 function openJob(id){const job=jobs.find(j=>j.id===id);if(!job)return;detail(job,false);openModal(detailModal);}
 function openAuth(mode){authMode=mode||"signin";renderAuthMode();$("authForm").reset();openModal(authModal);}
+
+async function callWorkwellAi(action,extra={}){
+ const {data,error}=await db.functions.invoke("workwell-ai-career-assistant",{body:{action,...extra}});
+ if(error){let message=error.message||"Workwell AI could not complete the request.";try{const detail=await error.context.json();if(detail?.error)message=detail.error;}catch(e){}throw new Error(message);}
+ if(data?.error)throw new Error(data.error);return data||{};
+}
+function fillAiProfile(v){
+ const form=$("aiProfileForm"),p=v||{};$("aiFullName").value=profile?.full_name||session?.user?.user_metadata?.full_name||"";$("aiEmail").value=session?.user?.email||"";
+ ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>{if(form.elements[k])form.elements[k].value=Array.isArray(p[k])?p[k].join("\n"):(p[k]||"");});
+ if(!p.location)form.elements.location.value="Nairobi, Kenya";form.elements.canWorkInNairobi.checked=p.canWorkInNairobi===true;
+}
+async function openAiCareer(){
+ if(!configured){toast("The AI Career Assistant is available when Workwell is connected.");return;}
+ if(!session){openAuth("signin");toast("Sign in to access the AI Career Assistant.");return;}
+ if(profile?.role!=="job_seeker"){toast("The AI Career Assistant is for job seekers only.");return;}
+ openModal(aiCareerModal);$("aiPromoGate").hidden=false;$("aiProfileForm").hidden=true;$("aiResults").hidden=true;$("aiPromoStatus").textContent="Checking your access…";$("aiIntro").textContent="Checking your invitation access.";
+ try{const data=await callWorkwellAi("status");aiHasAccess=data.hasAccess===true;$("aiPromoGate").hidden=aiHasAccess;$("aiProfileForm").hidden=!aiHasAccess;$("aiPromoStatus").textContent=aiHasAccess?"":"Enter the invitation code supplied by Workwell.";$("aiIntro").textContent=aiHasAccess?"Your invitation is active. Complete or update your career profile below.":"Create a CV, discover suitable Workwell jobs, and prepare tailored applications.";if(aiHasAccess)fillAiProfile(data.profile||{});}
+ catch(error){$("aiPromoStatus").textContent=error.message;$("aiIntro").textContent="We could not check your invitation access.";}
+}
+function aiCvMarkup(cv){
+ if(!cv)return '<p class="dashboard-empty">CV preview is not available.</p>';
+ const sec=(title,values)=>Array.isArray(values)&&values.length?'<section class="ai-cv-section"><h5>'+esc(title)+'</h5><ul>'+values.map(v=>'<li>'+esc(v)+'</li>').join("")+'</ul></section>':"";
+ return '<article class="ai-cv-document"><div class="ai-cv-header"><h4>'+esc(cv.name||"")+'</h4><strong>'+esc(cv.headline||"")+'</strong><p>'+[cv.email,cv.phone,cv.location].filter(Boolean).map(esc).join(" · ")+'</p></div><section class="ai-cv-section"><h5>Professional profile</h5><p>'+esc(cv.summary||"")+'</p></section>'+sec("Key skills",cv.skills)+sec("Work experience",cv.experience)+sec("Education and training",cv.education)+sec("Certifications and licences",cv.certifications)+sec("Languages",cv.languages)+(cv.portfolio?'<p class="ai-cv-portfolio">Portfolio: '+esc(cv.portfolio)+'</p>':"")+'</article>';
+}
+function downloadAiCv(cv,name){
+ if(!cv)return;const file=String(name||"workwell-cv").replace(/[^a-z0-9-]/gi,"-").toLowerCase();
+ const part=k=>Array.isArray(cv[k])&&cv[k].length?'<h2>'+esc(k.charAt(0).toUpperCase()+k.slice(1))+'</h2><ul>'+cv[k].map(v=>'<li>'+esc(v)+'</li>').join("")+'</ul>':"";
+ const doc='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(cv.name||"Workwell CV")+'</title><style>body{font-family:Arial,sans-serif;color:#24352a;max-width:820px;margin:36px auto;padding:0 28px;line-height:1.55}h1{font-size:28px;margin:0 0 6px}h2{font-size:16px;border-bottom:1px solid #dce5d9;padding-bottom:6px;margin:24px 0 8px}p,li{font-size:13px}.contact{color:#647568;font-size:12px}.headline{font-weight:bold;color:#527a43}</style></head><body><h1>'+esc(cv.name||"")+'</h1><p class="headline">'+esc(cv.headline||"")+'</p><p class="contact">'+[cv.email,cv.phone,cv.location].filter(Boolean).map(esc).join(" · ")+'</p><h2>Professional profile</h2><p>'+esc(cv.summary||"")+'</p>'+["skills","experience","education","certifications","languages"].map(part).join("")+(cv.portfolio?'<p>Portfolio: '+esc(cv.portfolio)+'</p>':"")+'</body></html>';
+ const blob=new Blob([doc],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function renderAiCareerResults(data){
+ aiSessionId=data.sessionId;aiMatches=data.matches||[];aiMasterCv=data.masterCv||null;$("aiMasterCv").innerHTML=aiCvMarkup(aiMasterCv);
+ if(!aiMatches.length){$("aiMatches").innerHTML='<div class="ai-no-matches"><strong>No suitable matches found yet.</strong><p>Your CV has been saved. Add more detail about your experience or skills and run the assessment again.</p></div>';$("aiApplySelected").disabled=true;$("aiApplyNotice").textContent="No suitable Workwell roles were identified from the information supplied.";}
+ else{$("aiMatches").innerHTML=aiMatches.map(m=>{const gaps=(m.missing_requirements||[]).length?'<p class="ai-match-gaps"><strong>Not yet evidenced:</strong> '+esc(m.missing_requirements.join("; "))+'</p>':"";
+ return '<article class="ai-match-card"><div class="ai-match-top"><label class="ai-match-select"><input type="checkbox" data-ai-select value="'+esc(m.job_id)+'" checked><span>Select to apply</span></label><span class="ai-match-score">'+esc(m.score)+'% match</span></div><h4>'+esc(m.job_title)+'</h4><p class="ai-match-company">'+esc(m.company)+' · '+esc(m.location)+'</p><p class="ai-match-reason">'+esc(m.reason||"Your profile includes relevant skills or experience for this role.")+'</p>'+gaps+'<details class="ai-match-details"><summary>View tailored CV and cover letter</summary>'+aiCvMarkup(m.tailored_cv)+'<div class="ai-cover-letter"><h5>Cover letter</h5><p>'+esc(m.cover_letter||"")+'</p></div></details><button class="text-button ai-download-role" type="button" data-download-ai-cv="'+esc(m.job_id)+'">Download this tailored CV</button></article>';}).join("");
+ $("aiApplySelected").disabled=false;$("aiApplyNotice").textContent="Suitable jobs are selected by default. Review each tailored CV, untick any role you do not want, then apply once.";}
+ $("aiProfileForm").hidden=true;$("aiPromoGate").hidden=true;$("aiResults").hidden=false;$("aiIntro").textContent="Your CV is ready. Review the opportunities Workwell AI found for you.";
+}
+async function submitAiProfile(event){
+ event.preventDefault();const form=$("aiProfileForm"),d=new FormData(form),p={};
+ ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>p[k]=String(d.get(k)||"").trim());p.canWorkInNairobi=form.elements.canWorkInNairobi.checked;
+ const b=$("aiGenerateButton");b.disabled=true;b.textContent="Creating your CV and checking jobs…";$("aiGenerateStatus").textContent="Workwell AI is preparing your CV and comparing it with published opportunities.";
+ try{renderAiCareerResults(await callWorkwellAi("generate",{profile:p}));}catch(error){$("aiGenerateStatus").textContent=error.message;toast(error.message);}
+ finally{b.disabled=false;b.innerHTML='Create my CV and find matching jobs <span aria-hidden="true">→</span>';}
+}
+async function redeemAiPromo(event){
+ event.preventDefault();const b=$("aiRedeemButton");b.disabled=true;b.textContent="Checking invitation…";$("aiPromoStatus").textContent="";
+ try{await callWorkwellAi("redeem",{promoCode:$("aiPromoCode").value.trim()});aiHasAccess=true;$("aiPromoGate").hidden=true;$("aiProfileForm").hidden=false;$("aiIntro").textContent="Your invitation is active. Complete your career profile to continue.";fillAiProfile({});}
+ catch(error){$("aiPromoStatus").textContent=error.message;}
+ finally{b.disabled=false;b.innerHTML='Unlock AI Career Assistant <span aria-hidden="true">→</span>';}
+}
+async function submitAiApplications(){
+ const selected=[...document.querySelectorAll("[data-ai-select]:checked")].map(n=>n.value);if(!aiSessionId||!selected.length){toast("Select at least one suitable job.");return;}
+ const b=$("aiApplySelected");b.disabled=true;b.textContent="Submitting selected applications…";$("aiApplyNotice").textContent="Sending your tailored CVs and applications to Workwell.";
+ try{const result=await callWorkwellAi("apply",{sessionId:aiSessionId,jobIds:selected});const summary=(result.results||[]).map(r=>esc(r.job_title)+": "+(r.status==="submitted"?"Submitted":r.status==="already_applied"?"Already applied":r.status==="job_unavailable"?"No longer available":"Not submitted")).join(" · ");$("aiApplyNotice").textContent=(result.submitted||0)+" application(s) submitted. "+summary;toast((result.submitted||0)+" Workwell application(s) submitted.");}
+ catch(error){$("aiApplyNotice").textContent=error.message;toast(error.message);}
+ finally{b.disabled=false;b.innerHTML='Apply to selected jobs <span aria-hidden="true">→</span>';}
+}
+function aiDownloadClick(event){if(event.target.closest("#aiDownloadMaster")){downloadAiCv(aiMasterCv,"workwell-master-cv");return;}const btn=event.target.closest("[data-download-ai-cv]");if(btn){const m=aiMatches.find(x=>x.job_id===btn.dataset.downloadAiCv);if(m)downloadAiCv(m.tailored_cv,"workwell-"+m.job_title+"-cv");}}
+
 function renderAuthMode(){
  const signup=authMode==="signup";
  $("signupVerificationPanel").hidden=true;
@@ -204,6 +265,14 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();await submi
 $("signupRole").addEventListener("change",()=>{ $("companyNameField").hidden=$("signupRole").value!=="employer";$("authForm").elements.companyName.required=$("signupRole").value==="employer";});
 document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;renderAuthMode();}));
 $("verificationBackToSignIn").addEventListener("click",()=>{authMode="signin";$("authForm").reset();renderAuthMode();});
+$("openAiCareer").onclick=openAiCareer;
+$("aiPromoForm").onsubmit=redeemAiPromo;
+$("aiProfileForm").onsubmit=submitAiProfile;
+$("aiApplySelected").onclick=submitAiApplications;
+$("aiEditProfile").onclick=()=>{$("aiResults").hidden=true;$("aiProfileForm").hidden=false;$("aiIntro").textContent="Update your information and run the assessment again.";};
+$("aiDownloadMaster").onclick=aiDownloadClick;$("aiMatches").onclick=aiDownloadClick;
+$("aiCareerModal").onclick=e=>{if(e.target===aiCareerModal||e.target.closest("[data-close-ai]"))closeModal(aiCareerModal);};
+
 $("detailModal").addEventListener("submit",async e=>{if(e.target.id==="applyForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("submit",async e=>{if(e.target.id==="interviewForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("click",async e=>{
@@ -223,7 +292,7 @@ if(cardNode&&!e.target.closest("button"))openJob(cardNode.dataset.jobCard);
 });
 document.addEventListener("change",async e=>{const s=e.target.closest("[data-update-application]");if(s)await updateApplication(s.dataset.updateApplication,s.value);});
 $("jobList").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-job-card]")){e.preventDefault();openJob(e.target.dataset.jobCard);}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")[detailModal,postModal,authModal,dashboardModal].forEach(m=>{if(!m.hidden)closeModal(m);});});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")[detailModal,postModal,authModal,dashboardModal,aiCareerModal].forEach(m=>{if(!m.hidden)closeModal(m);});});
 }
 async function init(){
  $("currentYear").textContent=String(new Date().getFullYear());updateModeUI();accountUI();bindEvents();renderJobs();
@@ -234,5 +303,4 @@ async function init(){
  const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);
  window.addEventListener("popstate",()=>{const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}else if(!$("applicationPage").hidden)closeApplicationPage(false);});
 }
-init();
 init();

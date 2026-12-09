@@ -43,6 +43,15 @@
       <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
       <div class="hero-decoration" aria-hidden="true"><div class="decor-card decor-card-top"><span class="decor-spark">✳</span><span>Make your next move count</span></div><div class="decor-card decor-card-bottom"><span class="decor-check">✓</span><span>Great opportunities, one place</span></div></div>
     </section>
+
+<section class="ai-feature-section" id="ai-career">
+ <div class="ai-feature-copy"><div class="section-kicker">WORKWELL AI CAREER ASSISTANT · INVITATION ONLY</div>
+ <h2>Your experience.<br><span>Your next opportunity.</span></h2>
+ <p>Build a professional CV from a few guided questions. Workwell AI compares your background with our Nairobi opportunities and prepares a tailored application for every suitable role.</p>
+ <div class="ai-feature-points"><span>01 · Build your CV</span><span>02 · Discover your job matches</span><span>03 · Apply to selected roles together</span></div>
+ <button class="button button-dark" id="openAiCareer" type="button">Open AI Career Assistant <span aria-hidden="true">→</span></button><p class="ai-feature-note">A private feature for invited job seekers. Promo code required.</p></div>
+ <div class="ai-feature-art" aria-hidden="true"><div class="ai-art-sheet"><span class="ai-art-kicker">YOUR CAREER PROFILE</span><span class="ai-art-line ai-art-wide"></span><span class="ai-art-line ai-art-medium"></span><span class="ai-art-block"></span><span class="ai-art-line"></span><span class="ai-art-line ai-art-short"></span><div class="ai-art-match"><strong>92%</strong><span>role match</span></div></div><div class="ai-art-spark">✳</div></div>
+</section>
     <section class="stats-strip" aria-label="Job board highlights">
       <div class="stat-item"><strong id="statJobs">08</strong><span>opportunities to explore</span></div><div class="stat-separator"></div>
       <div class="stat-item"><strong id="statRemote">04</strong><span>remote-friendly roles</span></div><div class="stat-separator"></div>
@@ -129,6 +138,32 @@
   </section></div>
 
   <div class="modal-backdrop" id="dashboardModal" hidden><section class="modal modal-dashboard" role="dialog" aria-modal="true" aria-labelledby="dashboardTitle"><button class="modal-close" type="button" data-close-dashboard aria-label="Close dialog">×</button><div class="modal-kicker">YOUR WORKWELL</div><h2 id="dashboardTitle">Your dashboard.</h2><p class="modal-intro" id="dashboardIntro"></p><div id="dashboardContent"></div></section></div>
+
+<div class="modal-backdrop" id="aiCareerModal" hidden><section class="modal modal-ai" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+ <button class="modal-close" type="button" data-close-ai aria-label="Close AI Career Assistant">×</button><div class="modal-kicker">WORKWELL AI · PRIVATE ACCESS</div>
+ <h2 id="aiTitle">Your next move, made clearer.</h2><p class="modal-intro" id="aiIntro">Create a CV, discover suitable Workwell jobs, and prepare tailored applications.</p>
+ <div class="ai-promo-gate" id="aiPromoGate"><div class="ai-gate-icon">✦</div><h3>Invitation-only access</h3><p>This assistant is reserved for selected Workwell job seekers. Enter your invitation code to unlock it on your account.</p>
+ <form id="aiPromoForm" class="ai-promo-form"><label class="form-field"><span>Promo code</span><input id="aiPromoCode" name="promoCode" required maxlength="80" autocomplete="off" placeholder="Enter your Workwell AI code"></label><button class="button button-dark form-submit" id="aiRedeemButton" type="submit">Unlock AI Career Assistant <span aria-hidden="true">→</span></button></form><p class="ai-inline-status" id="aiPromoStatus" role="status" aria-live="polite"></p></div>
+ <form id="aiProfileForm" class="ai-profile-form" hidden><div class="ai-form-intro"><strong>Your career profile</strong><span>Use accurate details. The AI will not invent qualifications or experience.</span></div>
+ <div class="ai-form-grid">
+ <label class="form-field"><span>Full name</span><input id="aiFullName" type="text" readonly></label><label class="form-field"><span>Email address</span><input id="aiEmail" type="email" readonly></label>
+ <label class="form-field"><span>Phone number</span><input name="phone" maxlength="40" placeholder="+254 7XX XXX XXX"></label><label class="form-field"><span>Your location *</span><input name="location" required maxlength="120" value="Nairobi, Kenya"></label>
+ <label class="form-field ai-field-wide"><span>What role are you looking for? *</span><input name="targetRole" required maxlength="120" placeholder="e.g. Shop Assistant, Driver, Accountant"></label>
+ <label class="form-field ai-field-wide"><span>Tell us about yourself and your career goals *</span><textarea name="profileSummary" required maxlength="1800" rows="3" placeholder="Describe your background, strengths and the kind of work you want."></textarea></label>
+ <label class="form-field ai-field-wide"><span>Education and training *</span><textarea name="education" required rows="3" placeholder="One qualification per line. Include institution and year where known."></textarea></label>
+ <label class="form-field ai-field-wide"><span>Work experience</span><textarea name="workExperience" rows="4" placeholder="One role per line. Include employer, dates, duties and responsibilities."></textarea></label>
+ <label class="form-field ai-field-wide"><span>Key achievements</span><textarea name="keyAchievements" rows="3" placeholder="List real achievements, projects or results."></textarea></label>
+ <label class="form-field ai-field-wide"><span>Skills *</span><textarea name="skills" required rows="2" placeholder="Separate skills with commas or put each on a new line."></textarea></label>
+ <label class="form-field"><span>Certificates and licences</span><textarea name="certifications" rows="2" placeholder="List relevant certificates or licences."></textarea></label><label class="form-field"><span>Languages</span><input name="languages" placeholder="e.g. English, Kiswahili"></label>
+ <label class="form-field"><span>When can you start? *</span><select name="availability" required><option value="">Choose availability</option><option>Immediately</option><option>Within 2 weeks</option><option>Within 1 month</option><option>Within 1–2 months</option><option>More than 2 months</option><option>To be discussed</option></select></label>
+ <label class="form-field"><span>LinkedIn or portfolio (optional)</span><input name="portfolio" type="url" maxlength="500" placeholder="https://"></label></div>
+ <label class="ai-location-confirm"><input name="canWorkInNairobi" type="checkbox" required><span>I can work at the Nairobi locations stated in the jobs I choose.</span></label>
+ <p class="ai-privacy-note">Your career profile and generated CVs are stored privately in your Workwell account. Only applications you choose to submit are shared for recruitment review.</p>
+ <button class="button button-dark form-submit" id="aiGenerateButton" type="submit">Create my CV and find matching jobs <span aria-hidden="true">→</span></button><p class="ai-inline-status" id="aiGenerateStatus" role="status" aria-live="polite"></p></form>
+ <div class="ai-results" id="aiResults" hidden><div class="ai-result-heading"><div><div class="section-kicker">YOUR GENERATED CV</div><h3>Your professional profile</h3></div><button class="button button-outline button-tiny" type="button" id="aiDownloadMaster">Download CV</button></div>
+ <div class="ai-master-cv" id="aiMasterCv"></div><div class="ai-result-heading ai-jobs-heading"><div><div class="section-kicker">AI JOB MATCHES</div><h3>Roles that fit your profile</h3><p class="ai-results-caption">Match scores are estimates based on your information and each published job description.</p></div></div>
+ <div class="ai-match-list" id="aiMatches"></div><div class="ai-apply-bar"><p id="aiApplyNotice">Suitable jobs are selected by default. Review each tailored CV before applying.</p><button class="button button-dark form-submit" type="button" id="aiApplySelected">Apply to selected jobs <span aria-hidden="true">→</span></button><button class="text-button" type="button" id="aiEditProfile">Edit profile and run again</button></div></div>
+</section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
