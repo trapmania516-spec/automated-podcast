@@ -31,3 +31,32 @@
 @media(max-width:700px){.header-account{padding:0 10px;min-height:35px;font-size:10px}.header-actions{gap:7px}.site-header .button-small{padding:0 10px;font-size:10px}.modal-dashboard{padding-bottom:24px}.dashboard-job{align-items:flex-start}.application-top{flex-wrap:wrap}.status-select{max-width:100%}}
 
 #companyNameField[hidden]{display:none}
+
+#openPostJob{display:none!important}.application-page[hidden]{display:none!important}
+.application-page{background:#f7faf5;min-height:calc(100vh - 80px);padding:38px 24px 70px}.application-page-inner{max-width:1120px;margin:0 auto}
+.application-back{border:0;background:transparent;padding:8px 0;color:#58754b;font-size:12px;font-weight:700;cursor:pointer}
+.application-eyebrow,.application-form-kicker{font-size:10px;letter-spacing:.15em;font-weight:800;color:#87a66b;margin:22px 0 15px}
+.application-grid{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.35fr);gap:24px;align-items:start}
+.application-role-card,.application-form-panel{background:#fff;border:1px solid #e3ebe0;border-radius:14px;padding:26px;box-shadow:0 10px 28px rgba(28,52,31,.04)}
+.application-role-label{font-size:9px;letter-spacing:.12em;color:#91a092;font-weight:800}
+.application-company-mark{display:grid;place-items:center;width:54px;height:54px;margin:20px 0 16px;border-radius:13px;background:#e9f2e2;color:#41623a;font-family:Manrope,sans-serif;font-weight:800;font-size:18px}
+.application-role-card h1{font-family:Manrope,sans-serif;font-size:25px;line-height:1.2;letter-spacing:-.8px;color:#263a2c;margin:0 0 8px}
+.application-company{font-size:13px;color:#536b56;font-weight:700;margin:0 0 4px}.application-location{font-size:11px;color:#92a095;margin:0 0 20px}
+.application-role-summary{font-size:12px;line-height:1.8;color:#718074;border-top:1px solid #edf1ec;padding-top:17px}
+.application-process{display:grid;gap:10px;margin-top:24px;padding:16px;border-radius:9px;background:#f4f8f0;color:#687d60;font-size:10px;line-height:1.55}
+.application-process strong{color:#405a3e;font-size:11px;margin-bottom:2px}
+.application-form-panel h2{font-family:Manrope,sans-serif;font-size:29px;letter-spacing:-1px;color:#25392b;margin:0 0 7px}.application-form-kicker{margin:0 0 9px}
+.application-form-intro{font-size:11px;color:#879389;line-height:1.7;margin:0 0 22px;max-width:580px}.interview-form{display:grid;gap:15px}
+.interview-progress{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eaf0e8;padding-bottom:12px;margin-bottom:2px;color:#91a18d;font-size:9px;font-weight:800;letter-spacing:.1em}
+.interview-form .form-field>span{font-size:11px}.interview-form .form-field input,.interview-form .form-field select,.interview-form .form-field textarea{font-size:12px;padding:12px 13px}.interview-form .form-field textarea{min-height:85px}.interview-form .form-field input[readonly]{background:#f4f7f2;color:#788579}
+.interview-confirm{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #e4ebdf;border-radius:8px;background:#fbfcfa;color:#718071;font-size:10px;line-height:1.6}.interview-confirm input{margin-top:2px;accent-color:#79a54b}
+.fee-disclaimer{border:1px solid #eadfbd;background:#fffaf0;border-radius:8px;padding:13px 15px;color:#7b6843;font-size:10px;line-height:1.65}.fee-disclaimer strong{display:block;color:#6c5526;margin-bottom:2px}
+.application-privacy-note{font-size:9px;color:#9aa49a;line-height:1.6;margin:0}.application-success-wrap{max-width:620px;margin:65px auto}
+.application-success{padding:38px 30px;background:#fff;border:1px solid #e5ede1;text-align:left}.application-success .success-check{margin-left:0}.application-success .application-eyebrow{margin:12px 0 7px}
+.application-success h1{font-family:Manrope,sans-serif;font-size:30px;letter-spacing:-1px;color:#243b2a;margin:0 0 12px}.application-success>p{font-size:12px;line-height:1.8;color:#718075}
+.pending-confirmation{display:grid;gap:6px;margin:18px 0;padding:15px;border-radius:8px;background:#f2f7ed;color:#71836b;font-size:11px;line-height:1.7}.pending-confirmation strong{color:#40593c}
+.footer-fee-note{width:100%;margin:0!important;color:#e4d9bc!important;font-size:10px!important}
+.application-message{font-size:11px!important;line-height:1.7!important;padding:11px 12px;border-radius:7px;background:#f5f7f3;color:#718070!important}.application-message.approved-message{background:#edf7e8;color:#41643b!important;border:1px solid #dcebd1}
+.status-pill.status-pending{background:#fff5de;color:#92713d}.status-pill.status-reviewing{background:#edf2ff;color:#5d6e9b}.status-pill.status-approved{background:#e8f5df;color:#4d7b3c}.status-pill.status-rejected{background:#f6eeee;color:#966969}
+body.application-page-open{background:#f7faf5}
+@media(max-width:760px){.application-page{padding:20px 14px 45px}.application-grid{grid-template-columns:1fr;gap:14px}.application-role-card,.application-form-panel{padding:20px}.application-role-card h1{font-size:22px}.application-form-panel h2{font-size:25px}.application-success-wrap{margin:25px auto}.application-success{padding:25px 20px}.application-success h1{font-size:25px}}
