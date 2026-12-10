@@ -1,4 +1,4 @@
-name: Global Casual Job Scout
+name: Global Country Job Scouts
 
 on:
   push:
@@ -7,26 +7,71 @@ on:
       - 'country-catalog.json'
       - '.github/workflows/kenya-job-scout.yml'
   schedule:
-    # 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
+    # Every six hours: 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
     - cron: "15 2,8,14,20 * * *"
   workflow_dispatch:
 
+# A new global scan supersedes older rotating scans instead of waiting behind them.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  prepare-matrix:
+    name: Prepare one worker per country
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build.outputs.matrix }
+      market_count: ${{ steps.build.outputs.market_count }
+    steps:
+      - name: Check out country catalogue
+        uses: actions/checkout@v4
+      - name: Build country worker matrix
+        id: build
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          with open("country-catalog.json", encoding="utf-8") as handle:
+              catalogue = json.load(handle)
+
+          markets = []
+          for item in catalogue:
+              code = str(item.get("code") or "").upper()
+              name = str(item.get("name") or "").strip()
+              currency = str(item.get("currency") or "").upper()
+              if code == "AQ" or len(code) != 2 or len(currency) != 3 or not name:
+                  continue
+              markets.append({"code": code, "name": name, "currency": currency})
+
+          markets.sort(key=lambda item: item["name"].casefold())
+          if not markets:
+              raise SystemExit("No searchable country markets were found.")
+          if len(markets) > 256:
+              raise SystemExit(f"GitHub matrix limit is 256 jobs; catalogue has {len(markets)}.")
+
+          matrix = {"market": markets}
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
+              output.write("market_count=" + str(len(markets)) + "\n")
+          print(f"Prepared {len(markets)} independent country agents.")
+          print("Each agent will search and validate only its own country's vacancies.")
+          PY
+
   scout-and-publish:
-    name: Scout Agent ${{ matrix.agent }}
+    name: "Scout ${{ matrix.market.code } — ${{ matrix.market.name }"
+    needs: prepare-matrix
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 4
-      matrix:
-        agent: [0, 1, 2, 3]
+      # GitHub Free standard-runner concurrency maximum: 20 jobs across this account.
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }
     timeout-minutes: 55
     steps:
       - name: Check out website
@@ -44,16 +89,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-      - name: Validate global scout script
+      - name: Validate country scout
         run: python -m py_compile scripts/job_scout.py
-      - name: Scout, verify and publish current worldwide vacancies (parallel agent shard)
+      - name: Search, verify and publish vacancies for this country
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
-          MAX_PAGES_PER_RUN: "24"
-          SCOUT_ROTATION: ${{ github.run_number }}
-          SCOUT_MARKETS_PER_RUN: "31"
-          SCOUT_AGENT: ${{ matrix.agent }}
-          SCOUT_AGENT_COUNT: "4"
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }
+          LOCAL_MODEL_PATH: ${{ github.workspace }/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+          MAX_PAGES_PER_RUN: "12"
+          SCOUT_COUNTRY_CODE: ${{ matrix.market.code }
         run: python scripts/job_scout.py

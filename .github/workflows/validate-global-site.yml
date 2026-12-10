@@ -60,15 +60,18 @@ jobs:
           with open("scripts/job_scout.py", encoding="utf-8") as handle:
               scout = handle.read()
           assert 'country-catalog.json' in scout, "Scout must load the live country catalogue"
-          assert 'SCOUT_AGENT_COUNT' in scout and 'index%agent_count' in scout, "Scout must shard markets across agents"
+          assert 'SCOUT_COUNTRY_CODE' in scout and 'markets=[market for market in all_markets if market["code"]==requested_code]' in scout, "Each country worker must be restricted to exactly one market"
           assert 'internship OR "graduate trainee" OR apprenticeship' in scout, "Search must include internships and apprenticeships"
           assert "query='('+phrase+') " in scout, "Search phrase alternatives must be queried as OR groups, not exact sentences"
           assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout, "Scout must cover professional, healthcare and trade jobs"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
               scout_workflow = handle.read()
-          assert 'agent: [0, 1, 2, 3]' in scout_workflow and 'max-parallel: 4' in scout_workflow, "Four scout agents must execute in parallel"
-          assert 'SCOUT_MARKETS_PER_RUN: "31"' in scout_workflow, "Each agent must scan 31 countries per run"
-          assert 'SCOUT_AGENT_COUNT: "4"' in scout_workflow, "Four independent agents must divide the global catalogue"
+          assert 'max-parallel: 20' in scout_workflow, "Country agents must use the 20 standard runner concurrency slots"
+          assert 'fromJSON(needs.prepare-matrix.outputs.matrix)' in scout_workflow, "Country jobs must be created from the full dynamic catalogue"
+          assert 'SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}' in scout_workflow, "Every worker must receive its own country code"
+          assert 'market_count' in scout_workflow and 'len(markets) > 256' in scout_workflow, "Country matrix must remain within GitHub's 256-job limit"
+          assert 'cancel-in-progress: true' in scout_workflow, "A fresh country scan must replace obsolete scans"
+          assert 'MAX_PAGES_PER_RUN: "12"' in scout_workflow, "Each country agent must have a bounded page workload"
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1

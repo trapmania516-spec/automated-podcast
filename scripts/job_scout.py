@@ -201,22 +201,32 @@ def publish(j,url,market):
 def main():
  global SOURCE_TEXT
  all_markets=load_markets()
- agent_index=max(0,int(os.getenv("SCOUT_AGENT","0")))
- agent_count=max(1,int(os.getenv("SCOUT_AGENT_COUNT","2")))
- if agent_index>=agent_count:
-  raise RuntimeError("SCOUT_AGENT must be smaller than SCOUT_AGENT_COUNT")
- # Stable modulo sharding means the two workers never search the same country in a run.
- shard=[market for index,market in enumerate(all_markets) if index%agent_count==agent_index]
- rotation=max(0,int(os.getenv("SCOUT_ROTATION","1"))-1)
- batch_size=min(len(shard),max(1,int(os.getenv("SCOUT_MARKETS_PER_RUN","32"))))
- start=(rotation*batch_size)%len(shard)
- markets=[shard[(start+offset)%len(shard)] for offset in range(batch_size)]
- print("SCOUT AGENT",agent_index+1,"of",agent_count,
-       "| markets this run:",len(markets),"of",len(shard),"assigned markets",
-       "| global searchable markets:",len(all_markets),
-       "| Africa:",sum(m["region_group"]=="Africa" for m in markets),
-       "| international:",sum(m["region_group"]!="Africa" for m in markets),
-       "| rotation:",rotation)
+ requested_code=str(os.getenv("SCOUT_COUNTRY_CODE","")).strip().upper()
+ if requested_code:
+  markets=[market for market in all_markets if market["code"]==requested_code]
+  if len(markets)!=1:
+   raise RuntimeError("SCOUT_COUNTRY_CODE is not exactly one searchable country: "+requested_code)
+  market=markets[0]
+  rotation="country-specific"
+  print("COUNTRY AGENT",market["code"],market["name"],"| currency:",market["currency"],
+        "| global searchable markets:",len(all_markets))
+ else:
+  # Backwards-compatible shard mode for a manual local run without a country code.
+  agent_index=max(0,int(os.getenv("SCOUT_AGENT","0")))
+  agent_count=max(1,int(os.getenv("SCOUT_AGENT_COUNT","1")))
+  if agent_index>=agent_count:
+   raise RuntimeError("SCOUT_AGENT must be smaller than SCOUT_AGENT_COUNT")
+  shard=[market for index,market in enumerate(all_markets) if index%agent_count==agent_index]
+  rotation=max(0,int(os.getenv("SCOUT_ROTATION","1"))-1)
+  batch_size=min(len(shard),max(1,int(os.getenv("SCOUT_MARKETS_PER_RUN","32"))))
+  start=(rotation*batch_size)%len(shard)
+  markets=[shard[(start+offset)%len(shard)] for offset in range(batch_size)]
+  print("SCOUT AGENT",agent_index+1,"of",agent_count,
+        "| markets this run:",len(markets),"of",len(shard),"assigned markets",
+        "| global searchable markets:",len(all_markets),
+        "| Africa:",sum(m["region_group"]=="Africa" for m in markets),
+        "| international:",sum(m["region_group"]!="Africa" for m in markets),
+        "| rotation:",rotation)
  role_queries=[
   '"job openings" OR hiring OR vacancies OR careers OR employment OR recruitment',
   '"administrative assistant" OR receptionist OR secretary OR "office clerk" OR coordinator OR "executive assistant" OR "sales representative" OR "business development" OR cashier OR retail OR "customer service" OR "account manager"',
