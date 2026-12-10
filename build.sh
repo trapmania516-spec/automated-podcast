@@ -7,7 +7,7 @@ cp index.html styles.css app.js ai-model.js config.js favicon.svg robots.txt sit
 
 # Route only dynamic job pages and the live sitemap through Pages Functions.
 cat > dist/_routes.json <<'EOF'
-{"version":1,"include":["/jobs/","/jobs/*","/sitemap.xml"],"exclude":[]}
+{"version":1,"include":["/jobs","/jobs/","/jobs/*","/sitemap.xml"],"exclude":[]}
 EOF
 
 echo "Workwell static site prepared in dist/"
