@@ -61,43 +61,6 @@ function cleanCv(raw: any, fallback: any) {
     languages:list(cv.languages ?? fallback.languages,15,80),portfolio:clean(cv.portfolio || fallback.portfolio,500),
   };
 }
-async function generateWithGemini(profile: any, jobs: any[]) {
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) throw new Error("The Workwell AI service is not configured yet. Please try again later.");
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-  const prompt = {
-    task:"Create a truthful master CV and assess the candidate against the supplied Workwell jobs. Return JSON only.",
-    rules:[
-      "Only use facts from candidate_profile. Never invent employers, dates, qualifications, certificates, skills, achievements, years of experience, licences, or contact details.",
-      "You may improve wording, structure, clarity, and ordering, but every factual claim must remain supported by the candidate profile.",
-      "When details are missing, omit them. Do not guess.",
-      "Score each job from 0 to 100 based on evidence and published requirements. Do not inflate scores. Explain fit and important gaps.",
-      "Return only jobs with a score of 45 or higher, highest score first, and no more than 8 matches. Return an empty matches array if none fit.",
-      "Tailored CVs may reorder and emphasize supplied experience and skills, but must not add facts.",
-      "Cover letters must be role-specific, factual, professional, and at most 250 words.",
-      "The candidate is considering Nairobi, Kenya jobs. Do not claim licences or availability unless supplied.",
-    ],
-    output_shape:{
-      master_cv:{name:"string",email:"string",phone:"string",location:"string",headline:"string",summary:"string",skills:["string"],experience:["string"],education:["string"],certifications:["string"],languages:["string"],portfolio:"string"},
-      matches:[{job_id:"exact supplied job id",score:"integer 45-100",reason:"evidence-based fit explanation",missing_requirements:["requirements not evidenced"],tailored_cv:"same fields as master_cv",cover_letter:"maximum 250 words"}],
-    },
-    candidate_profile:profile,
-    available_jobs:jobs.map((j:any)=>({id:j.id,title:j.title,company:j.company,location:j.location,employment_type:j.employment_type,category:j.category,summary:j.summary,responsibilities:j.responsibilities||[],requirements:j.requirements||[]})),
-  };
-  const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",{
-    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-    body:JSON.stringify({contents:[{role:"user",parts:[{text:JSON.stringify(prompt)}]}],generationConfig:{temperature:0.2,maxOutputTokens:8192,responseMimeType:"application/json"}}),
-  });
-  const payload = await result.json().catch(()=>({}));
-  if (!result.ok) {
-    console.error("Gemini request failed",result.status,payload?.error?.message||"");
-    throw new Error(result.status===429 ? "Workwell AI is busy right now. Please try again shortly." : "Workwell AI could not complete the CV and job assessment. Please try again.");
-  }
-  const output = payload?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||"").join("").trim();
-  if (!output) throw new Error("Workwell AI returned an empty result. Please try again.");
-  try { return JSON.parse(output); } catch { throw new Error("Workwell AI returned an unreadable result. Please try again."); }
-}
-
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   if (req.method === "OPTIONS") return respond({ok:true},200,origin);
@@ -149,18 +112,24 @@ Deno.serve(async (req: Request) => {
       }
       const {data:jobs,error:jobsError} = await admin.from("jobs").select("id,title,company,location,employment_type,category,summary,responsibilities,requirements,status").eq("status","published").order("created_at",{ascending:false}).limit(100);
       if (jobsError || !jobs?.length) return respond({error:"There are no published Workwell jobs available for matching right now."},404,origin);
-      const generated = await generateWithGemini(profile,jobs);
+      const generated = body.generated && typeof body.generated === "object" ? body.generated : null;
+      if (!generated || !generated.master_cv || typeof generated.master_cv !== "object" || !Array.isArray(generated.matches)) return respond({error:"The on-device AI result was incomplete. Please generate your CV again."},400,origin);
       const fallback = fallbackCv(profile);
       const masterCv = cleanCv(generated.master_cv,fallback);
+      masterCv.name = profile.fullName;
+      masterCv.email = profile.email;
+      masterCv.phone = profile.phone;
+      masterCv.location = profile.location;
       const ids = new Set(jobs.map((j:any)=>j.id));
       const seenIds = new Set<string>();
-      const matches = (Array.isArray(generated.matches)?generated.matches:[]).filter((m:any)=>{if(!ids.has(m?.job_id)||seenIds.has(m.job_id))return false;seenIds.add(m.job_id);return true;}).map((m:any)=>{
+      const matches = (Array.isArray(generated.matches)?generated.matches:[]).filter((m:any)=>{const score=Number(m?.score);if(!ids.has(m?.job_id)||seenIds.has(m.job_id)||!Number.isFinite(score)||score<45||score>100)return false;seenIds.add(m.job_id);return true;}).map((m:any)=>{
         const job = jobs.find((j:any)=>j.id===m.job_id);
         return {
           job_id:job.id,job_title:job.title,company:job.company,location:job.location,category:job.category,
           score:Math.max(45,Math.min(100,Math.round(Number(m.score)||45))),
           reason:clean(m.reason,700),missing_requirements:list(m.missing_requirements,12,250),
-          tailored_cv:cleanCv(m.tailored_cv,fallback),cover_letter:clean(m.cover_letter,1400),
+          tailored_cv:(()=>{const cv=cleanCv(m.tailored_cv,fallback);cv.name=profile.fullName;cv.email=profile.email;cv.phone=profile.phone;cv.location=profile.location;return cv;})(),
+          cover_letter:clean(m.cover_letter,1400),
         };
       }).sort((a:any,b:any)=>b.score-a.score).slice(0,8);
       const {error:saveError} = await admin.from("workwell_ai_career_profiles").upsert({user_id:user.id,profile,master_cv:masterCv,updated_at:new Date().toISOString()});
