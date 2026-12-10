@@ -25,7 +25,6 @@ export async function onRequest(context) {
     const response = await fetch(url.toString(), {
       headers: {
         "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
         "Accept": "application/json"
       }
     });
