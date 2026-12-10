@@ -62,7 +62,7 @@ function countryCopy(html, country, countries, activeCountryCodes) {
   const description = ("Find current job vacancies in " + name + ". Browse casual, part-time, full-time and entry-level opportunities by city and role. Applying through Casual Jobs is free.").slice(0,155);
   const canon = SITE_URL + "/" + country.code.toLowerCase() + "/";
   const substitutions = [
-    ['Find jobs around the world<br><span>that move you forward.</span>', 'Find jobs in ' + esc(name) + '<br><span>that move you forward.</span>'],
+    ['Find opportunities around the world<br><span>that move you forward.</span>', 'Find opportunities in ' + esc(name) + '<br><span>that move you forward.</span>'],
     ['Browse vacancies in your country, compare local opportunities and apply without recruitment fees. Choose your country to see relevant jobs, locations and salary currencies.', 'Explore current vacancies across ' + esc(name) + '. Search by city, region or job title, compare local opportunities and apply without recruitment fees.'],
     ['Explore casual, part-time and entry-level opportunities in the country you select.', 'Explore casual, part-time and entry-level job opportunities in ' + esc(name) + '.'],
     ['YOUR WORLDWIDE JOB SEARCH', 'YOUR ' + esc(name.toUpperCase()) + ' JOB SEARCH'],
