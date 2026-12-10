@@ -89,19 +89,14 @@ function pageJsonLd(job) {
   const type = employmentSchema(job.employment_type);
   if (type) schema.employmentType = type;
 
-  const image = safeImageUrl(job.image_url);
-  if (image) schema.hiringOrganization.logo = image;
-
   if (job.salary_min != null || job.salary_max != null) {
-    const amount = job.salary_min != null ? job.salary_min : job.salary_max;
+    const salaryValue = { "@type": "QuantitativeValue" };
+    if (job.salary_min != null) salaryValue.minValue = Number(job.salary_min);
+    if (job.salary_max != null) salaryValue.maxValue = Number(job.salary_max);
     schema.baseSalary = {
       "@type": "MonetaryAmount",
       "currency": job.currency || "KES",
-      "value": {
-        "@type": "QuantitativeValue",
-        "value": Number(amount),
-        "unitText": "MONTH"
-      }
+      "value": salaryValue
     };
   }
 
