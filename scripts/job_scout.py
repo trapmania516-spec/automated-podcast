@@ -10,8 +10,27 @@ MODEL_URL="https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/mai
 LOCAL_LLM=None
 TABLE=BASE+"/rest/v1/jobs"
 COUNTIES=["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
-QUERIES=['"casual jobs" Kenya','"cleaner jobs" Kenya OR nanny OR househelp','"part time jobs" Kenya waiter OR shop attendant','"general labour" Kenya jobs OR construction casual','"delivery rider" Kenya jobs OR boda boda','"farm worker" Kenya OR shamba boy OR gardener','"security guard" Kenya casual jobs','"hotel jobs" Kenya waiter OR kitchen assistant','"warehouse jobs" Kenya packer OR loader','"temporary work" Kenya OR casual workers hiring']
-QUERIES += [f'"casual jobs" "{county}" Kenya OR cleaner OR driver OR waiter OR farm worker' for county in COUNTIES]
+# Narrow, role-specific searches reduce advice pages and unrelated professional vacancies.
+QUERIES=[
+ '"cleaner vacancy" Kenya OR "housekeeper vacancy" Kenya',
+ '"nanny vacancy" Kenya OR "house help wanted" Kenya',
+ '"casual labourer" Kenya vacancy OR "general worker" Kenya vacancy',
+ '"construction worker" Kenya vacancy OR mason helper Kenya job',
+ '"waiter vacancy" Kenya OR "kitchen assistant" Kenya vacancy',
+ '"shop attendant" Kenya vacancy OR "supermarket attendant" Kenya',
+ '"delivery rider" Kenya vacancy OR "boda boda rider" hiring',
+ '"farm worker" Kenya vacancy OR "shamba boy" vacancy OR gardener hiring',
+ '"security guard" Kenya vacancy OR askari job vacancy',
+ '"packer" Kenya vacancy OR loader warehouse Kenya hiring',
+ '"part time job" Kenya cleaner OR waiter OR attendant',
+ 'site:brightermonday.co.ke/jobs Kenya cleaner OR waiter OR driver',
+ 'site:fuzu.com/job Kenya cleaner OR driver OR attendant',
+ 'site:myjobmag.co.ke cleaner OR waiter OR driver Kenya',
+ 'site:work.ke/jobs Kenya casual OR cleaner OR driver OR attendant',
+ 'site:jobinkenya.co.ke Kenya cleaner OR waiter OR driver OR casual'
+]
+QUERIES += [f'"{role}" vacancy "{county}" Kenya' for county in COUNTIES
+            for role in ("cleaner","waiter","driver","farm worker","casual labourer")]
 HEAD={"User-Agent":"CasualJobsKenyaJobScout/1.0 (+https://casualjobskenya.co.ke/)"}
 TERMS=re.compile(r"\b(job|vacan|hiring|recruit|position|worker|attendant|rider|cleaner|waiter|labour|labor|nanny|driver|guard|assistant|casual)\b",re.I)
 SCAM=re.compile(r"\b(registration fee|training fee|interview fee|application fee|pay to apply|send money|mpesa fee|deposit to secure|processing fee)\b",re.I)
@@ -41,6 +60,20 @@ def search(q):
    if u.startswith("http") and t:out.append((t,u))
   return out
  except Exception as e: print("SEARCH ERROR",q,e); return []
+TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com"," kenyajobs.com")
+GOOD_TITLE=re.compile(r"\b(cleaner|housekeep|nann?y|house ?help|shamba|farm worker|gardener|casual|general worker|labou?rer|mason|waiter|waitress|kitchen assistant|shop attendant|sales attendant|rider|delivery|driver|security guard|askari|packer|loader|steward|laundry|caretaker|groundsman|plumber|electrician|mechanic|barista|cook|chef|porter)\b",re.I)
+BAD_TITLE=re.compile(r"\b(how to|tips|guide|course|training|salary guide|meaning of|definition|career advice|cv writing|interview questions|scholarship|internship|manager|director|chief|engineer|analyst|consultant|accountant|software|developer|lecturer|professor)\b",re.I)
+def candidate_score(title,url):
+ host=(urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
+ points=0
+ if any(host==d.strip() or host.endswith("."+d.strip()) for d in TRUSTED_DOMAINS): points+=5
+ if GOOD_TITLE.search(title): points+=10
+ if BAD_TITLE.search(title): points-=12
+ if re.search(r"/(jobs?|vacancies|careers?)/",urllib.parse.urlparse(url).path,re.I): points+=2
+ if re.search(r"\b(202[5-9]|202[5-9]-\d{2})\b",title): points+=1
+ if len(title)<12: points-=3
+ return points
+
 def load_local_model():
  global LOCAL_LLM
  if LOCAL_LLM is not None:return LOCAL_LLM
@@ -96,8 +129,13 @@ def main():
   for t,u in search(q):candidates.setdefault(u,(t,u))
   time.sleep(.7)
  print("Unique search results:",len(candidates))
+ ranked=sorted(candidates.values(),key=lambda item:candidate_score(item[0],item[1]),reverse=True)
+ ranked=[item for item in ranked if candidate_score(item[0],item[1])>=3]
+ print("Relevant candidates after title/domain ranking:",len(ranked))
+ for title,url in ranked[:min(30,int(os.getenv("MAX_PAGES_PER_RUN","20")))]:
+  print("CANDIDATE",candidate_score(title,url),title,"|",urllib.parse.urlparse(url).netloc)
  published=skipped=failed=0
- for n,(title,url) in enumerate(list(candidates.values())[:int(os.getenv("MAX_PAGES_PER_RUN","12"))],1):
+ for n,(title,url) in enumerate(ranked[:min(30,int(os.getenv("MAX_PAGES_PER_RUN","20")))],1):
   try:
    final,raw,ct=get(url)
    if not final.startswith("https://") or ("html" not in ct.lower() and not raw.lstrip().lower().startswith(b"<html")):skipped+=1;continue
@@ -118,8 +156,9 @@ def main():
    if not j.get("posted_date") and not j.get("deadline"):skipped+=1;continue
    if j.get("posted_date"):
     try:
-     if (today-datetime.strptime(j["posted_date"],"%Y-%m-%d").date()).days>45 and not j.get("deadline"):skipped+=1;continue
-    except ValueError:skipped+=1;continue
+     posted=datetime.strptime(j["posted_date"],"%Y-%m-%d").date()
+     if posted>today or ((today-posted).days>45 and not j.get("deadline")):skipped+=1;print("SKIP stale/future posting date",title);continue
+    except ValueError:skipped+=1;print("SKIP invalid posting date",title);continue
    rows=publish(j,final)
    if rows:published+=1;print("PUBLISHED",j["title"],"|",j["location"],"|",final)
   except urllib.error.HTTPError as e:failed+=1;print("HTTP",e.code,title)
