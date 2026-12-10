@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Restore local AI model cache
+      - name: Restore local Qwen backup model cache
         uses: actions/cache@v4
         with:
           path: .model-cache
@@ -43,6 +43,7 @@ jobs:
       - name: Install CPU inference runtime
         run: |
           python -m pip install --upgrade pip
+          python -m pip install google-genai
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
       - name: Validate job publisher syntax
