@@ -3,6 +3,7 @@ import html, json, os, re, time, pathlib, urllib.parse, urllib.request, threadin
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
 
 
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
@@ -111,7 +112,32 @@ class KenyaSourcePageParser(HTMLParser):
    self.text.append(value)
    if self.active_link is not None:self.active_link["parts"].append(value)
 
+ROBOTS_CACHE={}
+ROBOTS_LOCK=threading.Lock()
+
+def robots_allows(url):
+ parsed=urlsplit(url)
+ origin=parsed.scheme+"://"+parsed.netloc
+ with ROBOTS_LOCK:
+  if origin in ROBOTS_CACHE:
+   parser=ROBOTS_CACHE[origin]
+  else:
+   parser=RobotFileParser()
+   parser.set_url(origin+"/robots.txt")
+   try:
+    parser.read()
+   except Exception as error:
+    print("ROBOTS CHECK ERROR",origin,str(error)[:120])
+    ROBOTS_CACHE[origin]=False
+    return False
+   ROBOTS_CACHE[origin]=parser
+  if parser is False:return False
+ return parser.can_fetch(HEAD["User-Agent"].split()[0],url)
+
 def fetch_kenya_source_page(url):
+ if not robots_allows(url):
+  print("KENYA SOURCE BLOCKED BY ROBOTS.TXT",url)
+  return None,None
  request=urllib.request.Request(url,headers={**HEAD,"Accept":"text/html,application/xhtml+xml,application/xml"})
  with urllib.request.urlopen(request,timeout=25) as response:
   raw=response.read(8000000)
@@ -130,8 +156,6 @@ def kenya_link_is_job(source,link):
  href=str(link.get("href") or "").strip()
  label=str(link.get("text") or link.get("title") or "").strip()
  if not href or not label or len(label)<7:return False
- if label.lower() in {"read more","view more","apply now","advert details","download","click here","learn more","view all jobs","see all jobs","more"}:
-  return False
  absolute=urljoin(source["url"],href)
  parsed=urlsplit(absolute)
  if parsed.scheme not in ("http","https"):return False
@@ -140,10 +164,12 @@ def kenya_link_is_job(source,link):
  if source_host and host and not (host==source_host or host.endswith("."+source_host) or source_host.endswith("."+host)):
   return False
  path=(parsed.path or "").lower()
- if path.endswith(".pdf") or path.endswith(".jpg") or path.endswith(".png") or path.endswith(".zip"):
-  return False
  if source.get("kind")=="psc":
   return "advertdetail" in path or ("advert" in path and parsed.query)
+ if label.lower() in {"read more","view more","apply now","advert details","download","click here","learn more","view all jobs","see all jobs","more"}:
+  return False
+ if path.endswith(".pdf") or path.endswith(".jpg") or path.endswith(".png") or path.endswith(".zip"):
+  return False
  if source.get("kind")=="county":
   keywords=("job","vacan","career","recruit","position","advert","opportunit","employment")
   return any(word in label.lower() for word in keywords) or any(word in path for word in keywords)
@@ -165,6 +191,10 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
   title=(title_hint or meta.get("og:title") or meta.get("twitter:title") or "").strip()
   if not title or title.lower() in {"advert details","apply now","download","read more"}:
    title=meta.get("og:title") or meta.get("twitter:title") or ""
+  if not title and source.get("kind")=="psc":
+   visible_text=" ".join(parser.text)
+   designation=re.search(r"Designation\s*:?\s*(.{5,120}?)(?=Job Scale|Area of Study|Minimum Award Requirement|Number of Vacancies|Terms of Service|Experience required|$)",visible_text,re.I)
+   if designation:title=designation.group(1).strip(" :*")
   title=re.sub(r"\s*[|–-]\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
   title=title[:120]
   if not title:
