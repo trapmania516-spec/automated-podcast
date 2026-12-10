@@ -119,8 +119,14 @@ function renderAiCareerResults(data){
 async function submitAiProfile(event){
  event.preventDefault();const form=$("aiProfileForm"),d=new FormData(form),p={};
  ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>p[k]=String(d.get(k)||"").trim());p.canWorkInNairobi=form.elements.canWorkInNairobi.checked;
- const b=$("aiGenerateButton");b.disabled=true;b.textContent="Creating your CV and checking jobs…";$("aiGenerateStatus").textContent="Workwell AI is preparing your CV and comparing it with published opportunities.";
- try{renderAiCareerResults(await callWorkwellAi("generate",{profile:p}));}catch(error){$("aiGenerateStatus").textContent=error.message;toast(error.message);}
+ p.fullName=$("aiFullName").value.trim();p.email=$("aiEmail").value.trim();
+ const b=$("aiGenerateButton");b.disabled=true;b.textContent="Loading on-device AI…";$("aiGenerateStatus").textContent="The Qwen3 model runs in this browser. The first use downloads its model files and may take a while.";
+ try{
+  if(!window.WorkwellLocalAI||typeof window.WorkwellLocalAI.generate!=="function")throw new Error("The on-device AI module did not load. Refresh the page and try again.");
+  const generated=await window.WorkwellLocalAI.generate(p,jobs,message=>{$("aiGenerateStatus").textContent=message;b.textContent=message.length>42?message.slice(0,39)+"…":message;});
+  const result=await callWorkwellAi("generate",{profile:p,generated});
+  renderAiCareerResults(result);
+ }catch(error){$("aiGenerateStatus").textContent=error.message;toast(error.message);}
  finally{b.disabled=false;b.innerHTML='Create my CV and find matching jobs <span aria-hidden="true">→</span>';}
 }
 async function redeemAiPromo(event){
