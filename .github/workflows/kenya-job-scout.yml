@@ -134,3 +134,4 @@ jobs:
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}
         run: python scripts/job_scout.py
+# Targeted USA scout test trigger; runtime behavior unchanged.
