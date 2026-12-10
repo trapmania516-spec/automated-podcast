@@ -60,7 +60,7 @@ def search(q):
    if u.startswith("http") and t:out.append((t,u))
   return out
  except Exception as e: print("SEARCH ERROR",q,e); return []
-TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com"," kenyajobs.com")
+TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com","kenyajobs.com")
 GOOD_TITLE=re.compile(r"\b(cleaner|housekeep|nann?y|house ?help|shamba|farm worker|gardener|casual|general worker|labou?rer|mason|waiter|waitress|kitchen assistant|shop attendant|sales attendant|rider|delivery|driver|security guard|askari|packer|loader|steward|laundry|caretaker|groundsman|plumber|electrician|mechanic|barista|cook|chef|porter)\b",re.I)
 BAD_TITLE=re.compile(r"\b(how to|tips|guide|course|training|salary guide|meaning of|definition|career advice|cv writing|interview questions|scholarship|internship|manager|director|chief|engineer|analyst|consultant|accountant|software|developer|lecturer|professor)\b",re.I)
 def candidate_score(title,url):
