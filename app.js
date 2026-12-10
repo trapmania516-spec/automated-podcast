@@ -2,7 +2,7 @@ const STORAGE_JOBS="workwell.jobs.v2";
 const STORAGE_APPLICATIONS="workwell.applications.v2";
 const STORAGE_SAVED="workwell.saved.v2";
 const cfg=window.WORKWELL_CONFIG||{};
-const COUNTRY_CONTEXT=window.COUNTRY_CONTEXT||null;
+let COUNTRY_CONTEXT=window.COUNTRY_CONTEXT||null;
 let COUNTRY_CATALOG=[];
 const configured=Boolean(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&window.supabase&&window.supabase.createClient);
 const db=configured?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
@@ -40,8 +40,8 @@ function closeModal(node){node.hidden=true;if([detailModal,postModal,authModal,d
 function accountUI(){const button=$("accountAction");const hint=$("accountHint");if(!configured){button.textContent="Preview mode";button.disabled=true;hint.textContent="Website preview";return;}button.disabled=false;if(session&&profile){button.textContent="My applications";hint.textContent="Job seeker account";}else{button.textContent="Sign in";hint.textContent="For job seekers";}}
 function updateModeUI(){ $("demoNotice").hidden=configured;$("dataModeLabel").textContent=configured?"Opportunities listed on Casual Jobs · Updated daily":"Sample opportunities · Preview mode";$("postFormNote").textContent="Job listings are managed by Casual Jobs. Job seekers cannot post listings.";}
 
-async function loadProfile(){if(!db||!session){profile=null;accountUI();return;}const{data,error}=await db.from("profiles").select("id,full_name,role,company_name,preferred_country_code").eq("id",session.user.id).maybeSingle();if(error){console.error(error);toast("Could not load your account profile.");profile=null;}else profile=data;accountUI();if(profile?.preferred_country_code&&COUNTRY_CONTEXT?.code&&profile.preferred_country_code!==COUNTRY_CONTEXT.code){window.location.replace("/"+profile.preferred_country_code.toLowerCase()+"/");}}
-async function loadJobs(){if(!db){jobs=readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);renderJobs();}
+async function loadProfile(){if(!db||!session){profile=null;accountUI();return;}const{data,error}=await db.from("profiles").select("id,full_name,role,company_name,preferred_country_code").eq("id",session.user.id).maybeSingle();if(error){console.error(error);toast("Could not load your account profile.");profile=null;}else profile=data;accountUI();}
+async function loadJobs(){if(!db){jobs=readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
 function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(),location:$("locationInput").value.trim().toLowerCase(),category:$("categoryFilter").value,types:Array.from(document.querySelectorAll('input[name="jobType"]:checked')).map(n=>n.value),remote:$("remoteFilter").checked,sort:$("sortFilter").value};}
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
 
@@ -305,6 +305,41 @@ document.addEventListener("change",async e=>{const s=e.target.closest("[data-upd
 $("jobList").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-job-card]")){e.preventDefault();openJob(e.target.dataset.jobCard);}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")[detailModal,postModal,authModal,dashboardModal,aiCareerModal].forEach(m=>{if(!m.hidden)closeModal(m);});});
 }
+function applyCountryPresentation(country){
+ const code=String(country.code||"KE").toUpperCase();
+ const name=String(country.name||"Kenya");
+ const title="Jobs in "+name+" | Casual, Part-time & Full-time Vacancies";
+ const description=("Find current job vacancies in "+name+". Browse casual, part-time, full-time and entry-level opportunities by city and role. Applying through Casual Jobs is free.").slice(0,155);
+ document.documentElement.lang="en-"+code.toLowerCase();
+ document.title=title;
+ const setMeta=(selector,value)=>{const node=document.querySelector(selector);if(node)node.setAttribute("content",value);};
+ setMeta('meta[name="description"]',description);
+ setMeta('meta[property="og:locale"]',"en_"+code);
+ setMeta('meta[property="og:title"]',title);
+ setMeta('meta[property="og:description"]',description);
+ setMeta('meta[name="twitter:title"]',title);
+ setMeta('meta[name="twitter:description"]',description);
+ const canonical=document.querySelector('link[rel="canonical"]');
+ if(canonical)canonical.href=window.location.origin+"/"+code.toLowerCase()+"/";
+ const robots=document.querySelector('meta[name="robots"]');
+ if(robots)robots.content="noindex,follow";
+ const heading=document.querySelector(".hero h1");
+ if(heading)heading.innerHTML="Find opportunities in "+esc(name)+"<br><span>that move you forward.</span>";
+ const heroCopy=document.querySelector(".hero-copy");
+ if(heroCopy)heroCopy.textContent="Browse current vacancies across "+name+". Search by city, region or job title, compare local opportunities and apply without recruitment fees.";
+ const subtitle=document.querySelector(".section-subtitle");
+ if(subtitle)subtitle.textContent="Explore casual, part-time and entry-level job opportunities in "+name+".";
+ const seoKicker=document.querySelector(".seo-content-section .section-kicker");
+ if(seoKicker)seoKicker.textContent="YOUR "+name.toUpperCase()+" JOB SEARCH";
+ const seoHeading=document.querySelector("#seo-content-title");
+ if(seoHeading)seoHeading.textContent="Find current job vacancies in "+name;
+ const seoIntro=document.querySelector(".seo-intro");
+ if(seoIntro)seoIntro.textContent="Find current job vacancies in "+name+". Browse opportunities by city, region and role. Job details and salaries are displayed as supplied by employers; missing information is not guessed.";
+ const emptyHeading=$("emptyState")?.querySelector("h3");
+ if(emptyHeading)emptyHeading.textContent="No published vacancies in "+name+" just yet";
+ const emptyCopy=$("emptyState")?.querySelector("p");
+ if(emptyCopy)emptyCopy.textContent="This "+name+" job page is ready. Verified local opportunities will appear here when available.";
+}
 async function initCountrySelector(){
  const select=$("countrySelect");
  if(!select)return;
@@ -313,6 +348,11 @@ async function initCountrySelector(){
   if(!response.ok)throw new Error("Country directory could not be loaded.");
   const countries=await response.json();
   COUNTRY_CATALOG=countries;
+  const routeMatch=window.location.pathname.match(/^\/([a-z]{2})\/?$/i);
+  const routeCode=routeMatch?routeMatch[1].toUpperCase():"";
+  const routeCountry=countries.find(item=>item.code===routeCode)||null;
+  COUNTRY_CONTEXT=window.COUNTRY_CONTEXT||routeCountry||null;
+  if(COUNTRY_CONTEXT)applyCountryPresentation(COUNTRY_CONTEXT);
   select.innerHTML="";
   const choose=document.createElement("option");choose.value="";choose.textContent="Choose country";select.appendChild(choose);
   for(const groupName of ["Africa","Other"]){
