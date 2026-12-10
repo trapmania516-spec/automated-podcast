@@ -18,6 +18,18 @@ function safeImageUrl(value) {
   }
 }
 
+
+function postedDateLabel(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-KE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Nairobi"
+  }).format(date);
+}
+
 function asList(items) {
   if (!Array.isArray(items) || !items.length) {
     return "<p>Further details will be confirmed by the employer.</p>";
@@ -151,7 +163,7 @@ function renderJobPage(job, relatedJobs) {
     '<meta name="twitter:card" content="summary">' +
     '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
     '<meta property="og:description" content="' + escapeHtml(description) + '">' +
-    (image ? '<meta property="og:image" content="' + escapeHtml(image) + '">' : "") +
+    (image ? '<meta property="og:image" content="' + escapeHtml(image) + '"><meta property="og:image:alt" content="' + escapeHtml(title + " — illustrative workplace image") + '"><meta name="twitter:image" content="' + escapeHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : "") +
     '<title>' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + "</title>" +
     '<script type="application/ld+json">' + pageJsonLd(job) + "</script>" +
     '<style>' +
@@ -177,7 +189,8 @@ function renderJobPage(job, relatedJobs) {
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · Nairobi, Kenya</div>' +
     "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
-    '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span></div>" +
+    '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
+    (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") + "</div>" +
     '<div class="tags">' + category + employment + remote + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
     '<p class="summary">' + escapeHtml(description) + "</p>" +
