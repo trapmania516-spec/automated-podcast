@@ -20,7 +20,7 @@ permissions:
 jobs:
   scout-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - name: Check out website
         uses: actions/checkout@v4
@@ -42,5 +42,5 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
-          MAX_PAGES_PER_RUN: "12"
+          MAX_PAGES_PER_RUN: "20"
         run: python scripts/job_scout.py
