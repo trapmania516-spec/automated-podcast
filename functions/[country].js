@@ -90,7 +90,7 @@ function countryCopy(html, country, countries, activeCountryCodes) {
   const liveCodes = Array.isArray(activeCountryCodes) ? activeCountryCodes : [];
   const hreflang = liveCodes.filter(code => /^[A-Z]{2}$/.test(String(code || ""))).map(code => '<link rel="alternate" hreflang="en-' + code + '" href="' + SITE_URL + '/' + code.toLowerCase() + '/">').join("");
   const context = {code:country.code,name:country.name,currency:country.currency,flag:country.flag,group:country.group};
-  html = html.replace('<head>','<head><base href="/"><script>window.COUNTRY_CONTEXT=' + JSON.stringify(context) + ';</script>' + hreflang + '<link rel="alternate" hreflang="x-default" href="' + SITE_URL + '/">');
+  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT=' + JSON.stringify(context) + ';</script>' + hreflang + '<link rel="alternate" hreflang="x-default" href="' + SITE_URL + '/">');
   return html;
 }
 export async function onRequest(context) {
