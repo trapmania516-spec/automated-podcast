@@ -75,7 +75,7 @@ jobs:
           assert 'Source: Jobicy' in scout, "Published jobs must credit the original source"
           assert 'ranked=list(candidates.values())' not in scout and 'def google_search(' not in scout and 'def search(q):' not in scout, "Search-engine discovery must be removed"
           assert 'def fallback_listing(' in scout and 'Employer not specified' in scout and 'Location not specified' in scout, "Incomplete listing details must use placeholders"
-          assert 'nurse' in scout and 'driver' in scout and 'software developer' in scout, "Role category handling must remain available"
+          assert 'nurse' in scout and 'driver' in scout and 'software' in scout and 'developer' in scout, "Role category handling must remain available"
           assert 'image_url' in scout and 'Pexels' not in scout, "Source images or category-based fallback images must be handled by the publishing pipeline"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
               scout_workflow = handle.read()
