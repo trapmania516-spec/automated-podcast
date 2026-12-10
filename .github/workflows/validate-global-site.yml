@@ -1,0 +1,54 @@
+name: Global Website Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'country-catalog.json'
+      - 'functions/**'
+      - 'scripts/job_scout.py'
+      - '.github/workflows/validate-global-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check --input-type=module < "$file"
+          done < <(find functions -type f -name '*.js' -print0)
+          node --check --input-type=module < app.js
+      - name: Validate scout Python syntax
+        run: python -m py_compile scripts/job_scout.py
+      - name: Validate worldwide country catalogue
+        run: |
+          python - <<'PY'
+          import json
+          with open("country-catalog.json", encoding="utf-8") as handle:
+              countries = json.load(handle)
+          assert len(countries) >= 200, f"Unexpectedly small country catalogue: {len(countries)}"
+          codes = [item["code"] for item in countries]
+          assert len(codes) == len(set(codes)), "Duplicate country codes found"
+          assert all(len(code) == 2 for code in codes), "Invalid country code found"
+          assert any(item["code"] == "KE" for item in countries)
+          assert any(item["code"] == "UG" for item in countries)
+          assert any(item["code"] == "US" for item in countries)
+          print(f"Validated {len(countries)} country and territory entries.")
+          PY
