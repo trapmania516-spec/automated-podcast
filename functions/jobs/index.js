@@ -44,7 +44,7 @@ function renderListing(job) {
   })();
 
   return '<article class="job-card">' +
-    (image ? '<a class="job-image-link" href="' + escapeHtml(url) + '" tabindex="-1" aria-hidden="true"><img src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
+    (image ? '<a class="job-image-link" href="' + escapeHtml(url) + '" tabindex="-1" aria-hidden="true"><img width="640" height="360" src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
     '<div class="job-card-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     '<p class="employer">' + escapeHtml(job.company) + '</p>' +
