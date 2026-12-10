@@ -234,4 +234,3 @@ def main():
  if failed>max(10,len(candidates)//2):raise SystemExit("High error rate: review this global scout run.")
 
 if __name__=="__main__":main()
-if __name__=="__main__":main()
