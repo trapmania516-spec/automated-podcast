@@ -115,9 +115,9 @@ def google_search(market):
  finance, technology, engineering and trades, healthcare, education, retail and sales, hospitality,
  transport and logistics, manufacturing, agriculture, domestic and childcare, security, public sector,
  nonprofit, entry-level, temporary, seasonal, part-time, full-time, internships and apprenticeships.
- Prefer direct employer vacancy pages and individual job listings on recognised job boards.
- Exclude career advice, salary guides, courses, recruitment agency landing pages, expired vacancies,
- and general search/category pages. Return a concise list of up to 10 discovered source pages.
+ Return job-title matches broadly, including older, uncertain, or incomplete listings, because the
+ website owner will review each result manually. Prefer a specific role title and original source URL.
+ Return a concise list of up to 10 discovered source pages.
  Do not invent job titles, employers, or URLs. Cite every result with its original page URL."""
  prompt=prompt.replace("COUNTRY_NAME",market["name"]).replace("COUNTRY_CODE",market["code"])
  payload={
