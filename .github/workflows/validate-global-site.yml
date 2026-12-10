@@ -105,7 +105,7 @@ jobs:
           assert "All six local AI models failed" in scout
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
           assert "medical science liaison" in scout
-          assert "| USA feed first" in scout
+          assert "| USA processed first" in scout, "USA must be scanned first without bypassing the per-country quota"
           assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "min(3,int(source.get(\"max_links\",3)))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
           assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
