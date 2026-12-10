@@ -1,6 +1,10 @@
 name: Kenya Casual Job Scout
 
 on:
+  push:
+    paths:
+      - 'scripts/job_scout.py'
+      - '.github/workflows/kenya-job-scout.yml'
   schedule:
     # 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
     - cron: "15 2,8,14,20 * * *"
