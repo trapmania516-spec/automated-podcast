@@ -109,18 +109,49 @@ function pageJsonLd(job) {
   const type = employmentSchema(job.employment_type);
   if (type) jobPosting.employmentType = type;
 
+  // Google does not allow incomplete job descriptions in its job-search feature.
+  // Keep JobPosting markup off listings that openly disclose missing employer details.
+  // It will be added automatically when the required listing information is completed.
+  const completenessText = [
+    job.company_info || "",
+    Array.isArray(job.requirements) ? job.requirements.join(" ") : ""
+  ].join(" ").toLowerCase();
+  const hasUnconfirmedDetails = /\b(not yet confirmed|not been confirmed|not yet been supplied|not been supplied|to be confirmed|not yet provided|not been provided)\b/.test(completenessText);
+  const jobPostingReady = Boolean(
+    job.title &&
+    job.company &&
+    job.location &&
+    job.created_at &&
+    job.summary &&
+    Array.isArray(job.responsibilities) && job.responsibilities.length &&
+    Array.isArray(job.requirements) && job.requirements.length &&
+    !hasUnconfirmedDetails
+  );
+
+  const pageUrl = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
+  const pageSchema = {
+    "@type": "WebPage",
+    "name": job.title + " job in " + (job.location || "Nairobi, Kenya"),
+    "url": pageUrl,
+    "description": job.summary || "",
+    "inLanguage": "en-KE"
+  };
+
   const breadcrumb = {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
       { "@type": "ListItem", "position": 2, "name": "Jobs in Nairobi", "item": SITE_URL + "/jobs/" },
-      { "@type": "ListItem", "position": 3, "name": job.title, "item": SITE_URL + "/jobs/" + encodeURIComponent(job.id) }
+      { "@type": "ListItem", "position": 3, "name": job.title, "item": pageUrl }
     ]
   };
 
+  const graph = [pageSchema, breadcrumb];
+  if (jobPostingReady) graph.unshift(jobPosting);
+
   return JSON.stringify({
     "@context": "https://schema.org",
-    "@graph": [jobPosting, breadcrumb]
+    "@graph": graph
   }).replace(/</g, "\\u003c");
 }
 
