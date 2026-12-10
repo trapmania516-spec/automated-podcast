@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/job_scout.py'
       - 'country-catalog.json'
+      - 'job-source-catalog.json'
       - '.github/workflows/kenya-job-scout.yml'
   schedule:
     # Every six hours: 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
@@ -47,6 +48,9 @@ jobs:
 
           with open("country-catalog.json", encoding="utf-8") as handle:
               catalogue = json.load(handle)
+          with open("job-source-catalog.json", encoding="utf-8") as handle:
+              source_catalogue = json.load(handle)
+          source_codes = set(source_catalogue.get("country_geo_slugs", {}))
 
           markets = []
           for item in catalogue:
@@ -55,7 +59,8 @@ jobs:
               currency = str(item.get("currency") or "").upper()
               if code == "AQ" or len(code) != 2 or len(currency) != 3 or not name:
                   continue
-              markets.append({"code": code, "name": name, "currency": currency})
+              if code in source_codes:
+                  markets.append({"code": code, "name": name, "currency": currency})
 
           markets.sort(key=lambda item: item["name"].casefold())
 
@@ -82,7 +87,7 @@ jobs:
               markets = selected
               print(f"Targeted country run: {markets[0]['name']} ({requested_code})")
           else:
-              print("Full catalogue run selected.")
+              print("All countries with configured fixed job sources selected.")
 
           if not markets:
               raise SystemExit("No searchable country markets were found.")
@@ -93,8 +98,8 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
               output.write("market_count=" + str(len(markets)) + "\n")
-          print(f"Prepared {len(markets)} independent country agents.")
-          print("Each agent will search and validate only its own country's vacancies.")
+          print(f"Prepared {len(markets)} independent country source agents.")
+          print("Each agent will read its own fixed Jobicy country feed; no search engines are used.")
           PY
 
   scout-and-publish:

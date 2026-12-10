@@ -185,6 +185,102 @@ def candidate_score(title,url):
  if not (has_intent or has_job_path or (trusted and has_role)): points-=10
  return points
 
+def load_job_sources():
+ source_path=pathlib.Path(__file__).resolve().parents[1]/"job-source-catalog.json"
+ with source_path.open(encoding="utf-8") as handle:
+  catalogue=json.load(handle)
+ if catalogue.get("provider")!="Jobicy":
+  raise RuntimeError("Unsupported country job-source provider.")
+ sources=catalogue.get("country_geo_slugs")
+ if not isinstance(sources,dict) or "US" not in sources:
+  raise RuntimeError("Country source catalogue is missing the USA feed.")
+ return catalogue,sources
+
+def fetch_jobicy_jobs(market,geo_slug,catalogue):
+ base=str(catalogue["api_base"]).rstrip("/")
+ jobs=[]
+ cursor=None
+ page=0
+ seen=set()
+ while True:
+  params={"count":"100","geo":geo_slug,"order":"newest"}
+  if cursor:
+   params["cursor"]=cursor
+  url=base+"?"+urllib.parse.urlencode(params)
+  request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
+  with urllib.request.urlopen(request,timeout=45) as response:
+   payload=json.loads(response.read(20000000))
+  if payload.get("success") is False:
+   raise RuntimeError("Jobicy source returned an error: "+str(payload.get("error") or payload.get("statusCode")))
+  page_jobs=payload.get("jobs",[])
+  if not isinstance(page_jobs,list):
+   raise RuntimeError("Jobicy source response did not contain a jobs array.")
+  page+=1
+  for job in page_jobs:
+   if not isinstance(job,dict):
+    continue
+   title=str(job.get("jobTitle") or "").strip()
+   source_url=str(job.get("url") or "").strip()
+   job_id=str(job.get("id") or source_url)
+   if not title or not source_url.startswith("https://") or job_id in seen:
+    continue
+   seen.add(job_id)
+   jobs.append(job)
+  cursor=payload.get("nextCursor")
+  print("JOBICY PAGE",market["code"],"page",page,"received",len(page_jobs),"usable",len(jobs))
+  if not cursor:
+   break
+  time.sleep(1)
+ print("JOBICY SOURCE",market["code"],market["name"],"geo",geo_slug,"total listings",len(jobs))
+ return jobs
+
+def prepare_jobicy_candidate(job,market,catalogue):
+ title=str(job.get("jobTitle") or "").strip()
+ url=str(job.get("url") or "").strip()
+ company=str(job.get("companyName") or "").strip()
+ location=str(job.get("jobGeo") or "").strip()
+ description=html.unescape(re.sub(r"<[^>]*>"," ",str(job.get("jobDescription") or "")))
+ excerpt=html.unescape(re.sub(r"<[^>]*>"," ",str(job.get("jobExcerpt") or "")))
+ description=re.sub(r"\s+"," ",description).strip()
+ excerpt=re.sub(r"\s+"," ",excerpt).strip()
+ source_text="Job title: "+title+"\nEmployer: "+company+"\nRemote eligibility/location: "+location+"\nJob excerpt: "+excerpt+"\nFull job description: "+description
+ industries=job.get("jobIndustry") if isinstance(job.get("jobIndustry"),list) else []
+ job_types=job.get("jobType") if isinstance(job.get("jobType"),list) else []
+ raw_type=" ".join(str(value) for value in job_types).lower()
+ if "full" in raw_type:
+  employment_type="Full-time"
+ elif "part" in raw_type:
+  employment_type="Part-time"
+ elif "contract" in raw_type or "freelance" in raw_type:
+  employment_type="Contract"
+ else:
+  employment_type="To be confirmed"
+ currency=str(job.get("salaryCurrency") or "").upper()
+ salary_evidence=("Jobicy structured listing reports salary currency "+currency) if currency else ""
+ if salary_evidence:
+  source_text+="\n"+salary_evidence
+ source_fields={
+  "title":title,"employer":company,"country_code":market["code"],
+  "location":location or "Remote — eligibility shown in original listing",
+  "is_remote":True,"employment_type":employment_type,
+  "category":str(industries[0]) if industries else fallback_category(title),
+  "summary":excerpt[:220] if len(excerpt)>=10 else "Remote job listing. Review the original source for complete role details.",
+  "responsibilities":[],"requirements":[],"currency":currency,
+  "currency_evidence":salary_evidence,
+  "salary_min":job.get("salaryMin") if isinstance(job.get("salaryMin"),(int,float)) else None,
+  "salary_max":job.get("salaryMax") if isinstance(job.get("salaryMax"),(int,float)) else None,
+  "company_info":"Source: Jobicy. Open the original Jobicy listing for the complete vacancy and application instructions."
+ }
+ already_exists=False
+ exists_error=None
+ try:
+  already_exists=exists(url)
+ except Exception as error:
+  exists_error=error
+ return {"title":title,"url":url,"market":market,"final":url,
+         "page_text":source_text,"image_candidates":[],"already_exists":already_exists,
+         "exists_error":exists_error,"source_fields":source_fields}
+
 def load_markets():
  catalogue_path=pathlib.Path(__file__).resolve().parents[1]/"country-catalog.json"
  with catalogue_path.open(encoding="utf-8") as handle:
@@ -427,7 +523,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   if item["already_exists"]:
    print("SKIP duplicate source",final)
    return "skipped"
-  j=fallback_listing(title,final,market,page_text)
+  j=dict(item.get("source_fields") or fallback_listing(title,final,market,page_text))
   if len(page_text)>80:
    try:
     extracted=ai_extract(title,final,page_text,market,image_candidates)
@@ -468,7 +564,54 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    return "published"
   return "failed"
  except Exception as error:
-  print("ERROR",market["code"],title,str(error)[:220])
+  print("ERROR",market["code"],title,stdef main():
+ all_markets=load_markets()
+ source_catalogue,source_slugs=load_job_sources()
+ requested_code=str(os.getenv("SCOUT_COUNTRY_CODE","")).strip().upper()
+ if requested_code:
+  if requested_code not in source_slugs:
+   raise RuntimeError("No fixed public job source is configured for country code: "+requested_code)
+  markets=[market for market in all_markets if market["code"]==requested_code]
+  if len(markets)!=1:
+   raise RuntimeError("SCOUT_COUNTRY_CODE is not exactly one searchable country: "+requested_code)
+ else:
+  markets=[market for market in all_markets if market["code"] in source_slugs]
+ if not markets:
+  raise RuntimeError("No searchable countries have a configured public job source.")
+ print("SOURCE-FIRST SCOUT",source_catalogue["provider"],
+       "| configured country markets:",len(markets),
+       "| source type:",source_catalogue.get("feed_type"),
+       "| no Bing or Google search queries will be used.")
+ valid_codes={market["code"] for market in all_markets}
+ prepared=[]
+ for market in markets:
+  geo_slug=source_slugs[market["code"]]
+  try:
+   source_jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
+  except Exception as source_error:
+   print("SOURCE FEED ERROR",market["code"],str(source_error)[:240])
+   continue
+  with ThreadPoolExecutor(max_workers=min(10,max(1,len(source_jobs)))) as source_pool:
+   market_prepared=list(source_pool.map(
+    lambda job:prepare_jobicy_candidate(job,market,source_catalogue),source_jobs
+   ))
+  prepared.extend(market_prepared)
+  print("COUNTRY SOURCE COMPLETE",market["code"],"listings",len(source_jobs),
+        "duplicates",sum(1 for item in market_prepared if item["already_exists"]))
+ print("TOTAL SOURCE LISTINGS READY:",len(prepared))
+ print("REWRITING AND PUBLISHING WITH TWO LOCAL AI WORKERS...")
+ with ThreadPoolExecutor(max_workers=min(2,max(1,len(prepared)))) as ai_pool:
+  outcomes=list(ai_pool.map(lambda item:process_prepared_candidate(item,all_markets,valid_codes),prepared))
+ published=outcomes.count("published")
+ skipped=outcomes.count("skipped")
+ failed=outcomes.count("failed")
+ print(f"RESULT published={published} skipped={skipped} failed={failed} source_listings={len(prepared)} country_markets={len(markets)} provider={source_catalogue['provider']}")
+ if failed>max(10,len(prepared)//2):
+  raise SystemExit("High error rate: review this source-first scout run.")
+
+
+def legacy_search_main():
+20])
   return "failed"
 
 def main():
