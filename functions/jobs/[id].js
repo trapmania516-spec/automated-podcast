@@ -42,7 +42,7 @@ function asList(items) {
 function salaryText(job) {
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
   const format = function (amount) {
-    return new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(Number(amount));
+    return new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Number(amount));
   };
   const currency = escapeHtml(job.currency || "KES");
   if (job.salary_min != null && job.salary_max != null) {
@@ -193,7 +193,6 @@ function renderJobPage(job, relatedJobs) {
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
-    '<link rel="alternate" hreflang="en-' + escapeHtml(countryCode) + '" href="' + SITE_URL + '/' + countryCode.toLowerCase() + '/">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs"><meta property="og:locale" content="en_' + escapeHtml(countryCode) + '">' +
     '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">' +
     '<meta name="twitter:title" content="' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + '">' +
