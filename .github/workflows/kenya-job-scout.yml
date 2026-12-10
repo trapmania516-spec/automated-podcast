@@ -24,9 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
-        agent: [0, 1]
+        agent: [0, 1, 2, 3]
     timeout-minutes: 55
     steps:
       - name: Check out website
@@ -53,7 +53,7 @@ jobs:
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           MAX_PAGES_PER_RUN: "24"
           SCOUT_ROTATION: ${{ github.run_number }}
-          SCOUT_MARKETS_PER_RUN: "32"
+          SCOUT_MARKETS_PER_RUN: "31"
           SCOUT_AGENT: ${{ matrix.agent }}
-          SCOUT_AGENT_COUNT: "2"
+          SCOUT_AGENT_COUNT: "4"
         run: python scripts/job_scout.py

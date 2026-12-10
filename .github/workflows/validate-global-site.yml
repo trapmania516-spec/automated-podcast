@@ -66,8 +66,9 @@ jobs:
           assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout, "Scout must cover professional, healthcare and trade jobs"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
               scout_workflow = handle.read()
-          assert 'agent: [0, 1]' in scout_workflow and 'max-parallel: 2' in scout_workflow, "Two scout agents must execute in parallel"
-          assert 'SCOUT_MARKETS_PER_RUN: "32"' in scout_workflow, "Each agent must scan 32 countries per run"
+          assert 'agent: [0, 1, 2, 3]' in scout_workflow and 'max-parallel: 4' in scout_workflow, "Four scout agents must execute in parallel"
+          assert 'SCOUT_MARKETS_PER_RUN: "31"' in scout_workflow, "Each agent must scan 31 countries per run"
+          assert 'SCOUT_AGENT_COUNT: "4"' in scout_workflow, "Four independent agents must divide the global catalogue"
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1

@@ -218,26 +218,18 @@ def main():
        "| international:",sum(m["region_group"]!="Africa" for m in markets),
        "| rotation:",rotation)
  role_queries=[
-  '"job openings" OR hiring OR vacancies OR careers OR employment',
-  '"administrative assistant" OR receptionist OR secretary OR "office clerk" OR coordinator OR "executive assistant"',
-  '"sales representative" OR "business development" OR cashier OR retail OR "customer service" OR "account manager"',
-  'accountant OR bookkeeper OR auditor OR finance OR payroll OR banking OR insurance',
-  '"software developer" OR programmer OR "IT support" OR cybersecurity OR "data analyst" OR "data scientist"',
-  'engineer OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR mason',
+  '"job openings" OR hiring OR vacancies OR careers OR employment OR recruitment',
+  '"administrative assistant" OR receptionist OR secretary OR "office clerk" OR coordinator OR "executive assistant" OR "sales representative" OR "business development" OR cashier OR retail OR "customer service" OR "account manager"',
+  'accountant OR bookkeeper OR auditor OR finance OR payroll OR banking OR insurance OR legal OR lawyer OR compliance OR procurement OR "human resources" OR recruiter OR "project manager" OR operations OR supervisor',
+  '"software developer" OR programmer OR "IT support" OR cybersecurity OR "data analyst" OR "data scientist" OR researcher OR scientist OR laboratory OR marketing OR designer OR graphic OR communications OR journalist OR content OR media',
+  'engineer OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR mason OR construction OR maintenance OR installer OR painter OR roofer OR repair',
   'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR "care assistant"',
   'teacher OR tutor OR lecturer OR educator OR school OR teaching OR trainer',
-  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR housekeeping',
-  'driver OR delivery OR logistics OR warehouse OR "supply chain" OR transport',
-  'manufacturing OR factory OR production OR operator OR "quality control"',
-  '"farm worker" OR agriculture OR agronomist OR veterinary OR environment OR gardener',
-  'marketing OR designer OR graphic OR communications OR journalist OR content OR media',
-  '"human resources" OR recruiter OR "project manager" OR operations OR supervisor OR procurement',
-  'legal OR lawyer OR compliance OR research OR analyst OR laboratory OR scientist',
-  'cleaner OR nanny OR childcare OR "security guard" OR "domestic worker" OR maintenance',
-  'construction OR mason OR carpenter OR painter OR roofer OR installer OR repair',
-  'internship OR "graduate trainee" OR apprenticeship OR temporary OR casual OR "entry level"',
-  'emploi OR recrutement OR "offre emploi" OR empleo OR vacante OR trabajo OR emprego OR vagas OR Stellenangebote',
-  'وظائف OR توظيف OR नौकरी OR भर्ती OR 求人 OR 採用 OR 招聘 OR 工作 OR 채용 OR 구인'
+  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR housekeeping OR cleaner OR laundry',
+  'driver OR delivery OR logistics OR warehouse OR "supply chain" OR transport OR manufacturing OR factory OR production OR operator OR "quality control"',
+  '"farm worker" OR agriculture OR agronomist OR veterinary OR environment OR gardener OR nanny OR childcare OR "domestic worker" OR "security guard" OR casual OR "general worker" OR labourer OR loader',
+  'internship OR "graduate trainee" OR apprenticeship OR temporary OR "entry level" OR emploi OR recrutement OR "offre emploi" OR empleo OR vacante OR trabajo OR emprego OR vagas OR Stellenangebote OR وظائف OR توظيف OR नौकरी OR भर्ती OR 求人 OR 採用 OR 招聘 OR 工作 OR 채용 OR 구인'
+
  ]
  candidates={}
  country_counts={}
