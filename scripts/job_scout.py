@@ -268,7 +268,7 @@ def main():
   '"entry level" OR "no experience" OR "part time" OR "full time" OR "temporary job" OR "contract job" OR internship OR apprenticeship OR casual OR seasonal OR gig',
   'administrator OR office OR reception OR secretary OR clerk OR coordinator OR assistant OR customer service OR support OR sales OR retail OR cashier OR "business development"',
   'accountant OR accounting OR finance OR payroll OR banking OR insurance OR legal OR lawyer OR compliance OR procurement OR "human resources" OR recruiter OR consulting OR management',
-  'software OR IT OR developer OR programmer OR data OR cybersecurity OR engineer OR scientist OR research OR laboratory OR telecom OR marketing OR designer OR media OR journalist OR writer OR editor',
+  'software OR IT OR developer OR programmer OR "data scientist" OR "data analyst" OR data OR cybersecurity OR engineer OR scientist OR research OR laboratory OR telecom OR marketing OR designer OR media OR journalist OR writer OR editor',
   'engineering OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR mason OR construction OR maintenance OR installation OR repair OR painter OR roofer OR property OR facilities',
   'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR hospital OR clinic OR caregiver OR social worker OR paramedic OR medical OR public health',
   'teacher OR tutor OR lecturer OR educator OR school OR university OR childcare OR early-years OR trainer OR instructor OR education OR academic',
