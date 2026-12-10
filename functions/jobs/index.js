@@ -109,7 +109,7 @@ function renderPage(jobs) {
     '<meta property="og:title" content="Jobs in Nairobi, Kenya | Current Vacancies">' +
     '<meta property="og:description" content="Browse current jobs in Nairobi, Kenya across retail, warehouse, delivery, cleaning, childcare and more.">' +
     '<meta name="twitter:card" content="summary">' +
-    '<title>Jobs in Nairobi, Kenya | Current Vacancies | Casual Jobs in Kenya</title>' +
+    '<title>Jobs in Nairobi, Kenya | Casual Jobs in Kenya</title>' +
     '<script type="application/ld+json">' + schema + '</script>' +
     '<style>' +
     '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.6}' +
