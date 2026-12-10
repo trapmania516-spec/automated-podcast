@@ -16,7 +16,7 @@ on:
 # One workflow run owns the entire scan; never run duplicate publishers together.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
