@@ -8,6 +8,29 @@
     gtag('js', new Date());
   </script>
   <meta charset="utf-8">
+  <base href="/">
+  <script>
+    (function () {
+      if (window.location.pathname !== "/" || /bot|crawler|spider|slurp|facebookexternalhit|twitterbot/i.test(navigator.userAgent)) return;
+      var controller = new AbortController();
+      var timeout = window.setTimeout(function () { controller.abort(); }, 1800);
+      function go(code) {
+        var valid = /^[A-Z]{2}$/.test(code || "") ? code : "KE";
+        window.location.replace("/" + valid.toLowerCase() + "/");
+      }
+      fetch("/cdn-cgi/trace", { cache: "no-store", signal: controller.signal })
+        .then(function (response) { return response.ok ? response.text() : ""; })
+        .then(function (body) {
+          window.clearTimeout(timeout);
+          var match = body.match(/^loc=([A-Z]{2})$/m);
+          go(match ? match[1] : "KE");
+        })
+        .catch(function () {
+          window.clearTimeout(timeout);
+          go("KE");
+        });
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d22">
   <meta name="robots" content="index,follow,max-image-preview:large">
