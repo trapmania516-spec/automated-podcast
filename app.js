@@ -211,7 +211,7 @@ function openApplicationPage(jobId,preserveRoute=false){
  '<div class="application-grid">'+
  '<aside class="application-role-card"><span class="application-role-label">YOU ARE APPLYING FOR</span><div class="application-company-mark">'+esc(initials(job.company))+'</div><h1>'+esc(job.title)+'</h1><p class="application-company">'+esc(job.company)+'</p><p class="application-location">'+esc(job.location)+' · '+esc(job.type)+'</p><p class="application-role-summary">'+esc(job.summary)+'</p>'+
  '<div class="application-process"><strong>What happens next?</strong><span>1. Complete this short interview</span><span>2. Your application is marked Pending</span><span>3. our recruitment team reviews your responses</span><span>4. Approved applicants receive an on-site interview invitation</span></div></aside>'+
- '<div class="application-form-panel"><div class="application-form-kicker">A FEW QUESTIONS</div><h2>Let’s get to know you.</h2><p class="application-form-intro">Answer a few brief questions so we can understand your experience and interest in this role. This should take about 3–5 minutes.</p>'+
+ '<div class="application-form-panel"><aside class="ai-application-ad" aria-label="Recommended AI Career Assistant"><div class="ai-application-ad-icon" aria-hidden="true">✦</div><div class="ai-application-ad-copy"><span class="ai-application-ad-label">RECOMMENDED CAREER TOOL</span><strong>Make your next move with AI support.</strong><p>Build a professional CV and discover jobs that fit your experience.</p><small>Invitation code required for access.</small></div><button class="ai-application-ad-cta" type="button" data-open-ai-career>Explore AI <span aria-hidden="true">→</span></button></aside><div class="application-form-kicker">A FEW QUESTIONS</div><h2>Let’s get to know you.</h2><p class="application-form-intro">Answer a few brief questions so we can understand your experience and interest in this role. This should take about 3–5 minutes.</p>'+
  '<form id="interviewForm" data-job-id="'+esc(job.id)+'" class="interview-form"><div class="interview-progress"><span>SHORT SCREENING INTERVIEW</span><span>4 questions</span></div>'+
  '<label class="form-field"><span>Your full name *</span><input name="applicantName" required minlength="2" maxlength="90" autocomplete="name" value="'+esc(name)+'" placeholder="Your full name"></label>'+
  '<label class="form-field"><span>Email address *</span><input name="applicantEmail" type="email" required autocomplete="email" value="'+esc(email)+'" '+(configured?'readonly':'')+' placeholder="you@example.com"></label>'+
@@ -282,8 +282,9 @@ $("aiCareerModal").onclick=e=>{if(e.target===aiCareerModal||e.target.closest("[d
 $("detailModal").addEventListener("submit",async e=>{if(e.target.id==="applyForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("submit",async e=>{if(e.target.id==="interviewForm"){e.preventDefault();await submitApplication(e.target);}});
 document.addEventListener("click",async e=>{
-const save=e.target.closest("[data-save-job]"),cardNode=e.target.closest("[data-job-card]"),remove=e.target.closest("[data-remove-filter]"),apply=e.target.closest("[data-apply-job]"),close=e.target.closest("[data-close-job]");
+const save=e.target.closest("[data-save-job]"),cardNode=e.target.closest("[data-job-card]"),remove=e.target.closest("[data-remove-filter]"),apply=e.target.closest("[data-apply-job]"),close=e.target.closest("[data-close-job]"),aiOpen=e.target.closest("[data-open-ai-career]");
 if(e.target.closest("[data-back-to-jobs]")){closeApplicationPage();return;}
+if(aiOpen){await openAiCareer();return;}
 if(save){e.stopPropagation();saveJob(save.dataset.saveJob,save);return;}
 if(remove){clearOneFilter(remove.dataset.removeFilter);return;}
 if(apply){const job=jobs.find(j=>String(j.id)===String(apply.dataset.applyJob));if(!job)return;closeModal(detailModal);openApplicationPage(job.id);return;}
