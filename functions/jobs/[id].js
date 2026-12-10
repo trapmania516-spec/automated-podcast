@@ -249,6 +249,21 @@ export async function onRequest(context) {
       });
       if (relatedResponse.ok) relatedJobs = await relatedResponse.json();
       if (!Array.isArray(relatedJobs)) relatedJobs = [];
+      if (!relatedJobs.length) {
+        const fallbackUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
+        fallbackUrl.search = new URLSearchParams({
+          select: "id,title,company,location,category,summary",
+          status: "eq.published",
+          id: "neq." + id,
+          order: "created_at.desc",
+          limit: "4"
+        }).toString();
+        const fallbackResponse = await fetch(fallbackUrl.toString(), {
+          headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
+        });
+        if (fallbackResponse.ok) relatedJobs = await fallbackResponse.json();
+        if (!Array.isArray(relatedJobs)) relatedJobs = [];
+      }
     } catch (_) {
       relatedJobs = [];
     }
