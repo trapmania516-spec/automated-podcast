@@ -107,21 +107,21 @@ def google_search_due(market):
  market_slot=sum(ord(char) for char in market["code"])%10
  return market_slot==day_slot
 
-def google_search(market):
+def google_search(market,search_queries):
  api_key=os.getenv("GEMINI_API_KEY","").strip()
  if not api_key:
   print("GOOGLE SEARCH SKIPPED",market["code"],"GEMINI_API_KEY secret is not configured")
   return []
- prompt="""Use Google Search to discover current or previously listed job vacancy pages in COUNTRY_NAME (COUNTRY_CODE).
- Perform one focused search query. Search for individual openings across all legitimate occupations: office and professional roles,
- finance, technology, engineering and trades, healthcare, education, retail and sales, hospitality,
- transport and logistics, manufacturing, agriculture, domestic and childcare, security, public sector,
- nonprofit, entry-level, temporary, seasonal, part-time, full-time, internships and apprenticeships.
- Return job-title matches broadly, including older, uncertain, or incomplete listings, because the
- website owner will review each result manually. Prefer a specific role title and original source URL.
- Return a concise list of up to 10 discovered source pages.
- Do not invent job titles, employers, or URLs. Cite every result with its original page URL."""
- prompt=prompt.replace("COUNTRY_NAME",market["name"]).replace("COUNTRY_CODE",market["code"])
+ prompt="""Use Google Search with ONLY the exact simple job-search queries listed below.
+ Every query is either "jobs in COUNTRY", "job vacancies in COUNTRY", "job openings in COUNTRY",
+ "hiring in COUNTRY", or "ROLE jobs in COUNTRY".
+ Do not add broad subject searches, Boolean OR groups, job-advice searches, or extra wording.
+ Return individual job-listing source pages that match these queries. Include older or incomplete listings
+ because the website owner reviews results manually. Do not invent job titles, employers, or URLs.
+ Cite every returned source with its original page URL.
+ EXACT SEARCH QUERIES:
+ SEARCH_QUERIES"""
+ prompt=prompt.replace("SEARCH_QUERIES","\\n".join(search_queries))
  payload={
   "contents":[{"role":"user","parts":[{"text":prompt}]}],
   "tools":[{"google_search":{}}],
@@ -500,25 +500,18 @@ def main():
         "| international:",sum(m["region_group"]!="Africa" for m in markets),
         "| rotation:",rotation)
  # Search groups use actual job titles rather than loose topic words.
+ # Each entry becomes a simple search such as "nurse jobs in United States".
  role_queries=[
-  '"administrative assistant" OR receptionist OR secretary OR clerk OR coordinator OR "office assistant" OR "customer service representative" OR "sales associate" OR cashier OR "retail associate"',
-  'accountant OR "accounting clerk" OR "financial analyst" OR bookkeeper OR "payroll specialist" OR banker OR "insurance agent" OR "legal assistant" OR "compliance officer" OR "procurement specialist" OR recruiter',
-  '"software developer" OR "software engineer" OR programmer OR "data scientist" OR "data analyst" OR "cybersecurity analyst" OR "IT support specialist" OR "graphic designer" OR "web developer"',
-  '"civil engineer" OR "electrical engineer" OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR "construction worker" OR "maintenance technician"',
-  'nurse OR physician OR doctor OR pharmacist OR dentist OR therapist OR paramedic OR "medical assistant" OR caregiver OR "social worker" OR "healthcare administrator"',
-  'teacher OR tutor OR lecturer OR educator OR instructor OR "teaching assistant" OR "school administrator" OR "childcare worker"',
-  '"hotel manager" OR chef OR cook OR waiter OR waitress OR barista OR "restaurant manager" OR "front desk agent" OR housekeeper OR cleaner OR barber OR "nail technician"',
-  '"delivery driver" OR truck driver OR driver OR "warehouse associate" OR "logistics coordinator" OR "forklift operator" OR "supply chain analyst" OR "aircraft mechanic"',
-  '"farm worker" OR farmer OR agronomist OR "veterinary technician" OR "livestock worker" OR fisherman OR forester OR gardener OR landscaper OR miner',
-  '"security guard" OR "security officer" OR nanny OR housekeeper OR babysitter OR caregiver OR caretaker OR porter OR steward OR packer OR loader OR labourer',
-  '"public service officer" OR "case worker" OR "community health worker" OR "field officer" OR "program coordinator" OR "nonprofit coordinator"',
-  '"production operator" OR "factory worker" OR machinist OR "quality inspector" OR "machine operator" OR assembler OR "maintenance worker" OR "manufacturing technician"'
- ]
- work_type_queries=[
-  'internship OR internships OR intern',
-  'apprenticeship OR apprenticeships OR apprentice',
-  '"part-time" OR "part time" OR temporary OR seasonal',
-  'gig OR freelance OR "contract work" OR "remote work"'
+  "nurse","driver","software developer","accountant","teacher","sales assistant",
+  "customer service representative","cashier","receptionist","administrative assistant",
+  "warehouse assistant","delivery driver","engineer","electrician","plumber","mechanic",
+  "welder","carpenter","construction worker","doctor","physician","pharmacist","dentist",
+  "therapist","medical assistant","caregiver","social worker","security guard","nanny",
+  "housekeeper","chef","cook","waiter","barista","hotel manager","cleaner","farm worker",
+  "agronomist","gardener","truck driver","forklift operator","logistics coordinator",
+  "data analyst","data scientist","graphic designer","web developer","marketing specialist",
+  "HR assistant","project manager","financial analyst","bookkeeper","legal assistant",
+  "quality inspector","factory worker","machine operator","intern","apprentice"
  ]
  candidates={}
  country_counts={}
@@ -526,31 +519,19 @@ def main():
   market_count=0
   # Use explicit country-in-query phrasing so search engines return local vacancies,
   # rather than general employment articles that merely mention the country.
-  country_names=list(dict.fromkeys([market["name"]]+COUNTRY_ALIASES.get(market["code"],[])))
-  if market["code"]=="US":
-   country_names += ["USA","United States of America","U.S.A.","U.S."]
-  country_clause="("+" OR ".join('"'+name.replace('"',"")+'"' for name in country_names)+")"
-  job_intent='(job OR jobs OR vacancy OR vacancies OR hiring OR recruitment OR careers OR opening OR openings)'
+  country_names=["USA","United States"] if market["code"]=="US" else [market["name"]]
   base_queries=[
-   "jobs "+country_clause,
-   '"job vacancies" '+country_clause,
-   '"job openings" '+country_clause,
-   '"now hiring" '+country_clause
+   phrase+" in "+name
+   for name in country_names
+   for phrase in ("jobs","job vacancies","job openings","hiring")
   ]
-  role_queries_for_market=[
-   "("+phrase+") "+job_intent+" "+country_clause
-   for phrase in role_queries
-  ]
-  work_queries=[
-   "("+phrase+") "+job_intent+" "+country_clause
-   for phrase in work_type_queries
-  ]
-  queries=base_queries+role_queries_for_market+work_queries
+  role_queries_for_market=[role+" jobs in "+market["name"] for role in role_queries]
+  queries=base_queries+role_queries_for_market
   google_future=None
   with ThreadPoolExecutor(max_workers=min(8,max(1,len(queries)))) as search_pool:
    search_futures={search_pool.submit(search,query):query for query in queries}
    if google_search_due(market):
-    google_future=search_pool.submit(google_search,market)
+    google_future=search_pool.submit(google_search,market,base_queries+role_queries_for_market)
    for future in as_completed(search_futures):
     try:
      results=future.result()
