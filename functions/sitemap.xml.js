@@ -42,13 +42,15 @@ export async function onRequest(context) {
       '<url><loc>' + SITE_URL + '/jobs/</loc></url>'
     ];
 
-    // Publish a stable, crawlable landing page for every country in the directory.
+    // Submit a country landing page only after that market has at least one published vacancy.
     const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
     if (countryResponse.ok) {
       const countries = await countryResponse.json();
-      for (const country of (Array.isArray(countries) ? countries : [])) {
-        if (!/^[A-Z]{2}$/.test(String(country.code || ""))) continue;
-        entries.push('<url><loc>' + SITE_URL + '/' + country.code.toLowerCase() + '/</loc></url>');
+      const validCodes = new Set((Array.isArray(countries) ? countries : []).map(item => String(item.code || "").toUpperCase()));
+      const activeCodes = new Set((Array.isArray(jobs) ? jobs : []).map(job => String(job.country_code || "").toUpperCase()));
+      for (const code of activeCodes) {
+        if (!validCodes.has(code) || !/^[A-Z]{2}$/.test(code)) continue;
+        entries.push('<url><loc>' + SITE_URL + '/' + code.toLowerCase() + '/</loc></url>');
       }
     }
 
