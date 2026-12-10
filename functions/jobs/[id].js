@@ -52,16 +52,24 @@ function employmentSchema(value) {
 }
 
 function pageJsonLd(job) {
+  const listHtml = function (items) {
+    if (!Array.isArray(items) || !items.length) return "<p>Further details will be confirmed by the employer.</p>";
+    return "<ul>" + items.map(function (item) {
+      return "<li>" + escapeHtml(item) + "</li>";
+    }).join("") + "</ul>";
+  };
+
   const description = [
-    job.summary || "",
-    "Responsibilities: " + (Array.isArray(job.responsibilities) ? job.responsibilities.join("; ") : ""),
-    "Requirements: " + (Array.isArray(job.requirements) ? job.requirements.join("; ") : ""),
-    job.company_info || ""
-  ].filter(Boolean).join("\n\n");
+    job.summary ? "<p>" + escapeHtml(job.summary) + "</p>" : "",
+    "<h3>Responsibilities</h3>" + listHtml(job.responsibilities),
+    "<h3>Requirements</h3>" + listHtml(job.requirements),
+    job.company_info ? "<h3>Additional role information</h3><p>" + escapeHtml(job.company_info) + "</p>" : "",
+    "<p>Location: " + escapeHtml(job.location || "Nairobi, Kenya") + ".</p>",
+    "<p>Salary: " + escapeHtml(salaryText(job)) + ".</p>"
+  ].filter(Boolean).join("");
 
   const locationParts = String(job.location || "Nairobi, Kenya").split(",");
-  const schema = {
-    "@context": "https://schema.org",
+  const jobPosting = {
     "@type": "JobPosting",
     "title": job.title,
     "description": description,
@@ -87,27 +95,41 @@ function pageJsonLd(job) {
   };
 
   const type = employmentSchema(job.employment_type);
-  if (type) schema.employmentType = type;
+  if (type) jobPosting.employmentType = type;
 
-  if (job.salary_min != null || job.salary_max != null) {
-    const salaryValue = { "@type": "QuantitativeValue" };
-    if (job.salary_min != null) salaryValue.minValue = Number(job.salary_min);
-    if (job.salary_max != null) salaryValue.maxValue = Number(job.salary_max);
-    schema.baseSalary = {
-      "@type": "MonetaryAmount",
-      "currency": job.currency || "KES",
-      "value": salaryValue
-    };
-  }
+  const breadcrumb = {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
+      { "@type": "ListItem", "position": 2, "name": "Jobs in Nairobi", "item": SITE_URL + "/jobs/" },
+      { "@type": "ListItem", "position": 3, "name": job.title, "item": SITE_URL + "/jobs/" + encodeURIComponent(job.id) }
+    ]
+  };
 
-  return JSON.stringify(schema).replace(/</g, "\\u003c");
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [jobPosting, breadcrumb]
+  }).replace(/</g, "\\u003c");
 }
 
-function renderJobPage(job) {
+function relatedJobsHtml(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length) return "";
+  return '<section class="related-section"><h2>More jobs in Nairobi</h2><div class="related-grid">' +
+    jobs.map(function (job) {
+      const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
+      return '<article><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h3>' +
+        '<p>' + escapeHtml(job.company) + ' · ' + escapeHtml(job.location || "Nairobi, Kenya") + '</p>' +
+        '<a href="' + escapeHtml(url) + '">View job details →</a></article>';
+    }).join("") +
+    '</div><p class="related-all"><a href="/jobs/">Browse all current Nairobi jobs →</a></p></section>';
+}
+
+function renderJobPage(job, relatedJobs) {
   const title = String(job.title || "Job opportunity");
   const company = String(job.company || "Employer");
   const location = String(job.location || "Nairobi, Kenya");
   const description = String(job.summary || "View the details of this job opportunity in Nairobi, Kenya.");
+  const metaDescription = (title + " in " + location + ". " + description + " Applying through Casual Jobs in Kenya is free.").slice(0, 155);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
   const imageHtml = image
@@ -123,9 +145,10 @@ function renderJobPage(job) {
   return '<!doctype html>' +
     '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
-    '<meta name="description" content="' + escapeHtml(description.slice(0, 155)) + '">' +
+    '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
-    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya">' +
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">' +
+    '<meta name="twitter:card" content="summary">' +
     '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
     '<meta property="og:description" content="' + escapeHtml(description) + '">' +
     (image ? '<meta property="og:image" content="' + escapeHtml(image) + '">' : "") +
@@ -138,6 +161,8 @@ function renderJobPage(job) {
     'main{max-width:900px;margin:42px auto;padding:0 22px 70px}.back-link{display:inline-block;margin-bottom:22px;color:#55705d;font-weight:700;text-decoration:none}' +
     '.role-card{background:#fff;border:1px solid #e5e9e2;border-radius:22px;overflow:hidden;box-shadow:0 12px 40px rgba(23,45,34,.06)}' +
     '.role-image{display:block;width:100%;height:310px;object-fit:cover;background:#e8ede5}.role-body{padding:32px}' +
+    '.breadcrumbs{font-size:13px;color:#6a786b;margin:0 0 22px}.breadcrumbs a{color:#45654c;text-decoration:none}.breadcrumbs a:hover{text-decoration:underline}' +
+    '.related-section{border-top:1px solid #e8ece6;margin-top:26px;padding-top:24px}.related-section h2{font-size:22px;margin:0 0 15px}.related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.related-grid article{background:#f7f9f5;border:1px solid #e4eae1;border-radius:12px;padding:14px}.related-grid h3{font-size:16px;margin:0 0 6px}.related-grid p{font-size:13px;color:#607163;margin:0 0 8px}.related-grid a{font-weight:700;color:#31563a;text-decoration:none}.related-all{margin:16px 0 0;font-weight:700}' +
     '.eyebrow{font-size:12px;letter-spacing:1.7px;font-weight:800;color:#66816d;text-transform:uppercase}.role-body h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-1.5px;margin:10px 0 8px}' +
     '.employer{font-weight:700;color:#526b58;margin:0}.facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:20px 0;color:#425c49;font-weight:700}' +
     '.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}' +
@@ -145,10 +170,10 @@ function renderJobPage(job) {
     '.content-section{border-top:1px solid #e8ece6;padding:22px 0 2px}.content-section h2{font-size:21px;margin:0 0 10px}.content-section p{color:#4b5e50;margin:0 0 14px}.content-section ul{padding-left:22px;color:#4b5e50}.content-section li{padding:3px 0}' +
     '.notice{background:#f4f7f1;border-radius:12px;padding:14px 16px;color:#4e6552;font-size:14px;margin-top:22px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}' +
     '.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:999px;text-decoration:none;font-weight:800}.primary{background:#172d22;color:#fff}.secondary{border:1px solid #ccd6ca;color:#31523a;background:#fff}' +
-    'footer{text-align:center;padding:26px 16px;color:#728075;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}}' +
+    'footer{text-align:center;padding:26px 16px;color:#728075;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}.related-grid{grid-template-columns:1fr}}' +
     "</style></head><body>" +
     '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><a class="header-link" href="/#jobs">Browse all jobs →</a></div></header>' +
-    "<main><a class=\"back-link\" href=\"/#jobs\">← Back to all Nairobi jobs</a>" +
+    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in Nairobi</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · Nairobi, Kenya</div>' +
     "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
@@ -158,7 +183,7 @@ function renderJobPage(job) {
     '<p class="summary">' + escapeHtml(description) + "</p>" +
     '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
     '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
-    companyInfo +
+    companyInfo + relatedJobsHtml(relatedJobs) +
     '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. The employer has not supplied a confirmed salary or working arrangement where those fields are marked as unspecified. Applying through Casual Jobs in Kenya is free. Never pay to secure a job, interview or offer.</div>' +
     '<div class="actions"><a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a><a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
     "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs in Kenya · Applying is free.</footer></body></html>";
@@ -207,7 +232,28 @@ export async function onRequest(context) {
       return htmlResponse("<!doctype html><title>Job not found</title><meta name=\"robots\" content=\"noindex\">This job listing is no longer available.", 404, { "Cache-Control": "no-store" });
     }
 
-    return htmlResponse(renderJobPage(job), 200, {
+    let relatedJobs = [];
+    try {
+      const relatedUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
+      const relatedParams = {
+        select: "id,title,company,location,category,summary",
+        status: "eq.published",
+        id: "neq." + id,
+        order: "created_at.desc",
+        limit: "4"
+      };
+      if (job.category) relatedParams.category = "eq." + job.category;
+      relatedUrl.search = new URLSearchParams(relatedParams).toString();
+      const relatedResponse = await fetch(relatedUrl.toString(), {
+        headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
+      });
+      if (relatedResponse.ok) relatedJobs = await relatedResponse.json();
+      if (!Array.isArray(relatedJobs)) relatedJobs = [];
+    } catch (_) {
+      relatedJobs = [];
+    }
+
+    return htmlResponse(renderJobPage(job, relatedJobs), 200, {
       "Cache-Control": "public, max-age=60, s-maxage=180",
       "Vary": "Accept-Encoding"
     });
