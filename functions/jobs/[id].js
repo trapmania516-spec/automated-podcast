@@ -116,7 +116,7 @@ function pageJsonLd(job) {
     job.company_info || "",
     Array.isArray(job.requirements) ? job.requirements.join(" ") : ""
   ].join(" ").toLowerCase();
-  const hasUnconfirmedDetails = /\b(not yet confirmed|not been confirmed|not yet been supplied|not been supplied|to be confirmed|not yet provided|not been provided)\b/.test(completenessText);
+  const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided)\b/.test(completenessText);
   const jobPostingReady = Boolean(
     job.title &&
     job.company &&
