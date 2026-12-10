@@ -7,7 +7,6 @@ on:
       - 'scripts/job_scout.py'
       - 'country-catalog.json'
       - 'job-source-catalog.json'
-      - '.github/workflows/hourly-job-publisher.yml'
   schedule:
     # Run once every hour, at five minutes past the hour (UTC).
     - cron: "5 * * * *"
@@ -16,7 +15,7 @@ on:
 # One workflow run owns the entire scan; never run duplicate publishers together.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
