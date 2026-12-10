@@ -8,11 +8,13 @@ const baseHeaders = {
   "Vary": "Origin",
 };
 function respond(body: unknown, status = 200, origin = "") {
-  const allowed = origin === "https://workwell-764.pages.dev"
+  const allowed = origin === "https://casualjobskenya.co.ke"
+    || origin === "https://www.casualjobskenya.co.ke"
+    || origin === "https://workwell-764.pages.dev"
     || /^https:\/\/[a-z0-9-]+\.workwell-764\.pages\.dev$/i.test(origin)
     || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
   return new Response(JSON.stringify(body), {
-    status, headers: { ...baseHeaders, "Access-Control-Allow-Origin": allowed ? origin : "https://workwell-764.pages.dev" },
+    status, headers: { ...baseHeaders, "Access-Control-Allow-Origin": allowed ? origin : "https://casualjobskenya.co.ke" },
   });
 }
 const clean = (v: unknown, max = 1500) => typeof v === "string" ? v.trim().slice(0, max) : "";
