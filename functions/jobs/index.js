@@ -99,7 +99,10 @@ function renderPage(jobs) {
   }).join("");
 
   const schema = itemListSchema(jobs);
-  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8">' +
+  return '<!doctype html><html lang="en-KE"><head>' +
+    '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M9G26CH7"></script>' +
+    '<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag(\\'js\\', new Date());</script>' +
+    '<meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="Browse current jobs in Nairobi, Kenya. Explore supermarket, warehouse, cleaning, delivery, childcare, retail and other vacancies. Applying is free.">' +
