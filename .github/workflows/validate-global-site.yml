@@ -87,8 +87,9 @@ jobs:
           assert "def prepare_jobicy_candidate(" in scout
           assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
           assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
-          assert ('select_round_robin(kenya_groups,20,"KENYA")' in scout or 'select_round_robin(kenya_groups,4,"KENYA")' in scout)
-          assert ('select_round_robin(jobicy_groups,8,"JOBICY")' in scout or 'select_round_robin(other_groups,max(0,28-len(prepared)),"OTHER COUNTRIES")' in scout)
+          assert 'select_round_robin(usa_groups,20,"USA PRIORITY")' in scout
+          assert ('select_round_robin(kenya_groups,4,"KENYA")' in scout or 'select_round_robin(kenya_groups,min(4,max(0,28-len(prepared))),"KENYA")' in scout)
+          assert 'select_round_robin(other_groups,other_limit,"OTHER COUNTRIES")' in scout
           if "def gemini_extract(" in scout:
               assert "def qwen_extract(" in scout and "GEMINI_API_KEY" in scout
               assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
