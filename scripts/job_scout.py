@@ -8,6 +8,10 @@ from urllib.robotparser import RobotFileParser
 
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+GEMINI_API_KEY=os.getenv("GEMINI_API_KEY","").strip()
+GEMINI_MODEL=os.getenv("GEMINI_MODEL","gemini-3.8-flash").strip() or "gemini-3.8-flash"
+GEMINI_CLIENTS={}
+GEMINI_LOCK=threading.Lock()
 MODEL_PATH=pathlib.Path(os.getenv("LOCAL_MODEL_PATH","/tmp/job-scout-model.gguf"))
 MODEL_URL="https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf?download=true"
 LOCAL_LLMS={}
