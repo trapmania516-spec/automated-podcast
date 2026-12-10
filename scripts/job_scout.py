@@ -83,7 +83,7 @@ def ai_extract(title,url,page_text,market):
  is_job(boolean), is_open(boolean), open_evidence(exact short quote proving vacancy is currently open),
  title, employer, country_code(ISO alpha-2), country_evidence(exact quote that explicitly names the expected country),
  location(real city/town), region(state/province/county if explicitly stated), currency(ISO 4217 code if explicitly written, otherwise empty),
- currency_evidence(exact quote supporting a non-default currency, otherwise empty),
+ currency_evidence(exact short quote from the page containing a salary amount and its explicit currency code, symbol or name; otherwise empty),
  is_remote(boolean only when explicitly stated), employment_type(Full-time/Part-time/Contract/To be confirmed),
  category, summary(10-220 chars), responsibilities(array), requirements(array),
  salary_min(number/null), salary_max(number/null), posted_date(YYYY-MM-DD/empty), deadline(YYYY-MM-DD/empty),
@@ -103,6 +103,39 @@ def exists(url):
  p=urllib.parse.urlencode({"select":"id","source_url":"eq."+url,"limit":"1"})
  q=urllib.request.Request(TABLE+"?"+p,headers={"apikey":KEY,"Authorization":"Bearer "+KEY})
  with urllib.request.urlopen(q,timeout=20) as r:return bool(json.loads(r.read()))
+
+CURRENCY_MARKERS={
+ "KES":[r"\bKES\b",r"\bKSh\b",r"\bKenyan shillings?\b"],
+ "UGX":[r"\bUGX\b",r"\bUSh\b",r"\bUgandan shillings?\b"],
+ "TZS":[r"\bTZS\b",r"\bTSh\b",r"\bTanzanian shillings?\b"],
+ "RWF":[r"\bRWF\b",r"\bRwandan francs?\b"],
+ "ZAR":[r"\bZAR\b",r"\bSouth African rand\b",r"\bRand\b"],
+ "NGN":[r"\bNGN\b",r"\bNaira\b",r"₦"],
+ "GHS":[r"\bGHS\b",r"\bGhanaian cedis?\b",r"₵"],
+ "USD":[r"\bUSD\b",r"\bUS dollars?\b",r"US\$"],
+ "GBP":[r"\bGBP\b",r"£",r"\bPounds sterling\b"],
+ "EUR":[r"\bEUR\b",r"€",r"\bEuros?\b"],
+ "CAD":[r"\bCAD\b",r"CA\$"],
+ "AUD":[r"\bAUD\b",r"AU\$"],
+ "NZD":[r"\bNZD\b",r"NZ\$"],
+ "INR":[r"\bINR\b",r"₹",r"\bIndian rupees?\b"],
+ "JPY":[r"\bJPY\b",r"\bJapanese yen\b"],
+ "EGP":[r"\bEGP\b",r"\bEgyptian pounds?\b"],
+ "MAD":[r"\bMAD\b",r"\bMoroccan dirhams?\b"],
+ "AED":[r"\bAED\b",r"\bUAE dirhams?\b"],
+ "BRL":[r"\bBRL\b",r"\bBrazilian reais?\b"],
+ "MXN":[r"\bMXN\b",r"\bMexican pesos?\b"],
+ "PHP":[r"\bPHP\b",r"\bPhilippine pesos?\b"],
+ "CHF":[r"\bCHF\b",r"\bSwiss francs?\b"],
+ "SGD":[r"\bSGD\b",r"SG\$"]
+}
+def currency_evidence_matches(code,evidence):
+ if not code or not evidence or not re.search(r"\d",evidence):
+  return False
+ if code in evidence.upper():
+  return True
+ return any(re.search(pattern,evidence,re.I) for pattern in CURRENCY_MARKERS.get(code,[]))
+
 def publish(j,url,market):
  typ=j.get("employment_type")
  if typ not in ("Full-time","Part-time","Contract","To be confirmed"):typ="To be confirmed"
@@ -119,11 +152,19 @@ def publish(j,url,market):
  if smin is not None and smax is not None and smax<smin:smin=smax=None
  local_currency=market["currency"]
  candidate_currency=str(j.get("currency") or "").upper()
- currency_evidence=str(j.get("currency_evidence") or "")
+ currency_evidence=str(j.get("currency_evidence") or "").strip()
  currency=local_currency
- if re.fullmatch(r"[A-Z]{3}",candidate_currency) and candidate_currency!=local_currency and len(currency_evidence)>=4:
-  if currency_evidence.lower() in SOURCE_TEXT.lower() and candidate_currency.lower() in currency_evidence.lower():
-   currency=candidate_currency
+ if smin is not None or smax is not None:
+  evidence_is_verbatim=bool(currency_evidence and currency_evidence.lower() in SOURCE_TEXT.lower())
+  supported_code=candidate_currency if re.fullmatch(r"[A-Z]{3}",candidate_currency) and currency_evidence_matches(candidate_currency,currency_evidence) else ""
+  if not supported_code and currency_evidence_matches(local_currency,currency_evidence):
+   supported_code=local_currency
+  if evidence_is_verbatim and supported_code:
+   currency=supported_code
+  else:
+   # Do not attach an assumed local currency to an unexplained salary figure.
+   smin=smax=None
+   print("SALARY OMITTED: currency not explicitly supported by source",market["code"],j.get("title"))
  row={
   "employer_id":None,"title":j["title"].strip(),"company":j["employer"].strip(),
   "location":j["location"].strip()[:120],"region":str(j.get("region") or "")[:120] or None,
