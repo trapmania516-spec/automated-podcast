@@ -132,7 +132,8 @@ jobs:
           assert "restore-keys:" in workflow and "qwen25-3b-instruct-q4km-v1" in workflow
           assert "Restore local AI backup model cache" in workflow
           assert "LOCAL_MODEL_PATH:" in workflow
-          assert "python -m pip install google-genai" in workflow
+          assert "google-genai" not in workflow
+          assert "llama-cpp-python" in workflow
           assert not Path(".github/workflows/kenya-job-scout.yml").exists(), "Old country-agent workflow must be deleted"
 
           with open("_routes.json", encoding="utf-8") as handle:
