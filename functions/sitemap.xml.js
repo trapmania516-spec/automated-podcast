@@ -15,7 +15,7 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,created_at",
+    select: "id,created_at,country_code",
     status: "eq.published",
     order: "created_at.desc",
     limit: "1000"
@@ -41,6 +41,16 @@ export async function onRequest(context) {
       '<url><loc>' + SITE_URL + '/</loc></url>',
       '<url><loc>' + SITE_URL + '/jobs/</loc></url>'
     ];
+
+    // Publish a stable, crawlable landing page for every country in the directory.
+    const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
+    if (countryResponse.ok) {
+      const countries = await countryResponse.json();
+      for (const country of (Array.isArray(countries) ? countries : [])) {
+        if (!/^[A-Z]{2}$/.test(String(country.code || ""))) continue;
+        entries.push('<url><loc>' + SITE_URL + '/' + country.code.toLowerCase() + '/</loc></url>');
+      }
+    }
 
     for (const job of (Array.isArray(jobs) ? jobs : [])) {
       const id = String(job.id || "");
