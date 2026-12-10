@@ -1,0 +1,223 @@
+const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
+const SITE_URL = "https://casualjobskenya.co.ke";
+const JOB_FIELDS = "id,title,company,location,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+  });
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" ? url.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function asList(items) {
+  if (!Array.isArray(items) || !items.length) {
+    return "<p>Further details will be confirmed by the employer.</p>";
+  }
+  return "<ul>" + items.map(function (item) {
+    return "<li>" + escapeHtml(item) + "</li>";
+  }).join("") + "</ul>";
+}
+
+function salaryText(job) {
+  if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
+  const format = function (amount) {
+    return new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(Number(amount));
+  };
+  const currency = escapeHtml(job.currency || "KES");
+  if (job.salary_min != null && job.salary_max != null) {
+    return currency + " " + format(job.salary_min) + " – " + format(job.salary_max);
+  }
+  if (job.salary_min != null) return currency + " " + format(job.salary_min) + "+";
+  return "Up to " + currency + " " + format(job.salary_max);
+}
+
+function employmentSchema(value) {
+  const types = {
+    "Full-time": "FULL_TIME",
+    "Part-time": "PART_TIME",
+    "Contract": "CONTRACTOR",
+    "Temporary": "TEMPORARY",
+    "Internship": "INTERN"
+  };
+  return types[String(value || "")] || "";
+}
+
+function pageJsonLd(job) {
+  const description = [
+    job.summary || "",
+    "Responsibilities: " + (Array.isArray(job.responsibilities) ? job.responsibilities.join("; ") : ""),
+    "Requirements: " + (Array.isArray(job.requirements) ? job.requirements.join("; ") : ""),
+    job.company_info || ""
+  ].filter(Boolean).join("\n\n");
+
+  const locationParts = String(job.location || "Nairobi, Kenya").split(",");
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    "title": job.title,
+    "description": description,
+    "datePosted": new Date(job.created_at).toISOString(),
+    "identifier": {
+      "@type": "PropertyValue",
+      "name": job.company,
+      "value": job.id
+    },
+    "hiringOrganization": {
+      "@type": "Organization",
+      "name": job.company
+    },
+    "jobLocation": {
+      "@type": "Place",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": (locationParts[0] || "Nairobi").trim(),
+        "addressRegion": "Nairobi County",
+        "addressCountry": "KE"
+      }
+    }
+  };
+
+  const type = employmentSchema(job.employment_type);
+  if (type) schema.employmentType = type;
+
+  const image = safeImageUrl(job.image_url);
+  if (image) schema.hiringOrganization.logo = image;
+
+  if (job.salary_min != null || job.salary_max != null) {
+    const amount = job.salary_min != null ? job.salary_min : job.salary_max;
+    schema.baseSalary = {
+      "@type": "MonetaryAmount",
+      "currency": job.currency || "KES",
+      "value": {
+        "@type": "QuantitativeValue",
+        "value": Number(amount),
+        "unitText": "MONTH"
+      }
+    };
+  }
+
+  return JSON.stringify(schema).replace(/</g, "\\u003c");
+}
+
+function renderJobPage(job) {
+  const title = String(job.title || "Job opportunity");
+  const company = String(job.company || "Employer");
+  const location = String(job.location || "Nairobi, Kenya");
+  const description = String(job.summary || "View the details of this job opportunity in Nairobi, Kenya.");
+  const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
+  const image = safeImageUrl(job.image_url);
+  const imageHtml = image
+    ? '<img class="role-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + ' — illustrative workplace image" loading="eager">'
+    : "";
+  const category = job.category ? '<span class="tag">' + escapeHtml(job.category) + "</span>" : "";
+  const employment = job.employment_type ? '<span class="tag">' + escapeHtml(job.employment_type) + "</span>" : "";
+  const remote = job.is_remote ? '<span class="tag">Remote friendly</span>' : "";
+  const companyInfo = job.company_info
+    ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(job.company_info) + "</p></section>"
+    : "";
+
+  return '<!doctype html>' +
+    '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
+    '<meta name="description" content="' + escapeHtml(description.slice(0, 155)) + '">' +
+    '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya">' +
+    '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
+    '<meta property="og:description" content="' + escapeHtml(description) + '">' +
+    (image ? '<meta property="og:image" content="' + escapeHtml(image) + '">' : "") +
+    '<title>' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + "</title>" +
+    '<script type="application/ld+json">' + pageJsonLd(job) + "</script>" +
+    '<style>' +
+    '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.65}' +
+    'a{color:inherit}.site-header{background:#fff;border-bottom:1px solid #e5e9e2}.header-inner{max-width:1080px;margin:auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}' +
+    '.brand{font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.5px}.header-link{font-weight:700;text-decoration:none;color:#315b42}' +
+    'main{max-width:900px;margin:42px auto;padding:0 22px 70px}.back-link{display:inline-block;margin-bottom:22px;color:#55705d;font-weight:700;text-decoration:none}' +
+    '.role-card{background:#fff;border:1px solid #e5e9e2;border-radius:22px;overflow:hidden;box-shadow:0 12px 40px rgba(23,45,34,.06)}' +
+    '.role-image{display:block;width:100%;height:310px;object-fit:cover;background:#e8ede5}.role-body{padding:32px}' +
+    '.eyebrow{font-size:12px;letter-spacing:1.7px;font-weight:800;color:#66816d;text-transform:uppercase}.role-body h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-1.5px;margin:10px 0 8px}' +
+    '.employer{font-weight:700;color:#526b58;margin:0}.facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:20px 0;color:#425c49;font-weight:700}' +
+    '.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}' +
+    '.summary{font-size:18px;color:#455d4b;margin:24px 0}.salary{font-weight:800;font-size:17px;margin:15px 0;color:#243d2b}' +
+    '.content-section{border-top:1px solid #e8ece6;padding:22px 0 2px}.content-section h2{font-size:21px;margin:0 0 10px}.content-section p{color:#4b5e50;margin:0 0 14px}.content-section ul{padding-left:22px;color:#4b5e50}.content-section li{padding:3px 0}' +
+    '.notice{background:#f4f7f1;border-radius:12px;padding:14px 16px;color:#4e6552;font-size:14px;margin-top:22px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}' +
+    '.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:999px;text-decoration:none;font-weight:800}.primary{background:#172d22;color:#fff}.secondary{border:1px solid #ccd6ca;color:#31523a;background:#fff}' +
+    'footer{text-align:center;padding:26px 16px;color:#728075;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}}' +
+    "</style></head><body>" +
+    '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><a class="header-link" href="/#jobs">Browse all jobs →</a></div></header>' +
+    "<main><a class=\"back-link\" href=\"/#jobs\">← Back to all Nairobi jobs</a>" +
+    '<article class="role-card">' + imageHtml +
+    '<div class="role-body"><div class="eyebrow">Job opportunity · Nairobi, Kenya</div>' +
+    "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
+    '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span></div>" +
+    '<div class="tags">' + category + employment + remote + "</div>" +
+    '<p class="salary">' + salaryText(job) + "</p>" +
+    '<p class="summary">' + escapeHtml(description) + "</p>" +
+    '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
+    '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
+    companyInfo +
+    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. The employer has not supplied a confirmed salary or working arrangement where those fields are marked as unspecified. Applying through Casual Jobs in Kenya is free. Never pay to secure a job, interview or offer.</div>' +
+    '<div class="actions"><a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a><a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
+    "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs in Kenya · Applying is free.</footer></body></html>";
+}
+
+function htmlResponse(body, status, extraHeaders) {
+  const headers = new Headers(extraHeaders || {});
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(body, { status: status, headers: headers });
+}
+
+export async function onRequest(context) {
+  if (context.request.method !== "GET" && context.request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
+  }
+
+  const id = String(context.params.id || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return htmlResponse("<!doctype html><title>Job not found</title><meta name=\"robots\" content=\"noindex\">This job listing could not be found.", 404);
+  }
+
+  const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
+  url.search = new URLSearchParams({
+    select: JOB_FIELDS,
+    id: "eq." + id,
+    status: "eq.published",
+    limit: "1"
+  }).toString();
+
+  try {
+    const response = await fetch(url.toString(), {
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Accept": "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      return htmlResponse("<!doctype html><title>Job listing temporarily unavailable</title><meta name=\"robots\" content=\"noindex\">This job listing is temporarily unavailable. Please return to the jobs board.", 503, { "Retry-After": "60", "Cache-Control": "no-store" });
+    }
+
+    const rows = await response.json();
+    const job = Array.isArray(rows) ? rows[0] : null;
+    if (!job) {
+      return htmlResponse("<!doctype html><title>Job not found</title><meta name=\"robots\" content=\"noindex\">This job listing is no longer available.", 404, { "Cache-Control": "no-store" });
+    }
+
+    return htmlResponse(renderJobPage(job), 200, {
+      "Cache-Control": "public, max-age=60, s-maxage=180",
+      "Vary": "Accept-Encoding"
+    });
+  } catch (_) {
+    return htmlResponse("<!doctype html><title>Job listing temporarily unavailable</title><meta name=\"robots\" content=\"noindex\">This job listing is temporarily unavailable. Please try again later.", 503, { "Retry-After": "60", "Cache-Control": "no-store" });
+  }
+}
