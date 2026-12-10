@@ -45,4 +45,6 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           MAX_PAGES_PER_RUN: "24"
+          SCOUT_ROTATION: ${{ github.run_number }}
+          SCOUT_MARKETS_PER_RUN: "24"
         run: python scripts/job_scout.py
