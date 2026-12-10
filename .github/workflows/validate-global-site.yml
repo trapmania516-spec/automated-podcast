@@ -123,11 +123,13 @@ jobs:
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
           assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
-          assert "cancel-in-progress:" in workflow, "Publisher concurrency cancellation policy must be explicit"
+          assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active hourly scans"
           assert "GEMINI_API_KEY:" in workflow and "secrets.GEMINI_API_KEY" in workflow
           assert "GEMINI_MODELS:" in workflow and "GEMINI_MODEL:" not in workflow
           assert "job-scout-local-ai-models-v2" in workflow
+          assert "restore-keys:" in workflow and "qwen25-3b-instruct-q4km-v1" in workflow
           assert "Restore local AI backup model cache" in workflow
+          assert "LOCAL_MODEL_PATH:" in workflow
           assert "python -m pip install google-genai" in workflow
           assert not Path(".github/workflows/kenya-job-scout.yml").exists(), "Old country-agent workflow must be deleted"
 
