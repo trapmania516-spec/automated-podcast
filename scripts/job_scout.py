@@ -10,6 +10,7 @@ MODEL=os.getenv("GEMINI_MODEL","gemini-2.5-flash")
 TABLE=BASE+"/rest/v1/jobs"
 COUNTIES=["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
 QUERIES=['"casual jobs" Kenya','"cleaner jobs" Kenya OR nanny OR househelp','"part time jobs" Kenya waiter OR shop attendant','"general labour" Kenya jobs OR construction casual','"delivery rider" Kenya jobs OR boda boda','"farm worker" Kenya OR shamba boy OR gardener','"security guard" Kenya casual jobs','"hotel jobs" Kenya waiter OR kitchen assistant','"warehouse jobs" Kenya packer OR loader','"temporary work" Kenya OR casual workers hiring']
+QUERIES += [f'"casual jobs" "{county}" Kenya OR cleaner OR driver OR waiter OR farm worker' for county in COUNTIES]
 HEAD={"User-Agent":"CasualJobsKenyaJobScout/1.0 (+https://casualjobskenya.co.ke/)"}
 TERMS=re.compile(r"\b(job|vacan|hiring|recruit|position|worker|attendant|rider|cleaner|waiter|labour|labor|nanny|driver|guard|assistant|casual)\b",re.I)
 SCAM=re.compile(r"\b(registration fee|training fee|interview fee|application fee|pay to apply|send money|mpesa fee|deposit to secure|processing fee)\b",re.I)
