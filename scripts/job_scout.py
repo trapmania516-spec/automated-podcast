@@ -12,6 +12,7 @@ GEMINI_API_KEY=os.getenv("GEMINI_API_KEY","").strip()
 GEMINI_MODEL=os.getenv("GEMINI_MODEL","gemini-3.8-flash").strip() or "gemini-3.8-flash"
 GEMINI_CLIENTS={}
 GEMINI_LOCK=threading.Lock()
+GEMINI_QUOTA_EXHAUSTED=threading.Event()
 MODEL_PATH=pathlib.Path(os.getenv("LOCAL_MODEL_PATH","/tmp/job-scout-model.gguf"))
 MODEL_URL="https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-GGUF/resolve/main/Qwen2.5-3B-Instruct-Q4_K_M.gguf?download=true"
 LOCAL_LLMS={}
@@ -374,6 +375,8 @@ def build_rewrite_prompt(title,url,page_text,market,image_candidates=None):
  return prompt+"\n"+expected+"\nSEARCH RESULT TITLE: "+title+"\nSOURCE URL: "+url+"\nIMAGE CANDIDATES: "+image_text+"\nSOURCE PAGE:\n"+page_text[:6500]
 
 def gemini_extract(title,url,page_text,market,image_candidates=None):
+ if GEMINI_QUOTA_EXHAUSTED.is_set():
+  raise RuntimeError("Gemini project quota was exhausted earlier in this run; using Qwen backup.")
  if not GEMINI_API_KEY:
   raise RuntimeError("GEMINI_API_KEY is not configured.")
  from google import genai
@@ -386,28 +389,31 @@ def gemini_extract(title,url,page_text,market,image_candidates=None):
     client=genai.Client(api_key=GEMINI_API_KEY)
     GEMINI_CLIENTS[thread_id]=client
  prompt=build_rewrite_prompt(title,url,page_text,market,image_candidates)
- last_error=None
- for attempt in range(3):
-  try:
-   response=client.models.generate_content(
-    model=GEMINI_MODEL,
-    contents=prompt,
-    config={"response_mime_type":"application/json","temperature":0.1,"max_output_tokens":1200}
-   )
-   raw=str(response.text or "").strip()
-   if not raw:
-    raise RuntimeError("Gemini returned an empty rewrite.")
-   result=json.loads(raw)
-   if not isinstance(result,dict):
-    raise RuntimeError("Gemini returned a non-object response.")
-   print("GEMINI REWRITE SUCCESS",market["code"],title)
-   return result
-  except Exception as error:
-   last_error=error
-   print("GEMINI ATTEMPT FAILED",attempt+1,market["code"],str(error)[:180])
-   if attempt<2:
-    time.sleep(2**attempt)
- raise RuntimeError("Gemini rewrite failed after three attempts: "+str(last_error)[:180])
+ try:
+  # The Google Gen AI SDK already retries transient 429/5xx failures with
+  # exponential backoff. Avoid a second custom retry loop around the SDK.
+  response=client.models.generate_content(
+   model=GEMINI_MODEL,
+   contents=prompt,
+   config={"response_mime_type":"application/json","temperature":0.1,"max_output_tokens":1200}
+  )
+  raw=str(response.text or "").strip()
+  if not raw:
+   raise RuntimeError("Gemini returned an empty rewrite.")
+  result=json.loads(raw)
+  if not isinstance(result,dict):
+   raise RuntimeError("Gemini returned a non-object response.")
+  print("GEMINI REWRITE SUCCESS",market["code"],title)
+  return result
+ except Exception as error:
+  error_text=str(error)
+  if re.search(r"\b429\b|RESOURCE_EXHAUSTED",error_text,re.I) or (
+    "quota" in error_text.lower() and ("exceed" in error_text.lower() or "limit" in error_text.lower())
+  ):
+   GEMINI_QUOTA_EXHAUSTED.set()
+   print("GEMINI QUOTA EXHAUSTED - QWEN BACKUP WILL HANDLE REMAINING JOBS IN THIS RUN")
+  print("GEMINI REQUEST FAILED",market["code"],title,error_text[:320])
+  raise
 
 def qwen_extract(title,url,page_text,market,image_candidates=None):
  prompt=build_rewrite_prompt(title,url,page_text,market,image_candidates)
@@ -445,7 +451,7 @@ JOB_TITLE_ROLE_TERMS=(
  "gardener","graphic designer","hairdresser","handyman","healthcare assistant","housekeeper",
  "human resources","hr officer","inspector","installer","instructor","intern","interpreter",
  "investigator","janitor","journalist","lab technician","lawyer","lecturer","librarian","logistics",
- "machine operator","maintenance technician","manager","mechanic","medical assistant","midwife",
+ "machine operator","maintenance technician","manager","mechanic","medical assistant","medical science liaison","midwife",
  "nail technician","nanny","nurse","office assistant","office manager","operator","optician",
  "painter","paralegal","paramedic","pharmacist","photographer","physician","plumber","police officer",
  "porter","principal","procurement officer","professor","programmer","project manager","psychologist",
