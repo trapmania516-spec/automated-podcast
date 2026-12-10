@@ -2,11 +2,6 @@ function isCrawler(request) {
   const ua = request.headers.get("User-Agent") || "";
   return /googlebot|bingbot|duckduckbot|baiduspider|yandexbot|slurp|crawler|spider|facebookexternalhit|twitterbot|discordbot|whatsapp/i.test(ua);
 }
-function cookieValue(request, name) {
-  const raw = request.headers.get("Cookie") || "";
-  const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
-  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
-}
 export async function onRequest(context) {
   const request = context.request;
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -20,9 +15,9 @@ export async function onRequest(context) {
     if (response.ok) countries = await response.json();
   } catch (_) {}
 
-  const cookieCode = cookieValue(request, "cj_country").toUpperCase();
+  // The root URL always follows the visitor current country. A manually opened /xx/ URL is respected separately.
   const geoCode = String((request.cf && request.cf.country) || request.headers.get("CF-IPCountry") || "").toUpperCase();
-  const requestedCode = cookieCode || geoCode || "KE";
+  const requestedCode = geoCode || "KE";
   const country = countries.find(item => item.code === requestedCode) || countries.find(item => item.code === "KE");
   const code = country ? country.code.toLowerCase() : "ke";
   const target = new URL("/" + code + "/", request.url);
