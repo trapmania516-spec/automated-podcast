@@ -374,15 +374,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
 def main():
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
- requested_code=str(os.getenv("SCOUT_COUNTRY_CODE","")).strip().upper()
- if requested_code:
-  if requested_code not in source_slugs:
-   raise RuntimeError("No fixed public job source is configured for country code: "+requested_code)
-  markets=[market for market in all_markets if market["code"]==requested_code]
-  if len(markets)!=1:
-   raise RuntimeError("SCOUT_COUNTRY_CODE is not exactly one searchable country: "+requested_code)
- else:
-  markets=[market for market in all_markets if market["code"] in source_slugs]
+ markets=[market for market in all_markets if market["code"] in source_slugs]
  if not markets:
   raise RuntimeError("No searchable countries have a configured public job source.")
  print("SOURCE-FIRST SCOUT",source_catalogue["provider"],
@@ -416,9 +408,6 @@ def main():
  if failed>max(10,len(prepared)//2):
   raise SystemExit("High error rate: review this source-first scout run.")
 
-
-if __name__=="__main__":
- main()
 
 if __name__=="__main__":
  main()

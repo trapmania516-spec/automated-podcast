@@ -8,12 +8,13 @@ on:
       - 'index.html'
       - 'styles.css'
       - 'country-catalog.json'
+      - 'job-source-catalog.json'
       - '_routes.json'
       - 'build.sh'
       - 'functions/**'
       - 'scripts/job_scout.py'
+      - '.github/workflows/hourly-job-publisher.yml'
       - '.github/workflows/validate-global-site.yml'
-      - '.github/workflows/kenya-job-scout.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,10 +26,12 @@ jobs:
     steps:
       - name: Check out website
         uses: actions/checkout@v4
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
       - name: Validate JavaScript syntax
         shell: bash
         run: |
@@ -38,82 +41,86 @@ jobs:
             node --check --input-type=module < "$file"
           done < <(find functions -type f -name '*.js' -print0)
           node --check --input-type=module < app.js
-      - name: Validate scout Python syntax
+
+      - name: Validate job publisher Python syntax
         run: python -m py_compile scripts/job_scout.py
-      - name: Validate worldwide country catalogue and source routing
+
+      - name: Validate global catalogue and single hourly publisher
         run: |
           python - <<'PY'
           import json
+          from pathlib import Path
+
           with open("country-catalog.json", encoding="utf-8") as handle:
               countries = json.load(handle)
           assert len(countries) >= 200, f"Unexpectedly small country catalogue: {len(countries)}"
           codes = [item["code"] for item in countries]
           assert len(codes) == len(set(codes)), "Duplicate country codes found"
           assert all(len(code) == 2 for code in codes), "Invalid country code found"
-          assert any(item["code"] == "KE" for item in countries)
-          assert any(item["code"] == "UG" for item in countries)
-          assert any(item["code"] == "US" for item in countries)
-          markets = [item for item in countries if item["code"] != "AQ" and item.get("currency")]
-          shards = [[item["code"] for i, item in enumerate(markets) if i % 2 == agent] for agent in (0, 1)]
-          assert len(markets) == 248, f"Expected 248 searchable countries/territories, found {len(markets)}"
-          assert set(shards[0]).isdisjoint(shards[1]), "Scout agents must never overlap country assignments"
-          assert set(shards[0]) | set(shards[1]) == {item["code"] for item in markets}, "Both agents must cover the full searchable catalogue"
-          with open("scripts/job_scout.py", encoding="utf-8") as handle:
-              scout = handle.read()
-          assert 'country-catalog.json' in scout, "Scout must load the live country catalogue"
-          assert 'SCOUT_COUNTRY_CODE' in scout and 'markets=[market for market in all_markets if market["code"]==requested_code]' in scout, "Each country worker must be restricted to exactly one market"
+          assert {"KE", "UG", "US"}.issubset(set(codes)), "Required country entries are missing"
+
+          markets = [
+              item for item in countries
+              if item["code"] != "AQ" and item.get("currency")
+          ]
+          assert len(markets) == 248, f"Expected 248 searchable markets, found {len(markets)}"
+
           with open("job-source-catalog.json", encoding="utf-8") as handle:
               source_catalogue = json.load(handle)
           source_slugs = source_catalogue.get("country_geo_slugs", {})
-          assert source_catalogue.get("provider") == "Jobicy", "Country scouts must use the fixed public job source"
-          assert source_slugs.get("US") == "usa", "USA must use Jobicy's exact USA location slug"
-          assert len(source_slugs) == 50, "Expected the 50 exact country locations supplied by Jobicy"
-          assert 'def load_job_sources():' in scout and 'def fetch_jobicy_jobs(' in scout, "Scout must load and fetch fixed country source feeds"
-          assert 'def prepare_jobicy_candidate(' in scout and 'source_fields' in scout, "Source records must be mapped into the publish pipeline"
-          assert 'nextCursor' in scout and '"geo":geo_slug' in scout, "Country feeds must use location filters and complete cursor pagination"
-          assert 'https://jobicy.com/api/jobs' in source_catalogue.get("api_base", ""), "Scout must use Jobicy's public jobs endpoint"
-          assert 'Source: Jobicy' in scout, "Published jobs must credit the original source"
-          assert 'ranked=list(candidates.values())' not in scout and 'def google_search(' not in scout and 'def search(q):' not in scout, "Search-engine discovery must be removed"
-          assert 'def fallback_listing(' in scout and 'Employer not specified' in scout and 'Location not specified' in scout, "Incomplete listing details must use placeholders"
-          assert 'nurse' in scout and 'driver' in scout and 'software' in scout and 'developer' in scout, "Role category handling must remain available"
-          assert 'image_url' in scout and 'Pexels' not in scout, "Source images or category-based fallback images must be handled by the publishing pipeline"
-          with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
-              scout_workflow = handle.read()
-          assert 'timeout-minutes: 350' in scout_workflow, "Country scouts must have enough time to process all discovered results"
-          assert 'max-parallel: 20' in scout_workflow, "Country agents must use the 20 standard runner concurrency slots"
-          assert 'fromJSON(needs.prepare-matrix.outputs.matrix)' in scout_workflow, "Country jobs must be created from the full dynamic catalogue"
-          country_code_expression = "$" + "{{ matrix.market.code }}"
-          matrix_expression = "$" + "{{ fromJSON(needs.prepare-matrix.outputs.matrix) }}"
-          market_name_expression = "$" + "{{ matrix.market.name }}"
-          assert "SCOUT_COUNTRY_CODE: " + country_code_expression in scout_workflow, "Every worker must receive its own country code"
-          assert "matrix: " + matrix_expression in scout_workflow, "Dynamic country matrix expression must be syntactically complete"
-          assert 'name: "Scout ' + country_code_expression + " — " + market_name_expression + '"' in scout_workflow, "Country-specific job names must have complete expressions"
-          assert 'market_count' in scout_workflow and 'len(markets) > 256' in scout_workflow, "Country matrix must remain within GitHub's 256-job limit"
-          assert 'job-source-catalog.json' in scout_workflow and 'source_codes' in scout_workflow, "Only countries with a configured fixed source should receive agents"
-          assert 'GEMINI_API_KEY:' not in scout_workflow and 'SCOUT_GOOGLE_SEARCH_FORCE:' not in scout_workflow, "Source-first agents must not depend on search secrets"
-          assert 'cancel-in-progress: true' in scout_workflow, "A fresh country scan must replace obsolete scans"
-          assert 'inputs:' in scout_workflow and 'country_code:' in scout_workflow, "Manual dispatch must accept a country code"
-          assert 'SCOUT_DISPATCH_COUNTRY' in scout_workflow and '[scout:' in scout_workflow, "Targeted country runs must be supported without launching the full matrix"
+          assert source_catalogue.get("provider") == "Jobicy"
+          assert source_catalogue.get("feed_type") == "remote_jobs"
+          assert len(source_slugs) == 50, f"Expected 50 configured source countries, found {len(source_slugs)}"
+          assert source_slugs.get("US") == "usa", "USA feed mapping is missing"
+
+          with open("scripts/job_scout.py", encoding="utf-8") as handle:
+              scout = handle.read()
+          assert "def load_job_sources():" in scout
+          assert "def fetch_jobicy_jobs(" in scout
+          assert "def prepare_jobicy_candidate(" in scout
+          assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
+          assert "SCOUT_COUNTRY_CODE" not in scout, "The single publisher must not be split into country workers"
+          assert "def google_search(" not in scout and "def search(q):" not in scout
+          assert "nextCursor" in scout and '"geo":geo_slug' in scout
+          assert "Source: Jobicy" in scout
+          assert "def fallback_listing(" in scout
+          assert "Employer not specified" in scout and "Location not specified" in scout
+          assert scout.count('if __name__=="__main__":') == 1, "The publisher must start only once"
+
+          with open(".github/workflows/hourly-job-publisher.yml", encoding="utf-8") as handle:
+              workflow = handle.read()
+          assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
+          assert "python -u scripts/job_scout.py" in workflow
+          assert "SUPABASE_URL: ${{ secrets.SUPABASE_URL }}" in workflow
+          assert "SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" in workflow
+          assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
+          assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
+          assert "cancel-in-progress: true" in workflow
+          assert not Path(".github/workflows/kenya-job-scout.yml").exists(), "Old country-agent workflow must be deleted"
+
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1
-          assert routes.get("include", []) == ["/*"], "Pages Functions must use one non-overlapping wildcard route for root and country routes"
-          required_asset_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html"]
-          assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass dynamic Pages Function routing"
-          assert "/*.txt" not in routes.get("exclude", []), "The IndexNow .txt verification route must remain enabled"
+          assert routes.get("include", []) == ["/*"]
+          required_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html"]
+          assert all(rule in routes.get("exclude", []) for rule in required_exclusions)
+          assert "/*.txt" not in routes.get("exclude", [])
+
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
-          assert '<base href="/">' not in homepage, "Root base tags break country-page fragment navigation"
+          assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js"']:
-              assert asset in homepage, f"Country fallback is missing root asset path: {asset}"
-          assert 'fetch("/cdn-cgi/trace"' in homepage, "Root page needs a geolocation fallback"
+              assert asset in homepage, f"Homepage is missing {asset}"
+          assert 'fetch("/cdn-cgi/trace"' in homepage
+
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
-          assert "profile.preferred_country_code" not in app, "Saved profile must not override an explicitly opened country URL"
-          print(f"Validated {len(countries)} country and territory entries, {len(markets)} searchable markets, two disjoint scout agents, and source country routing.")
+          assert "profile.preferred_country_code" not in app
+          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 fixed source feeds, and one hourly publisher.")
           PY
-      - name: Build Cloudflare Pages output and verify deployed routing assets
+
+      - name: Build Cloudflare Pages output and verify routing assets
         shell: bash
         run: |
           set -euo pipefail
@@ -123,26 +130,21 @@ jobs:
           from pathlib import Path
 
           output = Path("dist")
-          catalogue_path = output / "country-catalog.json"
-          route_path = output / "_routes.json"
-          assert catalogue_path.is_file(), "Cloudflare Pages output is missing country-catalog.json"
-          assert route_path.is_file(), "Cloudflare Pages output is missing _routes.json"
-
-          with catalogue_path.open(encoding="utf-8") as handle:
+          with (output / "country-catalog.json").open(encoding="utf-8") as handle:
               countries = json.load(handle)
-          codes = {item["code"] for item in countries}
-          assert {"KE", "US", "UG"}.issubset(codes), "Built country catalogue is incomplete"
+          assert {"KE", "US", "UG"}.issubset({item["code"] for item in countries})
 
-          with route_path.open(encoding="utf-8") as handle:
+          with (output / "_routes.json").open(encoding="utf-8") as handle:
               routes = json.load(handle)
-          include = routes.get("include", [])
-          exclude = routes.get("exclude", [])
-          assert include == ["/*"], "Built Pages routing must use one non-overlapping wildcard route for root and country functions"
-          assert "/*.txt" not in exclude, "Built Pages routing would block the IndexNow verification function"
-          assert "/robots.txt" in exclude, "Static robots.txt should bypass Pages Functions"
-          assert "/*.js" in exclude and "/*.css" in exclude, "Static scripts and styles should bypass Pages Functions"
+          assert routes.get("include") == ["/*"]
+          assert "/*.txt" not in routes.get("exclude", [])
+          assert "/robots.txt" in routes.get("exclude", [])
+          assert "/*.js" in routes.get("exclude", []) and "/*.css" in routes.get("exclude", [])
 
-          for filename in ("index.html", "app.js", "styles.css", "config.js", "ai-model.js", "1886391a268c413a8ed70ee647da0932.txt"):
-              assert (output / filename).is_file(), f"Built Pages output is missing {filename}"
-          print(f"Built output verified: {len(countries)} country records; root, country and IndexNow routes enabled.")
+          for filename in (
+              "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
+              "1886391a268c413a8ed70ee647da0932.txt"
+          ):
+              assert (output / filename).is_file(), f"Built output is missing {filename}"
+          print(f"Build verified with {len(countries)} country entries and country-aware routing.")
           PY

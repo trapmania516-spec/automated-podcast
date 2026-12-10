@@ -1,0 +1,57 @@
+name: Hourly Global Job Publisher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/job_scout.py'
+      - 'country-catalog.json'
+      - 'job-source-catalog.json'
+      - '.github/workflows/hourly-job-publisher.yml'
+  schedule:
+    # Run once every hour, at five minutes past the hour (UTC).
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+# One workflow run owns the entire scan; never run duplicate publishers together.
+concurrency:
+  group: global-casual-job-scout
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish-jobs:
+    name: Scan all configured country feeds and publish new jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore local AI model cache
+        uses: actions/cache@v4
+        with:
+          path: .model-cache
+          key: qwen25-3b-instruct-q4km-v1
+
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Validate job publisher syntax
+        run: python -m py_compile scripts/job_scout.py
+
+      - name: Scan all 50 configured country feeds, rewrite and publish jobs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+        run: python -u scripts/job_scout.py
