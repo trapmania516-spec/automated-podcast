@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-import html, json, os, re, time, pathlib, urllib.parse, urllib.request, urllib.error, xml.etree.ElementTree as ET, threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from html.parser import HTMLParser
-from datetime import datetime, timezone
+import html, json, os, re, time, pathlib, urllib.parse, urllib.request, threading
+from concurrent.futures import ThreadPoolExecutor
 
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -13,14 +11,6 @@ MODEL_LOCK=threading.Lock()
 TABLE=BASE+"/rest/v1/jobs"
 KENYA_COUNTIES=["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
 HEAD={"User-Agent":"CasualJobsGlobalScout/1.0 (+https://casualjobskenya.co.ke/)"}
-TERMS=re.compile(r"\b(job|jobs|vacan|hiring|recruit|position|worker|attendant|rider|cleaner|waiter|labour|labor|nanny|driver|guard|assistant|casual|warehouse|packer|farm|career|employment|engineer|technician|accountant|nurse|teacher|developer|analyst|designer|sales|marketing|legal|manager|internship|apprentice|operator|mechanic|electrician|plumber|chef|hotel|security|research|professional|officer|specialist|associate|consultant|director|executive|coordinator|supervisor|scientist|architect|agent|clerk|cashier|cook|barista|delivery|logistics|construction|maintenance|manufacturing|agriculture|healthcare|education|hospitality|finance|procurement|communications|journalist|editor|writer|beauty|childcare|caregiver|technologist|foreman|porter|steward|receptionist|bookkeeper|auditor|pharmacist|therapist|lecturer|tutor|welder|carpenter|mason|painter|roofer|gardener|veterinary|aviation|maritime|mining|energy|environment|social work)\b",re.I)
-SCAM=re.compile(r"\b(registration fee|training fee|interview fee|application fee|pay to apply|send money|mpesa fee|deposit to secure|processing fee|recruitment fee|placement fee)\b",re.I)
-VACANCY_INTENT_TITLE=re.compile(r"\b(job openings?|vacanc(?:y|ies)|now hiring|hiring now|apply now|apply for|open positions?|positions available|employment opportunities|career opportunities|join (?:our|the) team|work with us|we are hiring|we're hiring|recruiting|recruitment|staff wanted|help wanted|job opportunity|job opportunities)\b",re.I)
-JOB_PATH=re.compile(r"/(?:jobs?|job-listings?|job-postings?|vacanc(?:y|ies)|careers?|positions?|openings?|recruitment)(?:/|$)",re.I)
-ROLE_HINT=re.compile(r"\b(director|chief|vice president|president|head of|team lead|lead|manager|officer|specialist|associate|analyst|consultant|administrator|assistant|coordinator|supervisor|representative|technician|scientist|researcher|architect|planner|advisor|adviser|strategist|producer|editor|writer|designer|developer|engineer|operator|worker|labou?rer|attendant|agent|clerk|cashier|driver|nurse|doctor|teacher|tutor|lecturer|pharmacist|therapist|mechanic|electrician|plumber|welder|carpenter|mason|painter|roofer|chef|cook|waiter|barista|cleaner|nanny|caregiver|gardener|farmhand|packer|loader|security|accountant|bookkeeper|auditor|receptionist|sales|marketing|finance|payroll|legal|compliance|procurement|logistics|delivery|warehouse|construction|maintenance|manufacturing|production|quality|agriculture|veterinary|hospitality|housekeeping|beauty|barber|nail technician|social worker|paramedic|pilot|sailor|miner|carer|housekeeper|groundskeeper|porter|steward)\b",re.I)
-NON_JOB_TITLE=re.compile(r"\b(what is|what does|how to(?: become)?|tips? for|ultimate guide|salary guide|career advice|career path|meaning of|definition of|cv writing|resume writing|interview questions|scholarship|training course|online course|tutorial|certification course|salary calculator|job description template|recruitment agency services|how to find a job)\b",re.I)
-PAGE_VACANCY_SIGNAL=re.compile(r"\b(apply now|submit your application|applications? (?:are )?(?:invited|open|accepted)|job reference|vacancy|vacancies|closing date|application deadline|apply before|open until filled|current openings|open positions|employment type|contract type|full[- ]time|part[- ]time|we are looking for|we're looking for|we are hiring|join our team|send your (?:cv|resume)|minimum qualifications|job overview|position overview|job duties|responsibilities|how to apply|application instructions|recruitment notice|terms of reference)\b",re.I)
-ACTIVE_APPLICATION_SIGNAL=re.compile(r"\b(apply now|applications? (?:are )?(?:invited|open|accepted)|submit your application|apply before|closing date|application deadline|open until filled|accepting applications|send your (?:cv|resume)|email your application|currently hiring|we are hiring|we're hiring|join our team)\b",re.I)
 COUNTRY_ALIASES={
  "US":["USA","U.S.A.","U.S."],"GB":["UK","U.K.","Britain","Great Britain"],
  "AE":["UAE"],"CZ":["Czechia","Czech Republic"],"TR":["Turkey"],
@@ -35,156 +25,6 @@ def has_country_reference(market,evidence):
  text=str(evidence or "")
  names=[market["name"]]+COUNTRY_ALIASES.get(market["code"],[])
  return any(re.search(r"(?<![A-Za-z])"+re.escape(name)+r"(?![A-Za-z])",text,re.I) for name in names)
-class Extract(HTMLParser):
- def __init__(self):
-  super().__init__(); self.parts=[]; self.meta={}; self.images=[]; self.skip=0; self.capture_jsonld=False; self.jsonld=[]
- def handle_starttag(self,t,a):
-  d=dict(a)
-  if t=="script":
-   if (d.get("type") or "").lower().split(";")[0].strip()=="application/ld+json":
-    self.capture_jsonld=True
-   else:
-    self.skip+=1
-  elif t in ("style","noscript","svg"):
-   self.skip+=1
-  if t=="meta":
-   k=(d.get("property") or d.get("name") or "").lower()
-   if k and d.get("content"): self.meta[k]=d["content"]
-  if t=="img":
-   src=(d.get("data-src") or d.get("data-lazy-src") or d.get("src") or "").strip()
-   alt=(d.get("alt") or "").strip()
-   if src: self.images.append({"url":src,"alt":alt})
- def handle_endtag(self,t):
-  if t=="script":
-   if self.capture_jsonld: self.capture_jsonld=False
-   elif self.skip: self.skip-=1
-  elif t in ("style","noscript","svg") and self.skip:
-   self.skip-=1
- def handle_data(self,d):
-  if self.capture_jsonld:
-   self.jsonld.append(d)
-  elif not self.skip:
-   value=re.sub(r"\s+"," ",d).strip()
-   if value:self.parts.append(value)
-def extract_jobposting_schema(blocks):
- found=[]
- fields=("title","description","datePosted","validThrough","hiringOrganization","employmentType","jobLocation","jobLocationType","applicantLocationRequirements","baseSalary","qualifications","responsibilities","url")
- def visit(node):
-  if isinstance(node,list):
-   for item in node: visit(item)
-  elif isinstance(node,dict):
-   raw_type=node.get("@type",[])
-   types=raw_type if isinstance(raw_type,list) else [raw_type]
-   if any(str(item).rstrip("/").split("/")[-1].split("#")[-1]=="JobPosting" for item in types):
-    found.append({key:node[key] for key in fields if key in node})
-   for value in node.values():
-    if isinstance(value,(dict,list)): visit(value)
- for block in blocks:
-  try: visit(json.loads(block))
-  except Exception: continue
- return " ".join(json.dumps(item,ensure_ascii=False) for item in found)
-def get(url):
- q=urllib.request.Request(url,headers=HEAD)
- with urllib.request.urlopen(q,timeout=22) as r:return r.geturl(),r.read(2000000),r.headers.get("Content-Type","")
-def search(q):
- try:
-  _,b,_=get("https://www.bing.com/search?format=rss&q="+urllib.parse.quote(q))
-  root=ET.fromstring(b); out=[]
-  for i in root.findall(".//item"):
-   u=(i.findtext("link") or "").strip(); t=(i.findtext("title") or "").strip()
-   if u.startswith("http") and t:out.append((t,u))
-  return out
- except Exception as e: print("BING SEARCH ERROR",q,e); return []
-
-def google_search_due(market):
- # Optional Google Search is spread across ten rotating country cohorts.
- # A targeted [scout:XX] run can force one test request for that country.
- if not os.getenv("GEMINI_API_KEY","").strip():
-  return False
- if os.getenv("SCOUT_GOOGLE_SEARCH_FORCE","").strip().lower() in ("1","true","yes"):
-  return True
- day_slot=datetime.now(timezone.utc).date().toordinal()%10
- market_slot=sum(ord(char) for char in market["code"])%10
- return market_slot==day_slot
-
-def google_search(market,search_queries):
- api_key=os.getenv("GEMINI_API_KEY","").strip()
- if not api_key:
-  print("GOOGLE SEARCH SKIPPED",market["code"],"GEMINI_API_KEY secret is not configured")
-  return []
- prompt="""Use Google Search with ONLY the exact simple job-search queries listed below.
- Every query is either "jobs in COUNTRY", "job vacancies in COUNTRY", "job openings in COUNTRY",
- "hiring in COUNTRY", or "ROLE jobs in COUNTRY".
- Do not add broad subject searches, Boolean OR groups, job-advice searches, or extra wording.
- Return individual job-listing source pages that match these queries. Include older or incomplete listings
- because the website owner reviews results manually. Do not invent job titles, employers, or URLs.
- Cite every returned source with its original page URL.
- EXACT SEARCH QUERIES:
- SEARCH_QUERIES"""
- prompt=prompt.replace("SEARCH_QUERIES","\\n".join(search_queries))
- payload={
-  "contents":[{"role":"user","parts":[{"text":prompt}]}],
-  "tools":[{"google_search":{}}],
-  "generationConfig":{"temperature":0.1,"maxOutputTokens":1200}
- }
- request=urllib.request.Request(
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-  data=json.dumps(payload).encode("utf-8"),
-  headers={"Content-Type":"application/json","x-goog-api-key":api_key},
-  method="POST"
- )
- try:
-  with urllib.request.urlopen(request,timeout=40) as response:
-   result=json.loads(response.read())
- except urllib.error.HTTPError as error:
-  detail=error.read().decode("utf-8","replace")[:220]
-  print("GOOGLE SEARCH API ERROR",market["code"],"HTTP",error.code,detail)
-  return []
- except Exception as error:
-  print("GOOGLE SEARCH ERROR",market["code"],str(error)[:220])
-  return []
- found=[]
- seen=set()
- for candidate in result.get("candidates",[])[:1]:
-  metadata=candidate.get("groundingMetadata") or candidate.get("grounding_metadata") or {}
-  chunks=metadata.get("groundingChunks") or metadata.get("grounding_chunks") or []
-  for chunk in chunks:
-   web=chunk.get("web") or {}
-   url=str(web.get("uri") or web.get("url") or "").strip()
-   title=html.unescape(str(web.get("title") or "").strip())
-   if not url.startswith("http") or url in seen:
-    continue
-   seen.add(url)
-   found.append((title or url,url))
- if found:
-  print("GOOGLE SEARCH",market["code"],market["name"],"cited source pages",len(found))
-  for title,url in found:
-   print("GOOGLE RESULT",market["code"],title,"|",urllib.parse.urlparse(url).netloc)
- else:
-  print("GOOGLE SEARCH RETURNED NO CITED SOURCE PAGES",market["code"])
- return found
-
-TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com","kenyajobs.com","jobberman.com","careers24.com","pnet.co.za","indeed.com","linkedin.com","glassdoor.com","careerjet.com","reed.co.uk","totaljobs.com","seek.com.au","seek.co.nz","bayt.com","gulftalent.com","naukri.com","monster.com","jobsdb.com","jobs.ch","stepstone.de","infojobs.net","jobstreet.com","jora.com","adzuna.com","ziprecruiter.com","workable.com","greenhouse.io","lever.co","smartrecruiters.com","workday.com","otta.com","wellfound.com","dice.com","builtin.com","usajobs.gov","europa.eu")
-def is_trusted_job_domain(url):
- host=(urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
- return any(host==d or host.endswith("."+d) for d in TRUSTED_DOMAINS)
-def candidate_score(title,url):
- path=urllib.parse.urlparse(url).path
- trusted=is_trusted_job_domain(url)
- has_intent=bool(VACANCY_INTENT_TITLE.search(title))
- has_job_path=bool(JOB_PATH.search(path))
- has_role=bool(ROLE_HINT.search(title))
- points=0
- if trusted: points+=2
- if has_intent: points+=8
- if has_job_path: points+=7
- if has_role: points+=4
- if NON_JOB_TITLE.search(title): points-=20
- if re.search(r"\b(2026|2027|2028)\b",title): points+=1
- if len(title)<12: points-=3
- if not (has_intent or has_job_path or (trusted and has_role)): points-=10
- return points
-
 def load_job_sources():
  source_path=pathlib.Path(__file__).resolve().parents[1]/"job-source-catalog.json"
  with source_path.open(encoding="utf-8") as handle:
@@ -234,7 +74,7 @@ def fetch_jobicy_jobs(market,geo_slug,catalogue):
  print("JOBICY SOURCE",market["code"],market["name"],"geo",geo_slug,"total listings",len(jobs))
  return jobs
 
-def prepare_jobicy_candidate(job,market,catalogue):
+def prepare_jobicy_candidate(job,market):
  title=str(job.get("jobTitle") or "").strip()
  url=str(job.get("url") or "").strip()
  company=str(job.get("companyName") or "").strip()
@@ -400,42 +240,6 @@ def exists(url):
  q=urllib.request.Request(TABLE+"?"+p,headers={"apikey":KEY,"Authorization":"Bearer "+KEY})
  with urllib.request.urlopen(q,timeout=20) as r:return bool(json.loads(r.read()))
 
-def prepare_candidate(candidate):
- title,url,market=candidate
- final=url
- page_text=""
- image_candidates=[]
- try:
-  final,raw,content_type=get(url)
-  decoded=raw.decode("utf-8",errors="replace")
-  if "html" in content_type.lower() or decoded.lstrip().lower().startswith(("<html","<!doctype")):
-   parser=Extract()
-   parser.feed(decoded)
-   schema_text=extract_jobposting_schema(parser.jsonld)
-   page_text=re.sub(r"\\s+"," "," ".join(([schema_text] if schema_text else [])+parser.parts+list(parser.meta.values())))
-   for image_item in parser.images:
-    image_url=urllib.parse.urljoin(final,image_item.get("url",""))
-    if image_url.startswith("https://"):
-     image_candidates.append({"url":image_url,"alt":image_item.get("alt","")[:180]})
-   for key in ("og:image","twitter:image"):
-    image_url=urllib.parse.urljoin(final,str(parser.meta.get(key) or ""))
-    if image_url.startswith("https://"):
-     image_candidates.insert(0,{"url":image_url,"alt":parser.meta.get("og:title") or title})
-  else:
-   page_text=decoded[:12000]
-   print("NON-HTML SOURCE: retaining search result",market["code"],title)
- except Exception as fetch_error:
-  final=url
-  print("SOURCE FETCH FAILED: retaining title and source URL",market["code"],title,str(fetch_error)[:160])
- already_exists=False
- exists_error=None
- try:
-  already_exists=exists(final)
- except Exception as error:
-  exists_error=error
- return {"title":title,"url":url,"market":market,"final":final,"page_text":page_text,
-         "image_candidates":image_candidates,"already_exists":already_exists,"exists_error":exists_error}
-
 CURRENCY_MARKERS={
  "KES":[r"\bKES\b",r"\bKSh\b",r"\bKenyan shillings?\b"],
  "UGX":[r"\bUGX\b",r"\bUSh\b",r"\bUgandan shillings?\b"],
@@ -564,7 +368,11 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    return "published"
   return "failed"
  except Exception as error:
-  print("ERROR",market["code"],title,stdef main():
+  print("ERROR",market["code"],title,str(error)[:220])
+  return "failed"
+
+if __name__=="__main__":main()
+def main():
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
  requested_code=str(os.getenv("SCOUT_COUNTRY_CODE","")).strip().upper()
@@ -593,7 +401,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    continue
   with ThreadPoolExecutor(max_workers=min(10,max(1,len(source_jobs)))) as source_pool:
    market_prepared=list(source_pool.map(
-    lambda job:prepare_jobicy_candidate(job,market,source_catalogue),source_jobs
+    lambda job:prepare_jobicy_candidate(job,market),source_jobs
    ))
   prepared.extend(market_prepared)
   print("COUNTRY SOURCE COMPLETE",market["code"],"listings",len(source_jobs),
@@ -610,122 +418,5 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   raise SystemExit("High error rate: review this source-first scout run.")
 
 
-def legacy_search_main():
-20])
-  return "failed"
-
-def main():
- all_markets=load_markets()
- requested_code=str(os.getenv("SCOUT_COUNTRY_CODE","")).strip().upper()
- if requested_code:
-  markets=[market for market in all_markets if market["code"]==requested_code]
-  if len(markets)!=1:
-   raise RuntimeError("SCOUT_COUNTRY_CODE is not exactly one searchable country: "+requested_code)
-  market=markets[0]
-  rotation="country-specific"
-  print("COUNTRY AGENT",market["code"],market["name"],"| currency:",market["currency"],
-        "| global searchable markets:",len(all_markets))
- else:
-  # Backwards-compatible shard mode for a manual local run without a country code.
-  agent_index=max(0,int(os.getenv("SCOUT_AGENT","0")))
-  agent_count=max(1,int(os.getenv("SCOUT_AGENT_COUNT","1")))
-  if agent_index>=agent_count:
-   raise RuntimeError("SCOUT_AGENT must be smaller than SCOUT_AGENT_COUNT")
-  shard=[market for index,market in enumerate(all_markets) if index%agent_count==agent_index]
-  rotation=max(0,int(os.getenv("SCOUT_ROTATION","1"))-1)
-  batch_size=min(len(shard),max(1,int(os.getenv("SCOUT_MARKETS_PER_RUN","32"))))
-  start=(rotation*batch_size)%len(shard)
-  markets=[shard[(start+offset)%len(shard)] for offset in range(batch_size)]
-  print("SCOUT AGENT",agent_index+1,"of",agent_count,
-        "| markets this run:",len(markets),"of",len(shard),"assigned markets",
-        "| global searchable markets:",len(all_markets),
-        "| Africa:",sum(m["region_group"]=="Africa" for m in markets),
-        "| international:",sum(m["region_group"]!="Africa" for m in markets),
-        "| rotation:",rotation)
- # Search groups use actual job titles rather than loose topic words.
- # Each entry becomes a simple search such as "nurse jobs in United States".
- role_queries=[
-  "nurse","driver","software developer","accountant","teacher","sales assistant",
-  "customer service representative","cashier","receptionist","administrative assistant",
-  "warehouse assistant","delivery driver","engineer","electrician","plumber","mechanic",
-  "welder","carpenter","construction worker","doctor","physician","pharmacist","dentist",
-  "therapist","medical assistant","caregiver","social worker","security guard","nanny",
-  "housekeeper","chef","cook","waiter","barista","hotel manager","cleaner","farm worker",
-  "agronomist","gardener","truck driver","forklift operator","logistics coordinator",
-  "data analyst","data scientist","graphic designer","web developer","marketing specialist",
-  "HR assistant","project manager","financial analyst","bookkeeper","legal assistant",
-  "quality inspector","factory worker","machine operator","intern","apprentice"
- ]
- candidates={}
- country_counts={}
- for market in markets:
-  market_count=0
-  # Use explicit country-in-query phrasing so search engines return local vacancies,
-  # rather than general employment articles that merely mention the country.
-  country_names=["USA","United States"] if market["code"]=="US" else [market["name"]]
-  base_queries=[
-   phrase+" in "+name
-   for name in country_names
-   for phrase in ("jobs","job vacancies","job openings","hiring")
-  ]
-  role_queries_for_market=[role+" jobs in "+market["name"] for role in role_queries]
-  queries=base_queries+role_queries_for_market
-  google_future=None
-  with ThreadPoolExecutor(max_workers=min(8,max(1,len(queries)))) as search_pool:
-   search_futures={search_pool.submit(search,query):query for query in queries}
-   if google_search_due(market):
-    google_future=search_pool.submit(google_search,market,base_queries+role_queries_for_market)
-   for future in as_completed(search_futures):
-    try:
-     results=future.result()
-    except Exception as search_error:
-     print("SEARCH TASK ERROR",market["code"],str(search_error)[:160])
-     continue
-    market_count+=len(results)
-    for title,url in results:
-     current=candidates.get(url)
-     candidate=(title,url,market)
-     if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
-      candidates[url]=candidate
-   if google_future is not None:
-    try:
-     google_results=google_future.result()
-    except Exception as google_error:
-     print("GOOGLE SEARCH TASK ERROR",market["code"],str(google_error)[:160])
-     google_results=[]
-    for title,url in google_results:
-     market_count+=1
-     current=candidates.get(url)
-     candidate=(title,url,market)
-     if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
-      candidates[url]=candidate
-  country_counts[market["code"]]=market_count
-  print("SEARCHED",market["code"],market["name"],"raw results",market_count)
- print("Unique global search results:",len(candidates))
- buckets={market["code"]:[] for market in markets}
- for candidate in candidates.values():
-  if candidate[2]["code"] in buckets:
-   buckets[candidate[2]["code"]].append(candidate)
- for code in buckets:
-  buckets[code].sort(key=lambda item:candidate_score(item[0],item[1]),reverse=True)
- ranked=list(candidates.values())
- ranked.sort(key=lambda item:(item[2]["code"],-candidate_score(item[0],item[1]),item[1]))
- print("ALL DISCOVERED SEARCH RESULTS QUEUED FOR REVIEW:",len(ranked))
- limit=len(ranked)
- for title,url,market in ranked:
-  print("CANDIDATE",candidate_score(title,url),market["code"],market["name"],title,"|",urllib.parse.urlparse(url).netloc)
- valid_codes={m["code"] for m in all_markets}
- print("PREFETCHING",len(ranked),"source pages and duplicate checks concurrently...")
- with ThreadPoolExecutor(max_workers=min(10,max(1,len(ranked)))) as source_pool:
-  prepared=list(source_pool.map(prepare_candidate,ranked))
- print("SOURCE PREFETCH COMPLETE",len(prepared))
- print("REWRITING AND PUBLISHING WITH TWO LOCAL AI WORKERS...")
- with ThreadPoolExecutor(max_workers=min(2,max(1,len(prepared)))) as ai_pool:
-  outcomes=list(ai_pool.map(lambda item:process_prepared_candidate(item,all_markets,valid_codes),prepared))
- published=outcomes.count("published")
- skipped=outcomes.count("skipped")
- failed=outcomes.count("failed")
- print(f"RESULT published={published} skipped={skipped} failed={failed} candidates={len(candidates)} markets={len(markets)} rotation={rotation}")
- if failed>max(10,len(candidates)//2):raise SystemExit("High error rate: review this global scout run.")
-
-if __name__=="__main__":main()
+if __name__=="__main__":
+ main()
