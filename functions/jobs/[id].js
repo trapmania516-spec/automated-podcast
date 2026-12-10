@@ -188,7 +188,7 @@ function renderJobPage(job, relatedJobs) {
   return '<!doctype html>' +
     '<html lang="en"><head>' +
     '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M9G26CH7"></script>' +
-    '<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag(\\'js\\', new Date());</script>' +
+    '<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag(\'js\', new Date());</script>' +
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
