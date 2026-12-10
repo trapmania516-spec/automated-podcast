@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/job_scout.py'
+      - '.github/workflows/hourly-job-publisher.yml'
       - 'country-catalog.json'
       - 'job-source-catalog.json'
   schedule:
