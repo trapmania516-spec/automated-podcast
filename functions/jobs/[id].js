@@ -76,11 +76,18 @@ function pageJsonLd(job) {
     "<h3>Responsibilities</h3>" + listHtml(job.responsibilities),
     "<h3>Requirements</h3>" + listHtml(job.requirements),
     job.company_info ? "<h3>Additional role information</h3><p>" + escapeHtml(job.company_info) + "</p>" : "",
-    "<p>Location: " + escapeHtml(job.location || "Nairobi, Kenya") + ".</p>",
+    "<p>Location: " + escapeHtml(job.location || "") + ".</p>",
     "<p>Salary: " + escapeHtml(salaryText(job)) + ".</p>"
   ].filter(Boolean).join("");
 
-  const locationParts = String(job.location || "Nairobi, Kenya").split(",");
+  const locationParts = String(job.location || "").split(",");
+  const kenyaCounties = ["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"];
+  const normalizePlace = function (value) { return String(value || "").toLowerCase().replace(/[^a-z]/g, ""); };
+  const locationKey = normalizePlace(job.location);
+  const county = kenyaCounties.find(function (name) { return locationKey.includes(normalizePlace(name)); });
+  const postalAddress = { "@type": "PostalAddress", "addressCountry": "KE" };
+  if (locationParts[0] && locationParts[0].trim()) postalAddress.addressLocality = locationParts[0].trim();
+  if (county) postalAddress.addressRegion = county + " County";
   const jobPosting = {
     "@type": "JobPosting",
     "title": job.title,
@@ -97,12 +104,7 @@ function pageJsonLd(job) {
     },
     "jobLocation": {
       "@type": "Place",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": (locationParts[0] || "Nairobi").trim(),
-        "addressRegion": "Nairobi County",
-        "addressCountry": "KE"
-      }
+      "address": postalAddress
     }
   };
 
@@ -131,7 +133,7 @@ function pageJsonLd(job) {
   const pageUrl = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const pageSchema = {
     "@type": "WebPage",
-    "name": job.title + " job in " + (job.location || "Nairobi, Kenya"),
+    "name": job.title + " job in " + (job.location || ""),
     "url": pageUrl,
     "description": job.summary || "",
     "inLanguage": "en-KE"
@@ -141,7 +143,7 @@ function pageJsonLd(job) {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
-      { "@type": "ListItem", "position": 2, "name": "Jobs in Nairobi", "item": SITE_URL + "/jobs/" },
+      { "@type": "ListItem", "position": 2, "name": "Jobs across Kenya", "item": SITE_URL + "/jobs/" },
       { "@type": "ListItem", "position": 3, "name": job.title, "item": pageUrl }
     ]
   };
@@ -157,21 +159,21 @@ function pageJsonLd(job) {
 
 function relatedJobsHtml(jobs) {
   if (!Array.isArray(jobs) || !jobs.length) return "";
-  return '<section class="related-section"><h2>More jobs in Nairobi</h2><div class="related-grid">' +
+  return '<section class="related-section"><h2>More jobs across Kenya</h2><div class="related-grid">' +
     jobs.map(function (job) {
       const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
       return '<article><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h3>' +
-        '<p>' + escapeHtml(job.company) + ' · ' + escapeHtml(job.location || "Nairobi, Kenya") + '</p>' +
+        '<p>' + escapeHtml(job.company) + ' · ' + escapeHtml(job.location || "") + '</p>' +
         '<a href="' + escapeHtml(url) + '">View job details →</a></article>';
     }).join("") +
-    '</div><p class="related-all"><a href="/jobs/">Browse all current Nairobi jobs →</a></p></section>';
+    '</div><p class="related-all"><a href="/jobs/">Browse all current jobs across Kenya →</a></p></section>';
 }
 
 function renderJobPage(job, relatedJobs) {
   const title = String(job.title || "Job opportunity");
   const company = String(job.company || "Employer");
-  const location = String(job.location || "Nairobi, Kenya");
-  const description = String(job.summary || "View the details of this job opportunity in Nairobi, Kenya.");
+  const location = String(job.location || "");
+  const description = String(job.summary || "View the details of this job opportunity in Kenya.");
   const metaDescription = (title + " in " + location + ". " + description + " Applying through Casual Jobs in Kenya is free.").slice(0, 155);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
@@ -221,9 +223,9 @@ function renderJobPage(job, relatedJobs) {
     'footer{text-align:center;padding:26px 16px;color:#728075;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}.related-grid{grid-template-columns:1fr}}' +
     "</style></head><body>" +
     '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><a class="header-link" href="/#jobs">Browse all jobs →</a></div></header>' +
-    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in Nairobi</a> › " + escapeHtml(title) + "</nav>" +
+    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs across Kenya</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
-    '<div class="role-body"><div class="eyebrow">Job opportunity · Nairobi, Kenya</div>' +
+    '<div class="role-body"><div class="eyebrow">Job opportunity · Kenya-wide</div>' +
     "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
     '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
     (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") + "</div>" +
