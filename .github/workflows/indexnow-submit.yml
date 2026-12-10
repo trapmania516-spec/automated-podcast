@@ -14,11 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Wait for the production verification key and sitemap
-        env:
-          INDEXNOW_KEY: 1886391a268c413a8ed70ee647da0932
+      - name: Verify production key and submit live sitemap URLs
         run: |
           python - <<'PY'
+          import json
           import time
           import urllib.error
           import urllib.request
@@ -28,63 +27,78 @@ jobs:
           base = "https://casualjobskenya.co.ke"
           key_url = f"{base}/{key}.txt"
           sitemap_url = f"{base}/sitemap.xml"
-          last_error = None
 
-          for attempt in range(30):
+          def fetch(url, stage):
+              request = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "CasualJobsKenya-IndexNow/1.0"},
+              )
               try:
-                  with urllib.request.urlopen(key_url, timeout=20) as response:
-                      published_key = response.read().decode("utf-8").strip()
-                  if published_key != key:
-                      raise RuntimeError("The public key file does not match the configured key.")
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      content = response.read()
+                      print(f"{stage}: HTTP {response.status}; final URL={response.geturl()}; content-type={response.headers.get('Content-Type')}")
+                      return content
+              except urllib.error.HTTPError as error:
+                  body = error.read().decode("utf-8", errors="replace")
+                  print(f"{stage}: HTTP {error.code}; URL={error.url}; response={body[:1000]!r}")
+                  raise
 
-                  with urllib.request.urlopen(sitemap_url, timeout=20) as response:
-                      xml_data = response.read()
-                  root = ET.fromstring(xml_data)
-                  namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-                  urls = sorted({
-                      node.text.strip()
-                      for node in root.findall(".//sm:loc", namespace)
-                      if node.text and node.text.strip()
-                  })
-                  if not urls:
-                      raise RuntimeError("The production sitemap contains no URLs.")
-                  invalid = [url for url in urls if not url.startswith(base + "/") and url != base + "/"]
-                  if invalid:
-                      raise RuntimeError("Sitemap contains URLs outside the verified domain: " + ", ".join(invalid[:3]))
+          print(f"Checking exact key file: {key_url}")
+          key_bytes = fetch(key_url, "Key file")
+          if key_bytes != key.encode("ascii"):
+              raise SystemExit(
+                  f"Key file is not byte-exact. Expected {len(key)} bytes; received {len(key_bytes)} bytes: {key_bytes[:100]!r}"
+              )
+          print(f"Key file matches exactly ({len(key_bytes)} bytes).")
 
-                  print(f"Production key verified. Found {len(urls)} unique URLs in the sitemap.")
-                  payload = {
-                      "host": "casualjobskenya.co.ke",
-                      "key": key,
-                      "keyLocation": key_url,
-                      "urlList": urls,
-                  }
-                  import json
-                  request = urllib.request.Request(
-                      "https://api.indexnow.org/indexnow",
-                      data=json.dumps(payload).encode("utf-8"),
-                      headers={"Content-Type": "application/json; charset=utf-8"},
-                      method="POST",
-                  )
-                  try:
-                      with urllib.request.urlopen(request, timeout=45) as result:
-                          status = result.status
-                          body = result.read().decode("utf-8", errors="replace")
-                  except urllib.error.HTTPError as error:
-                      status = error.code
-                      body = error.read().decode("utf-8", errors="replace")
-                  print(f"IndexNow response: HTTP {status}")
-                  if body:
-                      print(body[:1000])
-                  if status not in (200, 202):
-                      raise RuntimeError(f"IndexNow rejected the submission with HTTP {status}.")
-                  print(f"IndexNow accepted the batch of {len(urls)} URLs.")
-                  break
-              except Exception as error:
-                  last_error = error
-                  print(f"Attempt {attempt + 1}/30: {error}")
-                  if attempt < 29:
-                      time.sleep(10)
-          else:
-              raise SystemExit(f"IndexNow submission could not complete: {last_error}")
+          print(f"Fetching production sitemap: {sitemap_url}")
+          xml_data = fetch(sitemap_url, "Sitemap")
+          root = ET.fromstring(xml_data)
+          namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = sorted({
+              node.text.strip()
+              for node in root.findall(".//sm:loc", namespace)
+              if node.text and node.text.strip()
+          })
+          if not urls:
+              raise SystemExit("The production sitemap contains no URLs.")
+          invalid = [
+              url for url in urls
+              if not (url == base + "/" or url.startswith(base + "/"))
+          ]
+          if invalid:
+              raise SystemExit("Sitemap contains URLs outside the verified domain: " + ", ".join(invalid[:3]))
+          if len(urls) > 10000:
+              raise SystemExit(f"IndexNow accepts at most 10,000 URLs per batch; found {len(urls)}.")
+          print(f"Validated {len(urls)} unique URLs from the production sitemap.")
+
+          payload = {
+              "host": "casualjobskenya.co.ke",
+              "key": key,
+              "urlList": urls,
+          }
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json; charset=utf-8",
+                  "User-Agent": "CasualJobsKenya-IndexNow/1.0",
+              },
+              method="POST",
+          )
+          print("Submitting the validated URL batch to IndexNow.")
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  status = response.status
+                  body = response.read().decode("utf-8", errors="replace")
+          except urllib.error.HTTPError as error:
+              status = error.code
+              body = error.read().decode("utf-8", errors="replace")
+
+          print(f"IndexNow API response: HTTP {status}; body={body[:1000]!r}")
+          if status not in (200, 202):
+              raise SystemExit(
+                  f"IndexNow did not accept the batch (HTTP {status}). No URLs are reported as submitted."
+              )
+          print(f"SUCCESS: IndexNow accepted {len(urls)} URLs.")
           PY
