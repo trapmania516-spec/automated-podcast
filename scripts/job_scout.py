@@ -433,6 +433,62 @@ def ai_extract(title,url,page_text,market,image_candidates=None):
   result["_ai_provider"]="Qwen backup"
   return result
 
+JOB_TITLE_ROLE_TERMS=(
+ "accountant","account executive","account manager","accounting clerk","actuary","administrator",
+ "agent","analyst","animator","appraiser","architect","artist","assistant","associate","attendant",
+ "attorney","auditor","baker","barber","bartender","bookkeeper","care assistant","caregiver","carer",
+ "carpenter","cashier","chef","chemist","chiropractor","clerk","coach","compliance officer",
+ "consultant","cook","coordinator","counsel","counselor","customer service representative",
+ "data analyst","data engineer","data scientist","data entry","dentist","designer","developer",
+ "dietitian","director","dispatcher","doctor","driver","electrician","engineer","executive",
+ "farmer","farmhand","financial analyst","firefighter","flight attendant","forklift operator",
+ "gardener","graphic designer","hairdresser","handyman","healthcare assistant","housekeeper",
+ "human resources","hr officer","inspector","installer","instructor","intern","interpreter",
+ "investigator","janitor","journalist","lab technician","lawyer","lecturer","librarian","logistics",
+ "machine operator","maintenance technician","manager","mechanic","medical assistant","midwife",
+ "nail technician","nanny","nurse","office assistant","office manager","operator","optician",
+ "painter","paralegal","paramedic","pharmacist","photographer","physician","plumber","police officer",
+ "porter","principal","procurement officer","professor","programmer","project manager","psychologist",
+ "receptionist","recruiter","reporter","research assistant","researcher","retail associate",
+ "sales agent","sales associate","sales executive","sales manager","sales representative",
+ "salesperson","scientist","secretary","security guard","security officer","social worker",
+ "software engineer","software developer","specialist","supervisor","surveyor","teacher",
+ "teaching assistant","technician","technologist","therapist","trainer","translator","truck driver",
+ "tutor","veterinarian","waiter","waitress","warehouse associate","warehouse worker","web designer",
+ "web developer","welder","writer","youth worker","chief of staff","chief executive","chief financial",
+ "chief operating","fellow","trainee","apprentice","internship","shamba boy","shamba hand",
+ "locksmith","motorcycle rider","motorcycle delivery rider","delivery rider","parcel delivery rider",
+ "delivery driver","content writer","copywriter","editor","proofreader","recruitment officer",
+ "recruitment consultant","talent acquisition","operations officer","program officer","policy officer",
+ "project officer","research officer","personal assistant","executive assistant","security","cleaner",
+ "farm worker","domestic worker"
+)
+
+def _contains_role_term(value,term):
+ text=str(value or "").lower()
+ pattern=r"(?<![a-z0-9])"+r"\s+".join(re.escape(part) for part in term.split())+r"(?:s|es)?(?![a-z0-9])"
+ return re.search(pattern,text,re.I) is not None
+
+def clean_job_title(value):
+ title=html.unescape(re.sub(r"\s+"," ",str(value or "")).strip())
+ title=re.sub(r"^(?:job vacancy|vacancy for|job opening|position)\s*[:\-–]?\s*","",title,flags=re.I)
+ title=re.sub(r"\s*(?:\||–|—|-)\s*(?:jobs?|vacancies|job details|job description|career point kenya|myjobmag kenya|corporate staffing services).*$","",title,flags=re.I)
+ title=re.sub(r"\s+(?:jobs?|vacancies|job openings?)$","",title,flags=re.I)
+ return title.strip(" \t-–—|:")[:90]
+
+def is_real_job_title(title,source_text):
+ clean=clean_job_title(title)
+ normalized=re.sub(r"[^a-z0-9+#]+"," ",clean.lower()).strip()
+ if len(normalized)<3 or len(normalized.split())>12:
+  return False
+ if re.fullmatch(r"(?:jobs?|vacancies|job openings?|job vacancies|career opportunities|employment opportunities|hiring now|apply now|join our team|multiple positions|various roles|remote work|work from home)",normalized):
+  return False
+ title_terms=[term for term in JOB_TITLE_ROLE_TERMS if _contains_role_term(normalized,term)]
+ if not title_terms:
+  return False
+ evidence=str(source_text or "").lower()
+ return any(_contains_role_term(evidence,term) for term in title_terms)
+
 def fallback_category(title):
  text=str(title or "").lower()
  groups=[
@@ -605,7 +661,10 @@ def process_prepared_candidate(item,all_markets,valid_codes):
      j.update({key:value for key,value in extracted.items() if value not in (None,"")})
    except Exception as ai_error:
     print("AI REWRITE FAILED: retaining title-based listing",market["code"],title,str(ai_error)[:160])
-  job_title=str(j.get("title") or title or "Job opening").strip()[:90]
+  job_title=clean_job_title(j.get("title") or title)
+  if not is_real_job_title(job_title,page_text):
+   print("SKIP NON-JOB OR UNCLEAR TITLE",market["code"],title,"=>",job_title)
+   return "skipped"
   employer=str(j.get("employer") or "").strip()[:90] or "Employer not specified"
   location=str(j.get("location") or "").strip()[:120] or "Location not specified"
   summary=str(j.get("summary") or "").strip()
