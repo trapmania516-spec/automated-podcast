@@ -106,7 +106,7 @@ jobs:
       # GitHub Free account limit for standard hosted jobs is 20 concurrent jobs.
       max-parallel: 20
       matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }}
-    timeout-minutes: 55
+    timeout-minutes: 350
     steps:
       - name: Check out website
         uses: actions/checkout@v4
@@ -132,6 +132,5 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SCOUT_GOOGLE_SEARCH_FORCE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[scout:') }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
-          MAX_PAGES_PER_RUN: "12"
           SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}
         run: python scripts/job_scout.py
