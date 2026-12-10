@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,countries(name),is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -138,7 +138,7 @@ function pageJsonLd(job) {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
-      { "@type": "ListItem", "position": 2, "name": "Jobs in " + ((job.countries && job.countries.name) || "the selected country"), "item": SITE_URL + "/" + String(job.country_code || "KE").toLowerCase() + "/" },
+      { "@type": "ListItem", "position": 2, "name": "Jobs in " + (job.country_name || "the selected country"), "item": SITE_URL + "/" + String(job.country_code || "KE").toLowerCase() + "/" },
       { "@type": "ListItem", "position": 3, "name": job.title, "item": pageUrl }
     ]
   };
@@ -170,7 +170,7 @@ function renderJobPage(job, relatedJobs) {
   const company = String(job.company || "Employer");
   const location = String(job.location || "");
   const countryCode = String(job.country_code || "KE").toUpperCase();
-  const countryName = String((job.countries && job.countries.name) || (countryCode === "KE" ? "Kenya" : countryCode));
+  const countryName = String(job.country_name || (countryCode === "KE" ? "Kenya" : countryCode));
   const description = String(job.summary || "View this job opportunity in " + countryName + ".");
   const metaDescription = (title + " in " + location + ", " + countryName + ". " + description + " Applying through Casual Jobs is free.").slice(0, 155);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
@@ -281,6 +281,17 @@ export async function onRequest(context) {
     if (!job) {
       return htmlResponse("<!doctype html><title>Job not found</title><meta name=\"robots\" content=\"noindex\">This job listing is no longer available.", 404, { "Cache-Control": "no-store" });
     }
+
+    // Resolve the country name from the bundled static catalogue, not a PostgREST table join.
+    try {
+      const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
+      if (countryResponse.ok) {
+        const catalogue = await countryResponse.json();
+        const market = Array.isArray(catalogue) ? catalogue.find(item => item.code === job.country_code) : null;
+        if (market) job.country_name = market.name;
+      }
+    } catch (_) {}
+    if (!job.country_name) job.country_name = job.country_code || "KE";
 
     let relatedJobs = [];
     try {
