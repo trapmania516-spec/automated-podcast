@@ -59,8 +59,9 @@ jobs:
           assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass the dynamic country route"
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
-          assert '<base href="/"> ' not in homepage
-          assert '<base href="/">' in homepage, "Country fallback pages need root-relative assets"
+          assert '<base href="/">' not in homepage, "Root base tags break country-page fragment navigation"
+          for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js"']:
+              assert asset in homepage, f"Country fallback is missing root asset path: {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage, "Root page needs a geolocation fallback"
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
