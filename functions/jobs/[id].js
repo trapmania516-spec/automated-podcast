@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,countries(name),is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -22,11 +22,11 @@ function safeImageUrl(value) {
 function postedDateLabel(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-KE", {
+  return new Intl.DateTimeFormat("en", {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Africa/Nairobi"
+    timeZone: "UTC"
   }).format(date);
 }
 
@@ -80,14 +80,9 @@ function pageJsonLd(job) {
     "<p>Salary: " + escapeHtml(salaryText(job)) + ".</p>"
   ].filter(Boolean).join("");
 
-  const locationParts = String(job.location || "").split(",");
-  const kenyaCounties = ["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"];
-  const normalizePlace = function (value) { return String(value || "").toLowerCase().replace(/[^a-z]/g, ""); };
-  const locationKey = normalizePlace(job.location);
-  const county = kenyaCounties.find(function (name) { return locationKey.includes(normalizePlace(name)); });
-  const postalAddress = { "@type": "PostalAddress", "addressCountry": "KE" };
-  if (locationParts[0] && locationParts[0].trim()) postalAddress.addressLocality = locationParts[0].trim();
-  if (county) postalAddress.addressRegion = county + " County";
+  const postalAddress = { "@type": "PostalAddress", "addressCountry": job.country_code || "KE" };
+  if (job.location) postalAddress.addressLocality = String(job.location).trim();
+  if (job.region) postalAddress.addressRegion = String(job.region).trim();
   const jobPosting = {
     "@type": "JobPosting",
     "title": job.title,
@@ -136,14 +131,14 @@ function pageJsonLd(job) {
     "name": job.title + " job in " + (job.location || ""),
     "url": pageUrl,
     "description": job.summary || "",
-    "inLanguage": "en-KE"
+    "inLanguage": "en"
   };
 
   const breadcrumb = {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
-      { "@type": "ListItem", "position": 2, "name": "Jobs across Kenya", "item": SITE_URL + "/jobs/" },
+      { "@type": "ListItem", "position": 2, "name": "Jobs in " + ((job.countries && job.countries.name) || "the selected country"), "item": SITE_URL + "/" + String(job.country_code || "KE").toLowerCase() + "/" },
       { "@type": "ListItem", "position": 3, "name": job.title, "item": pageUrl }
     ]
   };
@@ -157,24 +152,27 @@ function pageJsonLd(job) {
   }).replace(/</g, "\\u003c");
 }
 
-function relatedJobsHtml(jobs) {
+function relatedJobsHtml(jobs, countryName, countryCode) {
   if (!Array.isArray(jobs) || !jobs.length) return "";
-  return '<section class="related-section"><h2>More jobs across Kenya</h2><div class="related-grid">' +
+  const countryUrl = "/" + String(countryCode || "KE").toLowerCase() + "/";
+  return '<section class="related-section"><h2>More jobs in ' + escapeHtml(countryName) + '</h2><div class="related-grid">' +
     jobs.map(function (job) {
       const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
       return '<article><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h3>' +
         '<p>' + escapeHtml(job.company) + ' · ' + escapeHtml(job.location || "") + '</p>' +
         '<a href="' + escapeHtml(url) + '">View job details →</a></article>';
     }).join("") +
-    '</div><p class="related-all"><a href="/jobs/">Browse all current jobs across Kenya →</a></p></section>';
+    '</div><p class="related-all"><a href="' + countryUrl + '">Browse all jobs in ' + escapeHtml(countryName) + ' →</a></p></section>';
 }
 
 function renderJobPage(job, relatedJobs) {
   const title = String(job.title || "Job opportunity");
   const company = String(job.company || "Employer");
   const location = String(job.location || "");
-  const description = String(job.summary || "View the details of this job opportunity in Kenya.");
-  const metaDescription = (title + " in " + location + ". " + description + " Applying through Casual Jobs in Kenya is free.").slice(0, 155);
+  const countryCode = String(job.country_code || "KE").toUpperCase();
+  const countryName = String((job.countries && job.countries.name) || (countryCode === "KE" ? "Kenya" : countryCode));
+  const description = String(job.summary || "View this job opportunity in " + countryName + ".");
+  const metaDescription = (title + " in " + location + ", " + countryName + ". " + description + " Applying through Casual Jobs is free.").slice(0, 155);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
   const imageHtml = image
@@ -195,14 +193,15 @@ function renderJobPage(job, relatedJobs) {
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
-    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">' +
+    '<link rel="alternate" hreflang="en-' + escapeHtml(countryCode) + '" href="' + SITE_URL + '/' + countryCode.toLowerCase() + '/">' +
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs"><meta property="og:locale" content="en_' + escapeHtml(countryCode) + '">' +
     '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">' +
-    '<meta name="twitter:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
+    '<meta name="twitter:title" content="' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">' +
-    '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
+    '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + '">' +
     '<meta property="og:description" content="' + escapeHtml(description) + '">' +
     (image ? '<meta property="og:image" content="' + escapeHtml(image) + '"><meta property="og:image:alt" content="' + escapeHtml(title + " — illustrative workplace image") + '"><meta name="twitter:image" content="' + escapeHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : "") +
-    '<title>' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + "</title>" +
+    '<title>' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + "</title>" +
     '<script type="application/ld+json">' + pageJsonLd(job) + "</script>" +
     '<style>' +
     '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.65}' +
@@ -222,10 +221,10 @@ function renderJobPage(job, relatedJobs) {
     '.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:999px;text-decoration:none;font-weight:800}.primary{background:#172d22;color:#fff}.secondary{border:1px solid #ccd6ca;color:#31523a;background:#fff}' +
     'footer{text-align:center;padding:26px 16px;color:#728075;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}.related-grid{grid-template-columns:1fr}}' +
     "</style></head><body>" +
-    '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><a class="header-link" href="/#jobs">Browse all jobs →</a></div></header>' +
-    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs across Kenya</a> › " + escapeHtml(title) + "</nav>" +
+    '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="header-link" href="/' + countryCode.toLowerCase() + '/">Browse jobs in ' + escapeHtml(countryName) + ' →</a></div></header>' +
+    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
-    '<div class="role-body"><div class="eyebrow">Job opportunity · Kenya-wide</div>' +
+    '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
     "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
     '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
     (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") + "</div>" +
@@ -234,10 +233,10 @@ function renderJobPage(job, relatedJobs) {
     '<p class="summary">' + escapeHtml(description) + "</p>" +
     '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
     '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
-    companyInfo + relatedJobsHtml(relatedJobs) +
-    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. The employer has not supplied a confirmed salary or working arrangement where those fields are marked as unspecified. Applying through Casual Jobs in Kenya is free. Never pay to secure a job, interview or offer.</div>' +
+    companyInfo + relatedJobsHtml(relatedJobs, countryName, countryCode) +
+    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. The employer has not supplied a confirmed salary or working arrangement where those fields are marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer.</div>' +
     '<div class="actions"><a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a><a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
-    "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs in Kenya · Applying is free.</footer></body></html>";
+    "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs · Applying is free.</footer></body></html>";
 }
 
 function htmlResponse(body, status, extraHeaders) {
@@ -289,6 +288,7 @@ export async function onRequest(context) {
       const relatedParams = {
         select: "id,title,company,location,category,summary",
         status: "eq.published",
+        country_code: "eq." + String(job.country_code || "KE"),
         id: "neq." + id,
         order: "created_at.desc",
         limit: "4"
@@ -305,6 +305,7 @@ export async function onRequest(context) {
         fallbackUrl.search = new URLSearchParams({
           select: "id,title,company,location,category,summary",
           status: "eq.published",
+          country_code: "eq." + String(job.country_code || "KE"),
           id: "neq." + id,
           order: "created_at.desc",
           limit: "4"
