@@ -10,6 +10,12 @@ on:
     # Every six hours: 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
     - cron: "15 2,8,14,20 * * *"
   workflow_dispatch:
+    inputs:
+      country_code:
+        description: "Country code to scan (for example US). Use ALL for the full catalogue."
+        required: false
+        type: string
+        default: "ALL"
 
 concurrency:
   group: global-casual-job-scout
@@ -30,11 +36,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Build country worker matrix
         id: build
+        env:
+          SCOUT_DISPATCH_COUNTRY: ${{ inputs.country_code }}
         shell: bash
         run: |
           python - <<'PY'
           import json
           import os
+          import re
 
           with open("country-catalog.json", encoding="utf-8") as handle:
               catalogue = json.load(handle)
@@ -49,6 +58,29 @@ jobs:
               markets.append({"code": code, "name": name, "currency": currency})
 
           markets.sort(key=lambda item: item["name"].casefold())
+
+          # Manual dispatch input wins. A push commit containing [scout:US]
+          # launches only the requested country, not the full matrix.
+          requested_code = os.environ.get("SCOUT_DISPATCH_COUNTRY", "").strip().upper()
+          if requested_code in ("", "ALL"):
+              requested_code = ""
+          if not requested_code and os.environ.get("GITHUB_EVENT_NAME") == "push":
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
+                  event = json.load(event_file)
+              commit_message = str((event.get("head_commit") or {}).get("message") or "")
+              match = re.search(r"\\[scout:([A-Z]{2})\\]", commit_message)
+              if match:
+                  requested_code = match.group(1)
+
+          if requested_code:
+              selected = [market for market in markets if market["code"] == requested_code]
+              if len(selected) != 1:
+                  raise SystemExit(f"Requested country code {requested_code!r} is not in the searchable country catalogue.")
+              markets = selected
+              print(f"Targeted country run: {markets[0]['name']} ({requested_code})")
+          else:
+              print("Full catalogue run selected.")
+
           if not markets:
               raise SystemExit("No searchable country markets were found.")
           if len(markets) > 256:
