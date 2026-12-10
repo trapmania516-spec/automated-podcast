@@ -30,6 +30,7 @@ jobs:
           key = "1886391a268c413a8ed70ee647da0932"
           base = "https://casualjobskenya.co.ke"
           key_url = f"{base}/{key}.txt"
+          pages_dev_key_url = f"https://workwell-764.pages.dev/{key}.txt"
           sitemap_url = f"{base}/sitemap.xml"
 
           def fetch(url, stage):
@@ -44,6 +45,17 @@ jobs:
                       f"content-type={response.headers.get('Content-Type')}; bytes={len(content)}"
                   )
                   return content
+
+          print(f"Diagnostic check on the Cloudflare Pages hostname: {pages_dev_key_url}")
+          try:
+              pages_dev_bytes = fetch(pages_dev_key_url, "Pages.dev key diagnostic")
+              print(
+                  "Pages.dev key diagnostic: exact key"
+                  if pages_dev_bytes == key.encode("ascii")
+                  else f"Pages.dev key diagnostic: not exact key (first bytes={pages_dev_bytes[:100]!r})"
+              )
+          except Exception as error:
+              print(f"Pages.dev key diagnostic failed: {error}")
 
           key_bytes = None
           for attempt in range(36):
