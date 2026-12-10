@@ -29,7 +29,7 @@ function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({
 function safeHref(value){try{const url=new URL(String(value));return url.protocol==="https:"||url.protocol==="http:"?url.href:"";}catch(error){return"";}}
 function initials(value){return String(value||"WW").split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0].toUpperCase()).join("");}
 function companyClass(value){return "c"+(Array.from(String(value||"")).reduce((n,c)=>n+c.charCodeAt(0),0)%6+1);}
-function money(job){if(job.salaryMin==null&&job.salaryMax==null)return "";const f=v=>new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(Number(v));if(job.salaryMin!=null&&job.salaryMax!=null)return (job.currency||"USD")+" "+f(job.salaryMin)+" – "+f(job.salaryMax);return (job.currency||"USD")+" "+f(job.salaryMin!=null?job.salaryMin:job.salaryMax)+(job.salaryMin!=null?"+":"");}
+function money(job){if(job.salaryMin==null&&job.salaryMax==null)return "";const currency=job.currency||COUNTRY_CONTEXT?.currency||"USD";const f=v=>new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(Number(v));if(job.salaryMin!=null&&job.salaryMax!=null)return currency+" "+f(job.salaryMin)+" – "+f(job.salaryMax);return currency+" "+f(job.salaryMin!=null?job.salaryMin:job.salaryMax)+(job.salaryMin!=null?"+":"");}
 function posted(date){const d=Math.floor((Date.now()-new Date(date).getTime())/86400000);if(!Number.isFinite(d)||d<=0)return "Today";if(d===1)return "Yesterday";if(d<7)return d+" days ago";return new Date(date).toLocaleDateString("en",{month:"short",day:"numeric"});}
 function splitLines(value){return String(value||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function toJob(row){return{id:row.id,title:row.title,company:row.company,location:row.location,countryCode:row.country_code,countryName:(COUNTRY_CATALOG.find(x=>x.code===row.country_code)||{}).name||"",region:row.region||"",remote:row.is_remote,type:row.employment_type,category:row.category,currency:row.currency,salaryMin:row.salary_min,salaryMax:row.salary_max,postedAt:row.created_at,summary:row.summary,responsibilities:row.responsibilities||[],requirements:row.requirements||[],companyInfo:row.company_info||"",imageUrl:row.image_url||"",employerId:row.employer_id,status:row.status};}
@@ -41,7 +41,7 @@ function accountUI(){const button=$("accountAction");const hint=$("accountHint")
 function updateModeUI(){ $("demoNotice").hidden=configured;$("dataModeLabel").textContent=configured?"Opportunities listed on Casual Jobs · Updated daily":"Sample opportunities · Preview mode";$("postFormNote").textContent="Job listings are managed by Casual Jobs. Job seekers cannot post listings.";}
 
 async function loadProfile(){if(!db||!session){profile=null;accountUI();return;}const{data,error}=await db.from("profiles").select("id,full_name,role,company_name,preferred_country_code").eq("id",session.user.id).maybeSingle();if(error){console.error(error);toast("Could not load your account profile.");profile=null;}else profile=data;accountUI();}
-async function loadJobs(){if(!db){jobs=readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
+async function loadJobs(){if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
 function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(),location:$("locationInput").value.trim().toLowerCase(),category:$("categoryFilter").value,types:Array.from(document.querySelectorAll('input[name="jobType"]:checked')).map(n=>n.value),remote:$("remoteFilter").checked,sort:$("sortFilter").value};}
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
 
@@ -73,7 +73,7 @@ function card(job){const salary=money(job);const image=jobImage(job,"job-card-im
 function renderStats(){ $("statJobs").textContent=String(jobs.length).padStart(2,"0");$("statRemote").textContent=String(jobs.filter(j=>j.remote).length).padStart(2,"0");$("countFull").textContent=jobs.filter(j=>j.type==="Full-time").length;$("countPart").textContent=jobs.filter(j=>j.type==="Part-time").length;$("countContract").textContent=jobs.filter(j=>j.type==="Contract").length;$("countTbc").textContent=jobs.filter(j=>j.type==="To be confirmed").length;}
 function renderChips(){const f=searchFilters(),chips=[];if(f.term)chips.push(["term",f.term]);if(f.location)chips.push(["location",f.location]);if(f.category!=="all")chips.push(["category",f.category]);f.types.forEach(t=>chips.push(["type:"+t,t]));if(f.remote)chips.push(["remote","Remote only"]);$("activeFilters").innerHTML=chips.map(([k,v])=>'<span class="filter-chip">'+esc(v)+'<button type="button" data-remove-filter="'+esc(k)+'" aria-label="Remove '+esc(v)+' filter">×</button></span>').join("");}
 function syncSaved(){const saved=new Set(readStore(STORAGE_SAVED,[]));document.querySelectorAll("[data-save-job]").forEach(b=>{const yes=saved.has(b.dataset.saveJob);b.classList.toggle("saved",yes);b.textContent=yes?"♥":"♡";b.setAttribute("aria-label",yes?"Remove saved job":"Save job");});}
-function renderJobs(){const list=filteredJobs();$("resultsCount").textContent=list.length+" "+(list.length===1?"job":"jobs");$("jobList").innerHTML=list.map(card).join("");$("jobList").hidden=!list.length;$("emptyState").hidden=!!list.length;renderStats();renderChips();syncSaved();}
+function renderJobs(){const list=filteredJobs();$("resultsCount").textContent=list.length+" "+(list.length===1?"job":"jobs");$("jobList").innerHTML=list.map(card).join("");$("jobList").hidden=!list.length;$("emptyState").hidden=!!list.length;renderStats();renderChips();syncSaved();if(COUNTRY_CONTEXT)applyCountryPresentation(COUNTRY_CONTEXT);}
 function clearFilters(){$("keywordInput").value="";$("locationInput").value="";$("categoryFilter").value="all";$("remoteFilter").checked=false;document.querySelectorAll('input[name="jobType"]').forEach(n=>n.checked=false);$("sortFilter").value="newest";renderJobs();}
 async function shareJob(id){const job=jobs.find(j=>String(j.id)===String(id));if(!job)return;const url=location.origin+"/jobs/"+encodeURIComponent(job.id);const data={title:job.title+" — "+job.company,text:"Check out this job opportunity on Casual Jobs.",url};try{if(navigator.share){await navigator.share(data);return;}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast("Job link copied. Share it with anyone.");return;}const field=document.createElement("textarea");field.value=url;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();toast(copied?"Job link copied. Share it with anyone.":"Could not copy the link. Please copy the page address.");}catch(error){if(error?.name!=="AbortError")toast("Unable to share this job right now.");}}
 function saveJob(id,button){const set=new Set(readStore(STORAGE_SAVED,[]));if(set.has(id)){set.delete(id);toast("Removed from saved jobs.");}else{set.add(id);toast("Job saved on this device.");}writeStore(STORAGE_SAVED,Array.from(set));syncSaved();}
@@ -305,11 +305,33 @@ document.addEventListener("change",async e=>{const s=e.target.closest("[data-upd
 $("jobList").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-job-card]")){e.preventDefault();openJob(e.target.dataset.jobCard);}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")[detailModal,postModal,authModal,dashboardModal,aiCareerModal].forEach(m=>{if(!m.hidden)closeModal(m);});});
 }
+function countryCounts(values,max=5){
+ const counts=new Map();for(const value of values){const label=String(value||"").trim();if(!label)continue;const key=label.toLocaleLowerCase(),item=counts.get(key)||{label,count:0};item.count++;counts.set(key,item);}
+ return Array.from(counts.values()).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)).slice(0,max);
+}
+function renderCountryMarketPanel(country,localJobs){
+ const root=$("countryMarketPanel");if(!root)return;
+ const data=Array.isArray(localJobs)?localJobs:[];
+ const name=String(country.name||"");
+ const code=String(country.code||"").toUpperCase();
+ const hue=(code.charCodeAt(0)*37+code.charCodeAt(1)*17)%360;
+ const categories=countryCounts(data.map(job=>job.category),5);
+ const locations=countryCounts(data.map(job=>job.location),5);
+ const categoryHtml=categories.length?categories.map(item=>'<span class="country-market-chip">'+esc(item.label)+'</span>').join(""):'<span class="country-market-muted">Local job categories will appear as vacancies are published.</span>';
+ const locationHtml=locations.length?locations.map(item=>'<span class="country-market-chip">'+esc(item.label)+'</span>').join(""):'<span class="country-market-muted">No employer locations have been published yet.</span>';
+ const summary=data.length?'This page shows vacancies published specifically for '+esc(name)+'. Listings, job types and employer-provided locations are kept within this country feed.':'This is the dedicated job board for '+esc(name)+'. It will show vacancies published for this country, rather than mixing in listings from other markets.';
+ root.hidden=false;root.removeAttribute("aria-hidden");root.className="country-market-section";root.style.setProperty("--country-hue",String(hue));
+ root.innerHTML='<div class="country-market-inner"><div class="country-market-top"><div class="country-market-identity"><span class="country-market-flag" aria-hidden="true">'+esc(country.flag||"")+'</span><div><span class="section-kicker">'+(country.group==="Africa"?"AFRICA JOB MARKET":"LOCAL JOB MARKET")+' · '+esc(code)+'</span><h2 id="countryMarketTitle">Jobs and opportunities in '+esc(name)+'</h2><p>'+summary+'</p></div></div><div class="country-currency-card"><span>Currency reference</span><strong>'+esc(country.currency||"Not listed")+'</strong><small>Salary terms follow each employer’s listing.</small></div></div><div class="country-market-metrics"><div><span>Published local vacancies</span><strong>'+data.length+'</strong></div><div><span>Job categories listed</span><strong>'+countryCounts(data.map(job=>job.category),999).length+'</strong></div><div><span>Locations in listings</span><strong>'+countryCounts(data.map(job=>job.location),999).length+'</strong></div></div><div class="country-market-explore"><div><span class="country-market-label">ROLES IN '+esc(name.toUpperCase())+'</span><div class="country-market-chips">'+categoryHtml+'</div></div><div><span class="country-market-label">LOCATIONS IN CURRENT LISTINGS</span><div class="country-market-chips">'+locationHtml+'</div></div></div></div>';
+}
 function applyCountryPresentation(country){
  const code=String(country.code||"KE").toUpperCase();
  const name=String(country.name||"Kenya");
- const title="Jobs in "+name+" | Casual, Part-time & Full-time Vacancies";
- const description=("Find current job vacancies in "+name+". Browse casual, part-time, full-time and entry-level opportunities by city and role. Applying through Casual Jobs is free.").slice(0,155);
+ const flag=String(country.flag||"");
+ const data=Array.isArray(jobs)?jobs:[];
+ const categories=countryCounts(data.map(job=>job.category),3).map(item=>item.label);
+ const countText=data.length+" published local "+(data.length===1?"vacancy":"vacancies");
+ const title=name+" Jobs & Vacancies | Casual, Part-time and Full-time Roles";
+ const description=(data.length?"Explore "+data.length+" local job vacancies in "+name+"."+(categories.length?" Categories include "+categories.join(", ")+".":"")+" Applying is free.":"Find local job vacancies in "+name+". Browse casual, part-time and full-time opportunities as employers publish new roles. Applying is free.").slice(0,155);
  document.documentElement.lang="en-"+code.toLowerCase();
  document.title=title;
  const setMeta=(selector,value)=>{const node=document.querySelector(selector);if(node)node.setAttribute("content",value);};
@@ -322,23 +344,33 @@ function applyCountryPresentation(country){
  const canonical=document.querySelector('link[rel="canonical"]');
  if(canonical)canonical.href=window.location.origin+"/"+code.toLowerCase()+"/";
  const robots=document.querySelector('meta[name="robots"]');
- if(robots)robots.content="noindex,follow";
+ if(robots)robots.content=data.length?"index,follow,max-image-preview:large":"noindex,follow";
+ const eyebrow=document.querySelector(".hero .eyebrow");
+ if(eyebrow)eyebrow.textContent=(flag?flag+" ":"")+name.toUpperCase()+" JOB MARKET";
  const heading=document.querySelector(".hero h1");
- if(heading)heading.innerHTML="Find opportunities in "+esc(name)+"<br><span>that move you forward.</span>";
+ if(heading)heading.innerHTML=data.length?"Find work in "+esc(name)+"<br><span>Explore "+data.length+" local "+(data.length===1?"vacancy.":"vacancies.")+"</span>":"Your next opportunity in "+esc(name)+"<br><span>starts with one search.</span>";
  const heroCopy=document.querySelector(".hero-copy");
- if(heroCopy)heroCopy.textContent="Browse current vacancies across "+name+". Search by city, region or job title, compare local opportunities and apply without recruitment fees.";
- const subtitle=document.querySelector(".section-subtitle");
- if(subtitle)subtitle.textContent="Explore casual, part-time and entry-level job opportunities in "+name+".";
- const seoKicker=document.querySelector(".seo-content-section .section-kicker");
- if(seoKicker)seoKicker.textContent="YOUR "+name.toUpperCase()+" JOB SEARCH";
- const seoHeading=document.querySelector("#seo-content-title");
- if(seoHeading)seoHeading.textContent="Find current job vacancies in "+name;
- const seoIntro=document.querySelector(".seo-intro");
- if(seoIntro)seoIntro.textContent="Find current job vacancies in "+name+". Browse opportunities by city, region and role. Job details and salaries are displayed as supplied by employers; missing information is not guessed.";
- const emptyHeading=$("emptyState")?.querySelector("h3");
- if(emptyHeading)emptyHeading.textContent="No published vacancies in "+name+" just yet";
- const emptyCopy=$("emptyState")?.querySelector("p");
- if(emptyCopy)emptyCopy.textContent="This "+name+" job page is ready. Verified local opportunities will appear here when available.";
+ if(heroCopy)heroCopy.textContent=data.length?"Explore "+countText+" in "+name+(categories.length?", including "+categories.join(", "):"")+". Search by city, region or job title. Applying through Casual Jobs is free.":"Search the dedicated job board for "+name+". Only vacancies published for "+name+" appear here. Search by city, region or role, and apply without recruitment fees.";
+ const locationInput=$("locationInput");if(locationInput)locationInput.placeholder="City, region or postcode in "+name;
+ const heroFoot=document.querySelector(".hero-foot");
+ if(heroFoot){const trust=heroFoot.querySelector(".hero-trust>span:last-child");if(trust)trust.textContent="Local opportunities in "+name;const note=heroFoot.querySelector(".hero-note");if(note)note.textContent=(country.currency||"Local currency")+" · local job market";}
+ const decorTop=document.querySelector(".decor-card-top span:last-child");if(decorTop)decorTop.textContent="Explore jobs in "+name;
+ const decorBottom=document.querySelector(".decor-card-bottom span:last-child");if(decorBottom)decorBottom.textContent=data.length+" local "+(data.length===1?"vacancy":"vacancies");
+ const currencyStat=$("statCurrency");if(currencyStat)currencyStat.textContent=country.currency||"—";
+ const currencyLabel=$("statCurrencyLabel");if(currencyLabel)currencyLabel.textContent="local currency reference";
+ const marketKicker=document.querySelector(".jobs-section .section-kicker");if(marketKicker)marketKicker.textContent=name.toUpperCase()+" JOB BOARD";
+ const marketHeading=document.querySelector(".jobs-section .section-heading h2");if(marketHeading)marketHeading.innerHTML="Find work in <span>"+esc(name)+"</span>.";
+ const subtitle=document.querySelector(".section-subtitle");if(subtitle)subtitle.textContent="Explore published vacancies in "+name+". This feed is limited to local listings assigned to this country.";
+ const viewNote=document.querySelector(".view-note");if(viewNote)viewNote.textContent="Local listings for "+name;
+ const howKicker=document.querySelector(".how-intro .section-kicker");if(howKicker)howKicker.textContent="A LOCAL JOB SEARCH IN "+name.toUpperCase();
+ const seoKicker=document.querySelector(".seo-content-section .section-kicker");if(seoKicker)seoKicker.textContent="LOCAL JOB SEARCH · "+name.toUpperCase();
+ const seoHeading=$("seo-content-title");if(seoHeading)seoHeading.textContent="Find current jobs in "+name;
+ const seoIntro=document.querySelector(".seo-intro");if(seoIntro)seoIntro.textContent=data.length?"Casual Jobs displays "+countText+" assigned to "+name+"."+ (categories.length?" Categories include "+categories.join(", ")+".":"")+" Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing.":"This is the dedicated Casual Jobs homepage for "+name+". It displays only vacancies assigned to "+name+", with local job locations and salary details supplied by employers. New roles will appear here when published.";
+ const categoryBlock=document.querySelector(".seo-category-block");if(categoryBlock){const listed=countryCounts(data.map(job=>job.category),12);categoryBlock.innerHTML='<h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(listed.length?listed.map(item=>'<span class="seo-country-category">'+esc(item.label)+'</span>').join(""):'<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+'</div>';}
+ const emptyHeading=$("emptyState")?.querySelector("h3");if(emptyHeading)emptyHeading.textContent="No published vacancies in "+name+" just yet";
+ const emptyCopy=$("emptyState")?.querySelector("p");if(emptyCopy)emptyCopy.textContent="This is the "+name+" vacancy board. It only shows jobs assigned to "+name+". New local roles will appear here when published.";
+ const aiKicker=document.querySelector("#ai-career .section-kicker");if(aiKicker)aiKicker.textContent="CASUAL JOBS IN "+name.toUpperCase()+" · AI CAREER ASSISTANT · INVITATION ONLY";
+ renderCountryMarketPanel(country,data);
 }
 async function initCountrySelector(){
  const select=$("countrySelect");
