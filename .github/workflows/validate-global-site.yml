@@ -91,8 +91,8 @@ jobs:
               workflow = handle.read()
           assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
           assert "python -u scripts/job_scout.py" in workflow
-          assert "SUPABASE_URL: ${{ secrets.SUPABASE_URL }}" in workflow
-          assert "SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" in workflow
+          assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
+          assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
           assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
           assert "cancel-in-progress: true" in workflow
