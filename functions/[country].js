@@ -114,7 +114,7 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
     : "Find local job vacancies in " + name + ". Browse casual, part-time and full-time opportunities as employers publish new roles. Applying is free.").slice(0,155);
   const canonical = SITE_URL + "/" + code.toLowerCase() + "/";
   const localIntro = data.length
-    ? "Casual Jobs displays " + data.length + " published vacancy" + (data.length===1?"":"ies") + " assigned to " + name + "." + categoryText + " Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing."
+    ? "Casual Jobs displays " + data.length + " published " + (data.length===1?"vacancy":"vacancies") + " assigned to " + name + "." + categoryText + " Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing."
     : "This is the dedicated Casual Jobs homepage for " + name + ". It displays only vacancies assigned to " + name + ", with local job locations and salary details supplied by employers. New roles will appear here when published.";
   const heroHeading = data.length
     ? "Find work in " + esc(name) + "<br><span>Explore " + data.length + " local " + (data.length===1?"vacancy.":"vacancies.") + "</span>"
