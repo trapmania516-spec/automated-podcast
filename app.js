@@ -88,7 +88,7 @@ async function callWorkwellAi(action,extra={}){
 function fillAiProfile(v){
  const form=$("aiProfileForm"),p=v||{};$("aiFullName").value=profile?.full_name||session?.user?.user_metadata?.full_name||"";$("aiEmail").value=session?.user?.email||"";
  ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>{if(form.elements[k])form.elements[k].value=Array.isArray(p[k])?p[k].join("\n"):(p[k]||"");});
- if(!p.location)form.elements.location.value="Nairobi, Kenya";form.elements.canWorkInNairobi.checked=p.canWorkInNairobi===true;
+ if(!p.location)form.elements.location.value="";form.elements.canWorkAcrossKenya.checked=p.canWorkAcrossKenya===true;
 }
 async function openAiCareer(){
  if(!configured){toast("The Career Assistant is available on Casual Jobs in Kenya.");return;}
@@ -119,7 +119,7 @@ function renderAiCareerResults(data){
 }
 async function submitAiProfile(event){
  event.preventDefault();const form=$("aiProfileForm"),d=new FormData(form),p={};
- ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>p[k]=String(d.get(k)||"").trim());p.canWorkInNairobi=form.elements.canWorkInNairobi.checked;
+ ["phone","location","targetRole","profileSummary","education","workExperience","keyAchievements","skills","certifications","languages","availability","portfolio"].forEach(k=>p[k]=String(d.get(k)||"").trim());p.canWorkAcrossKenya=form.elements.canWorkAcrossKenya.checked;
  p.fullName=$("aiFullName").value.trim();p.email=$("aiEmail").value.trim();
  const b=$("aiGenerateButton");b.disabled=true;b.textContent="Loading on-device AI…";$("aiGenerateStatus").textContent="The Qwen3 model runs in this browser. The first use downloads its model files and may take a while.";
  try{
