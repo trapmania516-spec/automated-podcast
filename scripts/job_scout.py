@@ -55,6 +55,7 @@ LOCAL_MODEL_CONFIGS={
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
 MIN_JOBS_PER_COUNTRY=5
+MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY=12
 JOBICY_PAGE_SIZE=100
 JOBICY_MAX_PAGES=3
 # All six models perform inference inside this runner; no hosted AI inference APIs are used.
@@ -907,6 +908,8 @@ def main():
    for code in ordered_country_codes:
     if published_by_country[code]>=MIN_JOBS_PER_COUNTRY:
      continue
+    if attempted_by_country[code]>=MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY:
+     continue
     queue=queues.get(code,[])
     if queue:
      round_items.append((code,queue.pop(0)))
@@ -945,7 +948,8 @@ def main():
         "failed",failed_by_country[code],
         "fresh_candidates_left",remaining)
   if posted<MIN_JOBS_PER_COUNTRY:
-   shortfalls.append((code,posted,remaining))
+   reason="attempt limit reached" if attempted_by_country[code]>=MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY else "source queue exhausted"
+   shortfalls.append((code,posted,remaining,reason))
  print("RESULT published="+str(total_published),
        "skipped="+str(total_skipped),
        "failed="+str(total_failed),
@@ -954,7 +958,7 @@ def main():
        "target_per_country="+str(MIN_JOBS_PER_COUNTRY),
        "target_total="+str(quota_target))
  if shortfalls:
-  print("COUNTRY QUOTA SHORTFALL: the source did not provide enough distinct valid vacancies to reach five for every country:",
+  print("COUNTRY QUOTA SHORTFALL: five new posts were not possible within the per-country attempt limit or the distinct valid source listings available:",
         shortfalls)
  else:
   print("ALL CONFIGURED COUNTRY SOURCES REACHED THE FIVE-JOB TARGET.")
