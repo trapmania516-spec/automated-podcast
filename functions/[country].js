@@ -11,9 +11,9 @@ function safeImage(value) {
   try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; }
   catch (_) { return ""; }
 }
-function salary(job) {
+function salary(job, country) {
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
-  const code = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : "USD";
+  const code = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : (country && country.currency ? country.currency : "USD");
   const amount = value => {
     try { return new Intl.NumberFormat("en", {style:"currency",currency:code,maximumFractionDigits:0}).format(Number(value)); }
     catch (_) { return code + " " + new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(Number(value)); }
@@ -22,7 +22,7 @@ function salary(job) {
   if (job.salary_min != null) return amount(job.salary_min) + "+";
   return "Up to " + amount(job.salary_max);
 }
-function renderJob(job) {
+function renderJob(job, country) {
   const url = "/jobs/" + encodeURIComponent(job.id);
   const image = safeImage(job.image_url);
   const tags = [job.category,job.employment_type,job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
@@ -32,7 +32,7 @@ function renderJob(job) {
     '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' +
     '<p class="employer">' + esc(job.company) + '</p><p class="location">' + esc(job.location || "") + '</p>' +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
-    '<div class="card-footer"><span>' + esc(salary(job)) + '</span><span>' + esc(new Date(job.created_at).toLocaleDateString("en")) + '</span></div>' +
+    '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + esc(new Date(job.created_at).toLocaleDateString("en")) + '</span></div>' +
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function jsonLd(country, jobs, canonical) {
@@ -56,41 +56,110 @@ function jsonLd(country, jobs, canonical) {
     ]
   }).replace(/</g,"\\u003c");
 }
-function countryCopy(html, country, countries, activeCountryCodes) {
+function uniqueValues(values, max = 5) {
+  const counts = new Map();
+  for (const value of values) {
+    const label = String(value || "").trim();
+    if (!label) continue;
+    const key = label.toLocaleLowerCase();
+    const item = counts.get(key) || {label, count:0};
+    item.count += 1;
+    counts.set(key,item);
+  }
+  return Array.from(counts.values()).sort((a,b)=>b.count-a.count || a.label.localeCompare(b.label)).slice(0,max);
+}
+function countryMarketPanel(country, jobs) {
+  const name = esc(country.name);
+  const code = String(country.code || "").toUpperCase();
+  const hue = (code.charCodeAt(0) * 37 + code.charCodeAt(1) * 17) % 360;
+  const categories = uniqueValues(jobs.map(job=>job.category),5);
+  const locations = uniqueValues(jobs.map(job=>job.location),5);
+  const categoryHtml = categories.length
+    ? categories.map(item=>'<span class="country-market-chip">'+esc(item.label)+'</span>').join("")
+    : '<span class="country-market-muted">Local job categories will appear as vacancies are published.</span>';
+  const locationHtml = locations.length
+    ? locations.map(item=>'<span class="country-market-chip">'+esc(item.label)+'</span>').join("")
+    : '<span class="country-market-muted">No employer locations have been published yet.</span>';
+  const localSummary = jobs.length
+    ? 'This page shows vacancies published specifically for '+name+'. Listings, job types and employer-provided locations are kept within this country feed.'
+    : 'This is the dedicated job board for '+name+'. It will show vacancies published for this country, rather than mixing in listings from other markets.';
+  return '<section class="country-market-section" id="countryMarketPanel" aria-labelledby="countryMarketTitle" style="--country-hue:'+hue+'">' +
+    '<div class="country-market-inner">' +
+      '<div class="country-market-top">' +
+        '<div class="country-market-identity"><span class="country-market-flag" aria-hidden="true">'+esc(country.flag || '')+'</span><div><span class="section-kicker">'+(country.group==="Africa"?"AFRICA JOB MARKET":"LOCAL JOB MARKET")+' · '+esc(code)+'</span><h2 id="countryMarketTitle">Jobs and opportunities in '+name+'</h2><p>'+localSummary+'</p></div></div>' +
+        '<div class="country-currency-card"><span>Currency reference</span><strong>'+esc(country.currency || "Not listed")+'</strong><small>Salary terms follow each employer’s listing.</small></div>' +
+      '</div>' +
+      '<div class="country-market-metrics">' +
+        '<div><span>Published local vacancies</span><strong>'+jobs.length+'</strong></div>' +
+        '<div><span>Job categories listed</span><strong>'+uniqueValues(jobs.map(job=>job.category),999).length+'</strong></div>' +
+        '<div><span>Locations in listings</span><strong>'+uniqueValues(jobs.map(job=>job.location),999).length+'</strong></div>' +
+      '</div>' +
+      '<div class="country-market-explore">' +
+        '<div><span class="country-market-label">ROLES IN '+esc(country.name.toUpperCase())+'</span><div class="country-market-chips">'+categoryHtml+'</div></div>' +
+        '<div><span class="country-market-label">LOCATIONS IN CURRENT LISTINGS</span><div class="country-market-chips">'+locationHtml+'</div></div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+function countryCopy(html, country, countries, activeCountryCodes, jobs) {
+  const data = Array.isArray(jobs) ? jobs : [];
+  const code = String(country.code || "").toUpperCase();
   const name = country.name;
-  const title = "Jobs in " + name + " | Casual, Part-time & Full-time Vacancies";
-  const description = ("Find current job vacancies in " + name + ". Browse casual, part-time, full-time and entry-level opportunities by city and role. Applying through Casual Jobs is free.").slice(0,155);
-  const canon = SITE_URL + "/" + country.code.toLowerCase() + "/";
-  const substitutions = [
-    ['Find opportunities around the world<br><span>that move you forward.</span>', 'Find opportunities in ' + esc(name) + '<br><span>that move you forward.</span>'],
-    ['Browse vacancies in your country, compare local opportunities and apply without recruitment fees. Choose your country to see relevant jobs, locations and salary currencies.', 'Explore current vacancies across ' + esc(name) + '. Search by city, region or job title, compare local opportunities and apply without recruitment fees.'],
-    ['Explore casual, part-time and entry-level opportunities in the country you select.', 'Explore casual, part-time and entry-level job opportunities in ' + esc(name) + '.'],
-    ['YOUR WORLDWIDE JOB SEARCH', 'YOUR ' + esc(name.toUpperCase()) + ' JOB SEARCH'],
-    ['Find job vacancies around the world', 'Find current job vacancies in ' + esc(name)],
-    ['Casual Jobs brings local and entry-level opportunities from countries across Africa and the rest of the world together in one place. Choose a country to browse vacancies, local cities and relevant salary currencies.', 'Find current job vacancies in ' + esc(name) + '. Browse opportunities by city, region and role. Job details and salaries are displayed as supplied by employers; missing information is not guessed.'],
-    ['Explore jobs by category', 'Explore ' + esc(name) + ' jobs by category'],
-    ['Browse all current jobs worldwide →', 'Browse all current jobs in ' + esc(name) + ' →'],
-    ['compares your background with opportunities in your selected country', 'compares your background with opportunities in ' + esc(name)],
-    ['I can work at the locations stated in the jobs I choose in my selected country.', 'I can work at the locations stated in the ' + esc(name) + ' jobs I choose.'],
-    ['City, region or postcode', 'City, region or postcode in ' + esc(name)],
-    ['Find your next opportunity anywhere in the world.', 'Find your next opportunity in ' + esc(name) + '.'],
-    ['Browse jobs around the world', 'Browse jobs in ' + esc(name)]
-  ];
-  for (const [from,to] of substitutions) html = html.replace(from,to);
-  html = html.replace('<html lang="en">','<html lang="en-' + country.code.toLowerCase() + '">');
-  html = html.replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="' + esc(description) + '">');
-  html = html.replace(/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="' + canon + '">');
-  html = html.replace(/<meta property="og:locale" content="[^"]*">/,'<meta property="og:locale" content="en_' + country.code + '">');
-  html = html.replace(/<meta property="og:title" content="[^"]*">/,'<meta property="og:title" content="' + esc(title) + '">');
-  html = html.replace(/<meta property="og:description" content="[^"]*">/,'<meta property="og:description" content="' + esc(description) + '">');
-  html = html.replace(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="' + canon + '">');
-  html = html.replace(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="' + esc(title) + '">');
-  html = html.replace(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="' + esc(description) + '">');
-  html = html.replace(/<title>[^<]*<\/title>/,'<title>' + esc(title) + '</title>');
+  const flag = country.flag || "";
+  const categories = uniqueValues(data.map(job=>job.category),3).map(item=>item.label);
+  const title = name + " Jobs & Vacancies | Casual, Part-time and Full-time Roles";
+  const categoryText = categories.length ? " Categories include " + categories.join(", ") + "." : "";
+  const description = (data.length
+    ? "Explore " + data.length + " local job vacancies in " + name + "." + categoryText + " Applying is free."
+    : "Find local job vacancies in " + name + ". Browse casual, part-time and full-time opportunities as employers publish new roles. Applying is free.").slice(0,155);
+  const canonical = SITE_URL + "/" + code.toLowerCase() + "/";
+  const localIntro = data.length
+    ? "Casual Jobs displays " + data.length + " published vacancy" + (data.length===1?"":"ies") + " assigned to " + name + "." + categoryText + " Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing."
+    : "This is the dedicated Casual Jobs homepage for " + name + ". It displays only vacancies assigned to " + name + ", with local job locations and salary details supplied by employers. New roles will appear here when published.";
+  const heroHeading = data.length
+    ? "Find work in " + esc(name) + "<br><span>Explore " + data.length + " local " + (data.length===1?"vacancy.":"vacancies.") + "</span>"
+    : "Your next opportunity in " + esc(name) + "<br><span>starts with one search.</span>";
+  const heroCopy = data.length
+    ? "Explore " + data.length + " published job " + (data.length===1?"vacancy":"vacancies") + " in " + esc(name) + (categories.length ? ", including " + esc(categories.join(", ")) : "") + ". Search by city, region or job title. Applying through Casual Jobs is free."
+    : "Search the dedicated job board for " + esc(name) + ". Only vacancies published for " + esc(name) + " appear here. Search by city, region or role, and apply without recruitment fees.";
+  html = html.replace('<div id="countryMarketPanel" hidden aria-hidden="true"></div>', countryMarketPanel(country,data));
+  html = html.replace('YOUR NEXT CHAPTER STARTS HERE', esc(flag) + ' ' + esc(name.toUpperCase()) + ' JOB MARKET');
+  html = html.replace(/<h1>[\s\S]*?<\/h1>/, '<h1>'+heroHeading+'</h1>');
+  html = html.replace(/<p class="hero-copy">[\s\S]*?<\/p>/, '<p class="hero-copy">'+heroCopy+'</p>');
+  html = html.replace('placeholder="City, region or postcode"', 'placeholder="City, region or postcode in '+esc(name)+'"');
+  html = html.replace('Opportunities for your next move', 'Local opportunities in '+esc(name));
+  html = html.replace('Thoughtful work. Real possibilities.', (country.currency ? esc(country.currency)+' · ' : '')+'local job market');
+  html = html.replace('Make your next move count', 'Explore jobs in '+esc(name));
+  html = html.replace('Great opportunities, one place', data.length+' local '+(data.length===1?'vacancy':'vacancies'));
+  html = html.replace('<strong id="statJobs">08</strong>', '<strong id="statJobs">'+data.length+'</strong>');
+  html = html.replace('<strong id="statRemote">04</strong>', '<strong id="statRemote">'+data.filter(job=>job.is_remote).length+'</strong>');
+  html = html.replace('<strong>01</strong><span>place to find your next move</span>', '<strong id="statCurrency">'+esc(country.currency || "—")+'</strong><span id="statCurrencyLabel">local currency reference</span>');
+  html = html.replace('THE OPPORTUNITY BOARD', esc(name.toUpperCase())+' JOB BOARD');
+  html = html.replace('Find your <span>fit.</span>', 'Find work in <span>'+esc(name)+'</span>.');
+  html = html.replace('Explore casual, part-time and entry-level opportunities in the country you select.', 'Explore published vacancies in '+esc(name)+'. This feed is limited to local listings assigned to this country.');
+  html = html.replace('New opportunities, updated often', 'Local listings for '+esc(name));
+  html = html.replace('A MORE HUMAN JOB SEARCH', 'A LOCAL JOB SEARCH IN '+esc(name.toUpperCase()));
+  html = html.replace('<div class="section-kicker">YOUR WORLDWIDE JOB SEARCH</div>', '<div class="section-kicker">LOCAL JOB SEARCH · '+esc(name.toUpperCase())+'</div>');
+  html = html.replace('<h2 id="seo-content-title">Find job vacancies around the world</h2>', '<h2 id="seo-content-title">Find current jobs in '+esc(name)+'</h2>');
+  html = html.replace(/<p class="seo-intro">[\s\S]*?<\/p>/, '<p class="seo-intro">'+esc(localIntro)+'</p>');
+  const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+'</div></div>\n        ';
+  html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
+  html = html.replace('Browse all current jobs worldwide →', 'Browse jobs in '+esc(name)+' →');
+  html = html.replace('CASUAL JOBS IN KENYA AI CAREER ASSISTANT · INVITATION ONLY', 'CASUAL JOBS IN '+esc(name.toUpperCase())+' · AI CAREER ASSISTANT · INVITATION ONLY');
+  html = html.replace(/<html lang="en">/,'<html lang="en-'+code.toLowerCase()+'">');
+  html = html.replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+esc(description)+'">');
+  html = html.replace(/<link rel="canonical" href="[^"]*">/,'<link rel="canonical" href="'+canonical+'">');
+  html = html.replace(/<meta property="og:locale" content="[^"]*">/,'<meta property="og:locale" content="en_'+code+'">');
+  html = html.replace(/<meta property="og:title" content="[^"]*">/,'<meta property="og:title" content="'+esc(title)+'">');
+  html = html.replace(/<meta property="og:description" content="[^"]*">/,'<meta property="og:description" content="'+esc(description)+'">');
+  html = html.replace(/<meta property="og:url" content="[^"]*">/,'<meta property="og:url" content="'+canonical+'">');
+  html = html.replace(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="'+esc(title)+'">');
+  html = html.replace(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="'+esc(description)+'">');
+  html = html.replace(/<title>[^<]*<\/title>/,'<title>'+esc(title)+'</title>');
   const liveCodes = Array.isArray(activeCountryCodes) ? activeCountryCodes : [];
-  const hreflang = liveCodes.filter(code => /^[A-Z]{2}$/.test(String(code || ""))).map(code => '<link rel="alternate" hreflang="en-' + code + '" href="' + SITE_URL + '/' + code.toLowerCase() + '/">').join("");
+  const hreflang = Array.from(new Set([code,...liveCodes])).filter(value=>/^[A-Z]{2}$/.test(String(value||""))).map(value=>'<link rel="alternate" hreflang="en-'+value+'" href="'+SITE_URL+'/'+value.toLowerCase()+'/">').join("");
   const context = {code:country.code,name:country.name,currency:country.currency,flag:country.flag,group:country.group};
-  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT=' + JSON.stringify(context) + ';</script>' + hreflang + '<link rel="alternate" hreflang="x-default" href="' + SITE_URL + '/">');
+  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/">');
   return html;
 }
 export async function onRequest(context) {
@@ -113,9 +182,9 @@ export async function onRequest(context) {
     const assetResponse = await context.env.ASSETS.fetch(new URL("/",request.url));
     if (!assetResponse.ok) throw new Error("Homepage template unavailable");
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
-    let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes);
+    let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
     if (!jobs.length) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
-    const listHtml = jobs.length ? jobs.map(renderJob).join("") :
+    const listHtml = jobs.length ? jobs.map(job=>renderJob(job,country)).join("") :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
