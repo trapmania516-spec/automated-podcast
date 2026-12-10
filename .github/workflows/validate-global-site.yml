@@ -85,7 +85,8 @@ jobs:
           assert 'market_count' in scout_workflow and 'len(markets) > 256' in scout_workflow, "Country matrix must remain within GitHub's 256-job limit"
           assert 'cancel-in-progress: true' in scout_workflow, "A fresh country scan must replace obsolete scans"
           assert 'MAX_PAGES_PER_RUN: "12"' in scout_workflow, "Each country agent must have a bounded page workload"
-          assert 'GEMINI_API_KEY: ' + '
+          assert 'GEMINI_API_KEY' in scout_workflow and 'secrets.GEMINI_API_KEY' in scout_workflow, "Google Search grounding must use the repository Gemini API secret"
+          assert 'SCOUT_GOOGLE_SEARCH_FORCE' in scout_workflow, "A targeted scout test can force a Google Search request"
           assert 'inputs:' in scout_workflow and 'country_code:' in scout_workflow, "Manual dispatch must accept a country code"
           assert 'SCOUT_DISPATCH_COUNTRY' in scout_workflow and '[scout:' in scout_workflow, "Targeted country runs must be supported without launching the full matrix"
           with open("_routes.json", encoding="utf-8") as handle:
