@@ -69,6 +69,8 @@ jobs:
           assert 'max-parallel: 20' in scout_workflow, "Country agents must use the 20 standard runner concurrency slots"
           assert 'fromJSON(needs.prepare-matrix.outputs.matrix)' in scout_workflow, "Country jobs must be created from the full dynamic catalogue"
           assert 'SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}' in scout_workflow, "Every worker must receive its own country code"
+          assert 'matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }}' in scout_workflow, "Dynamic country matrix expression must be syntactically complete"
+          assert 'name: "Scout ${{ matrix.market.code }} — ${{ matrix.market.name }}"' in scout_workflow, "Country-specific job names must have complete expressions"
           assert 'market_count' in scout_workflow and 'len(markets) > 256' in scout_workflow, "Country matrix must remain within GitHub's 256-job limit"
           assert 'cancel-in-progress: true' in scout_workflow, "A fresh country scan must replace obsolete scans"
           assert 'MAX_PAGES_PER_RUN: "12"' in scout_workflow, "Each country agent must have a bounded page workload"

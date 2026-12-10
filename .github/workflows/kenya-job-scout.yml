@@ -11,7 +11,6 @@ on:
     - cron: "15 2,8,14,20 * * *"
   workflow_dispatch:
 
-# A new global scan supersedes older rotating scans instead of waiting behind them.
 concurrency:
   group: global-casual-job-scout
   cancel-in-progress: true
@@ -24,8 +23,8 @@ jobs:
     name: Prepare one worker per country
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.build.outputs.matrix }
-      market_count: ${{ steps.build.outputs.market_count }
+      matrix: ${{ steps.build.outputs.matrix }}
+      market_count: ${{ steps.build.outputs.market_count }}
     steps:
       - name: Check out country catalogue
         uses: actions/checkout@v4
@@ -64,14 +63,14 @@ jobs:
           PY
 
   scout-and-publish:
-    name: "Scout ${{ matrix.market.code } — ${{ matrix.market.name }"
+    name: "Scout ${{ matrix.market.code }} — ${{ matrix.market.name }}"
     needs: prepare-matrix
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # GitHub Free standard-runner concurrency maximum: 20 jobs across this account.
+      # GitHub Free account limit for standard hosted jobs is 20 concurrent jobs.
       max-parallel: 20
-      matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }
+      matrix: ${{ fromJSON(needs.prepare-matrix.outputs.matrix) }}
     timeout-minutes: 55
     steps:
       - name: Check out website
@@ -93,9 +92,9 @@ jobs:
         run: python -m py_compile scripts/job_scout.py
       - name: Search, verify and publish vacancies for this country
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }
-          LOCAL_MODEL_PATH: ${{ github.workspace }/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           MAX_PAGES_PER_RUN: "12"
-          SCOUT_COUNTRY_CODE: ${{ matrix.market.code }
+          SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}
         run: python scripts/job_scout.py
