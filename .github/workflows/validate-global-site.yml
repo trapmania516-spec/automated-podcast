@@ -93,6 +93,8 @@ jobs:
           assert "def gemini_extract(" in scout and "def qwen_extract(" in scout
           assert "GEMINI_API_KEY" in scout and "gemini-3.8-flash" in scout
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
+          assert "GEMINI_QUOTA_EXHAUSTED=threading.Event()" in scout
+          assert "medical science liaison" in scout
           assert "| USA feed first" in scout
           assert '"count":"40"' in scout and "min(3,int(source.get(\"max_links\",3)))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
