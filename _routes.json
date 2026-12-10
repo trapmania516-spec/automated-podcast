@@ -14,7 +14,7 @@
     "/*.jpeg",
     "/*.webp",
     "/*.ico",
-    "/*.txt",
+    "/robots.txt",
     "/*.html",
     "/*.woff",
     "/*.woff2",

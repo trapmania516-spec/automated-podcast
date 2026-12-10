@@ -9,6 +9,7 @@ on:
       - 'styles.css'
       - 'country-catalog.json'
       - '_routes.json'
+      - 'build.sh'
       - 'functions/**'
       - 'scripts/job_scout.py'
       - '.github/workflows/validate-global-site.yml'
@@ -38,7 +39,7 @@ jobs:
           node --check --input-type=module < app.js
       - name: Validate scout Python syntax
         run: python -m py_compile scripts/job_scout.py
-      - name: Validate worldwide country catalogue
+      - name: Validate worldwide country catalogue and source routing
         run: |
           python - <<'PY'
           import json
@@ -70,9 +71,10 @@ jobs:
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1
-          assert "/*" in routes.get("include", []), "Pages Functions must be enabled for country and root routes"
-          required_asset_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/*.txt", "/*.html"]
-          assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass the dynamic country route"
+          assert "/" in routes.get("include", []) and "/*" in routes.get("include", []), "Pages Functions must be enabled for country and root routes"
+          required_asset_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html"]
+          assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass dynamic Pages Function routing"
+          assert "/*.txt" not in routes.get("exclude", []), "The IndexNow .txt verification route must remain enabled"
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage, "Root base tags break country-page fragment navigation"
@@ -83,5 +85,38 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app, "Saved profile must not override an explicitly opened country URL"
-          print(f"Validated {len(countries)} country and territory entries, {len(markets)} searchable markets, two disjoint scout agents, and country routing.")
+          print(f"Validated {len(countries)} country and territory entries, {len(markets)} searchable markets, two disjoint scout agents, and source country routing.")
+          PY
+      - name: Build Cloudflare Pages output and verify deployed routing assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ./build.sh
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          output = Path("dist")
+          catalogue_path = output / "country-catalog.json"
+          route_path = output / "_routes.json"
+          assert catalogue_path.is_file(), "Cloudflare Pages output is missing country-catalog.json"
+          assert route_path.is_file(), "Cloudflare Pages output is missing _routes.json"
+
+          with catalogue_path.open(encoding="utf-8") as handle:
+              countries = json.load(handle)
+          codes = {item["code"] for item in countries}
+          assert {"KE", "US", "UG"}.issubset(codes), "Built country catalogue is incomplete"
+
+          with route_path.open(encoding="utf-8") as handle:
+              routes = json.load(handle)
+          include = routes.get("include", [])
+          exclude = routes.get("exclude", [])
+          assert "/" in include and "/*" in include, "Built Pages routing disables root or country functions"
+          assert "/*.txt" not in exclude, "Built Pages routing would block the IndexNow verification function"
+          assert "/robots.txt" in exclude, "Static robots.txt should bypass Pages Functions"
+          assert "/*.js" in exclude and "/*.css" in exclude, "Static scripts and styles should bypass Pages Functions"
+
+          for filename in ("index.html", "app.js", "styles.css", "config.js", "ai-model.js", "1886391a268c413a8ed70ee647da0932.txt"):
+              assert (output / filename).is_file(), f"Built Pages output is missing {filename}"
+          print(f"Built output verified: {len(countries)} country records; root, country and IndexNow routes enabled.")
           PY
