@@ -71,6 +71,13 @@ jobs:
           assert source_catalogue.get("provider") == "Jobicy"
           assert source_catalogue.get("feed_type") == "remote_jobs"
           assert len(source_slugs) == 50, f"Expected 50 configured source countries, found {len(source_slugs)}"
+          kenya_sources = source_catalogue.get("kenya_sources", [])
+          assert len(kenya_sources) >= 35, f"Expected Kenyan local sources including county boards, found {len(kenya_sources)}"
+          assert any(item.get("name") == "MyJobMag Kenya" for item in kenya_sources)
+          assert any(item.get("name") == "Career Point Kenya" for item in kenya_sources)
+          assert any(item.get("name") == "Corporate Staffing Services" for item in kenya_sources)
+          assert any(item.get("kind") == "psc" for item in kenya_sources)
+          assert any(item.get("name") == "Kiambu County" for item in kenya_sources)
           assert source_slugs.get("US") == "usa", "USA feed mapping is missing"
 
           with open("scripts/job_scout.py", encoding="utf-8") as handle:
@@ -78,6 +85,9 @@ jobs:
           assert "def load_job_sources():" in scout
           assert "def fetch_jobicy_jobs(" in scout
           assert "def prepare_jobicy_candidate(" in scout
+          assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
+          assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
+          assert '"country_code":"KE"' in scout
           assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
           assert "SCOUT_COUNTRY_CODE" not in scout, "The single publisher must not be split into country workers"
           assert "def google_search(" not in scout and "def search(q):" not in scout
@@ -117,7 +127,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 fixed source feeds, and one hourly publisher.")
+          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds, {len(kenya_sources)} Kenyan local sources, and one hourly publisher.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets

@@ -54,5 +54,259 @@
     "UA": "ukraine",
     "US": "usa",
     "VN": "vietnam"
-  }
+  },
+  "kenya_sources": [
+    {
+      "name": "MyJobMag Kenya",
+      "url": "https://www.myjobmag.co.ke/",
+      "kind": "myjobmag",
+      "max_links": 25
+    },
+    {
+      "name": "Career Point Kenya",
+      "url": "https://www.careerpointkenya.co.ke/jobs/",
+      "kind": "careerpoint",
+      "max_links": 20
+    },
+    {
+      "name": "Corporate Staffing Services",
+      "url": "https://www.corporatestaffing.co.ke/jobs/",
+      "kind": "corporate",
+      "max_links": 20
+    },
+    {
+      "name": "Public Service Commission — National Jobs",
+      "url": "https://pscims.publicservice.go.ke/jobs/ActiveAdverts.aspx",
+      "kind": "psc",
+      "max_links": 25
+    },
+    {
+      "name": "Public Service Commission — Internships",
+      "url": "https://pscims.publicservice.go.ke/jobs/ActiveAdvertsInternsInternshipExt.aspx",
+      "kind": "psc",
+      "max_links": 25
+    },
+    {
+      "name": "Mombasa County",
+      "url": "https://web.mombasa.go.ke/careers-vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kwale County",
+      "url": "https://kwale.go.ke/career",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Tana River County",
+      "url": "https://tanariver.go.ke/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Lamu County",
+      "url": "https://lamu.go.ke/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Wajir County",
+      "url": "https://wajir.go.ke/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Mandera County",
+      "url": "https://mandera.go.ke/download-category/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Marsabit County",
+      "url": "https://marsabit.go.ke/resources/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Meru County",
+      "url": "https://meru.go.ke/jobs-vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Tharaka Nithi County",
+      "url": "https://tharakanithi.go.ke/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Embu County",
+      "url": "https://www.embu.go.ke/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kitui County",
+      "url": "https://kitui.go.ke/jobskitui",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Machakos County",
+      "url": "https://jobs.machakos.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Makueni County",
+      "url": "https://makuenipsb.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Nyandarua County",
+      "url": "https://www.nyandarua.go.ke/?page_id=9944",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Murang'a County",
+      "url": "https://apply.muranga.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kiambu County",
+      "url": "https://kiambu.go.ke/career-jobs/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Samburu County",
+      "url": "https://www.samburu.go.ke/index.php/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Trans Nzoia County",
+      "url": "https://transnzoia.go.ke/download-resources/job-notices",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Uasin Gishu County",
+      "url": "https://jobs.uasingishu.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Elgeyo Marakwet County",
+      "url": "https://recruitment.elgeyomarakwet.go.ke/jobs",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Nandi County",
+      "url": "https://nandi.go.ke/jobs",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Laikipia County",
+      "url": "https://laikipia.go.ke/jobs",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Nakuru County",
+      "url": "https://recruitment.nakuru.go.ke/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Narok County",
+      "url": "https://narok.go.ke/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kajiado County",
+      "url": "https://www.kajiado.go.ke/extras/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kericho County",
+      "url": "https://www.kericho.go.ke/templates/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Bomet County",
+      "url": "https://bomet.go.ke/documents/opportunities/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kakamega County Public Service Board",
+      "url": "https://kcpsb.kakamega.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Vihiga County",
+      "url": "https://vihiga.go.ke/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Bungoma County",
+      "url": "https://bungoma.go.ke/jobs",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Busia County",
+      "url": "https://www.busiacounty.go.ke/vacancies",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kisumu County Public Service Board",
+      "url": "https://cpsb.kisumu.go.ke/index.php/current-jobs",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Homa Bay County",
+      "url": "https://homabay.go.ke/careers",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Migori County Public Service Board",
+      "url": "https://migoricountypsb.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Kisii County",
+      "url": "https://kisii.go.ke/job-listings",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Nyamira County Public Service Board",
+      "url": "https://cpsb.nyamira.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Nairobi City County Public Service Board",
+      "url": "https://cpsb.nairobi.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    }
+  ]
 }

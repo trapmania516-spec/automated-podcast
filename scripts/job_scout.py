@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import html, json, os, re, time, pathlib, urllib.parse, urllib.request, threading
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
+
 
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -73,6 +76,158 @@ def fetch_jobicy_jobs(market,geo_slug,catalogue):
   time.sleep(1)
  print("JOBICY SOURCE",market["code"],market["name"],"geo",geo_slug,"total listings",len(jobs))
  return jobs
+
+
+class KenyaSourcePageParser(HTMLParser):
+ def __init__(self):
+  super().__init__()
+  self.links=[]
+  self.text=[]
+  self.meta={}
+  self.active_link=None
+  self.skip_depth=0
+ def handle_starttag(self,tag,attrs):
+  attrs=dict(attrs)
+  if tag in ("script","style","noscript","svg"):
+   self.skip_depth+=1
+  if tag=="meta":
+   key=(attrs.get("property") or attrs.get("name") or "").strip().lower()
+   value=(attrs.get("content") or "").strip()
+   if key and value:self.meta[key]=value
+  if tag=="a":
+   self.active_link={"href":attrs.get("href",""),"title":attrs.get("title",""),"parts":[]}
+ def handle_endtag(self,tag):
+  if tag in ("script","style","noscript","svg") and self.skip_depth:
+   self.skip_depth-=1
+  if tag=="a" and self.active_link is not None:
+   link=self.active_link
+   link["text"]=" ".join(link.pop("parts")).strip()
+   self.links.append(link)
+   self.active_link=None
+ def handle_data(self,data):
+  if self.skip_depth:return
+  value=re.sub(r"\s+"," ",str(data or "")).strip()
+  if value:
+   self.text.append(value)
+   if self.active_link is not None:self.active_link["parts"].append(value)
+
+def fetch_kenya_source_page(url):
+ request=urllib.request.Request(url,headers={**HEAD,"Accept":"text/html,application/xhtml+xml,application/xml"})
+ with urllib.request.urlopen(request,timeout=25) as response:
+  raw=response.read(8000000)
+  content_type=response.headers.get("Content-Type","").lower()
+ charset=re.search(r"charset=([\w-]+)",content_type)
+ encoding=charset.group(1) if charset else "utf-8"
+ try:document=raw.decode(encoding,errors="replace")
+ except LookupError:document=raw.decode("utf-8",errors="replace")
+ if document.lstrip().startswith("%PDF-") or "application/pdf" in content_type:
+  return None,None
+ parser=KenyaSourcePageParser()
+ parser.feed(document)
+ return document,parser
+
+def kenya_link_is_job(source,link):
+ href=str(link.get("href") or "").strip()
+ label=str(link.get("text") or link.get("title") or "").strip()
+ if not href or not label or len(label)<7:return False
+ if label.lower() in {"read more","view more","apply now","advert details","download","click here","learn more","view all jobs","see all jobs","more"}:
+  return False
+ absolute=urljoin(source["url"],href)
+ parsed=urlsplit(absolute)
+ if parsed.scheme not in ("http","https"):return False
+ host=(parsed.netloc or "").lower()
+ source_host=urlsplit(source["url"]).netloc.lower()
+ if source_host and host and not (host==source_host or host.endswith("."+source_host) or source_host.endswith("."+host)):
+  return False
+ path=(parsed.path or "").lower()
+ if path.endswith(".pdf") or path.endswith(".jpg") or path.endswith(".png") or path.endswith(".zip"):
+  return False
+ if source.get("kind")=="psc":
+  return "advertdetail" in path or ("advert" in path and parsed.query)
+ if source.get("kind")=="county":
+  keywords=("job","vacan","career","recruit","position","advert","opportunit","employment")
+  return any(word in label.lower() for word in keywords) or any(word in path for word in keywords)
+ if source.get("name")=="Career Point Kenya":
+  return bool(re.search(r"/20\d{2}/\d{1,2}/\d{1,2}/",path)) or ("/jobs/" in path and path.rstrip("/")!="/jobs")
+ if source.get("name")=="MyJobMag Kenya":
+  return "/job/" in path or "/jobs/" in path
+ if source.get("name")=="Corporate Staffing Services":
+  return "/job/" in path
+ return "/job/" in path or "/jobs/" in path
+
+def prepare_kenya_source_candidate(source,job_url,title_hint,market):
+ try:
+  document,parser=fetch_kenya_source_page(job_url)
+  if not document or not parser:
+   print("KENYA SOURCE SKIPPED NON-HTML",source["name"],job_url)
+   return None
+  meta=parser.meta
+  title=(title_hint or meta.get("og:title") or meta.get("twitter:title") or "").strip()
+  if not title or title.lower() in {"advert details","apply now","download","read more"}:
+   title=meta.get("og:title") or meta.get("twitter:title") or ""
+  title=re.sub(r"\s*[|–-]\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
+  title=title[:120]
+  if not title:
+   print("KENYA SOURCE SKIPPED NO TITLE",source["name"],job_url)
+   return None
+  page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url+"\n"+ " ".join(parser.text)
+  page_text=page_text[:18000]
+  if len(page_text)<45:
+   page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url
+  image_candidates=[]
+  image_url=meta.get("og:image") or meta.get("twitter:image")
+  if image_url and image_url.startswith("https://"):
+   image_candidates=[{"url":image_url,"alt":title}]
+  already_exists=False
+  exists_error=None
+  try:already_exists=exists(job_url)
+  except Exception as error:exists_error=error
+  return {
+   "title":title,"url":job_url,"market":market,"final":job_url,
+   "page_text":page_text,"image_candidates":image_candidates,
+   "already_exists":already_exists,"exists_error":exists_error,
+   "source_name":source["name"],
+   "source_fields":{
+    "title":title,"employer":"","country_code":"KE","location":"Kenya",
+    "is_remote":False,"employment_type":"To be confirmed",
+    "category":fallback_category(title),
+    "summary":"Job listing in Kenya. Review the original posting for the complete role details.",
+    "responsibilities":[],"requirements":[],"currency":"KES",
+    "currency_evidence":"",
+    "salary_min":None,"salary_max":None,
+    "company_info":"Source: "+source["name"]+". Open the original listing for full details and application instructions."
+   }
+  }
+ except Exception as error:
+  print("KENYA DETAIL ERROR",source.get("name"),job_url,str(error)[:180])
+  return None
+
+def fetch_kenya_source_jobs(source,market):
+ try:
+  _,parser=fetch_kenya_source_page(source["url"])
+ except Exception as error:
+  print("KENYA SOURCE ERROR",source["name"],source["url"],str(error)[:180])
+  return []
+ if not parser:
+  return []
+ candidates=[]
+ seen=set()
+ for link in parser.links:
+  if not kenya_link_is_job(source,link):continue
+  absolute=urljoin(source["url"],link["href"])
+  if absolute in seen:continue
+  seen.add(absolute)
+  hint=str(link.get("text") or link.get("title") or "").strip()
+  candidates.append((absolute,hint))
+  if len(candidates)>=int(source.get("max_links",15)):break
+ if not candidates:
+  print("KENYA SOURCE NO LISTINGS",source["name"],source["url"])
+  return []
+ print("KENYA SOURCE LINKS",source["name"],len(candidates))
+ with ThreadPoolExecutor(max_workers=min(8,len(candidates))) as pool:
+  prepared=list(pool.map(lambda item:prepare_kenya_source_candidate(source,item[0],item[1],market),candidates))
+ return [item for item in prepared if item]
+
 
 def prepare_jobicy_candidate(job,market):
  title=str(job.get("jobTitle") or "").strip()
@@ -355,7 +510,11 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   j["category"]=category; j["country_code"]=code
   j["responsibilities"]=j.get("responsibilities") if isinstance(j.get("responsibilities"),list) else []
   j["requirements"]=j.get("requirements") if isinstance(j.get("requirements"),list) else []
-  j["company_info"]=str(j.get("company_info") or "Review the original source listing for employer information and full vacancy details.")[:2000]
+  company_info=str(j.get("company_info") or "Review the original source listing for employer information and full vacancy details.")
+  source_name=str(item.get("source_name") or "Jobicy")
+  source_credit="Source: "+source_name+". Original listing: "+final
+  if source_credit not in company_info:company_info=source_credit+". "+company_info
+  j["company_info"]=company_info[:2000]
   allowed_images={image["url"] for image in image_candidates}
   selected_image=str(j.get("image_url") or "").strip()
   if selected_image not in allowed_images:j["image_url"]=""
@@ -397,6 +556,13 @@ def main():
   prepared.extend(market_prepared)
   print("COUNTRY SOURCE COMPLETE",market["code"],"listings",len(source_jobs),
         "duplicates",sum(1 for item in market_prepared if item["already_exists"]))
+ kenya_market=next((market for market in all_markets if market["code"]=="KE"),None)
+ kenya_sources=source_catalogue.get("kenya_sources",[])
+ if kenya_market and kenya_sources:
+  print("KENYA LOCAL SOURCES START",len(kenya_sources))
+  for source in kenya_sources:
+   prepared.extend(fetch_kenya_source_jobs(source,kenya_market))
+  print("KENYA LOCAL SOURCES COMPLETE",len(kenya_sources),"sources checked")
  print("TOTAL SOURCE LISTINGS READY:",len(prepared))
  print("REWRITING AND PUBLISHING WITH TWO LOCAL AI WORKERS...")
  with ThreadPoolExecutor(max_workers=min(2,max(1,len(prepared)))) as ai_pool:
@@ -404,7 +570,7 @@ def main():
  published=outcomes.count("published")
  skipped=outcomes.count("skipped")
  failed=outcomes.count("failed")
- print(f"RESULT published={published} skipped={skipped} failed={failed} source_listings={len(prepared)} country_markets={len(markets)} provider={source_catalogue['provider']}")
+ print(f"RESULT published={published} skipped={skipped} failed={failed} source_listings={len(prepared)} country_markets={len(markets)+(1 if source_catalogue.get('kenya_sources') else 0)} provider={source_catalogue['provider']}")
  if failed>max(10,len(prepared)//2):
   raise SystemExit("High error rate: review this source-first scout run.")
 
