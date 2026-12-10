@@ -110,7 +110,7 @@ function renderPage(jobs) {
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya">' +
     '<meta property="og:locale" content="en_KE">' +
     '<meta property="og:title" content="Jobs Across Kenya | Current Vacancies">' +
-    '<meta property="og:description" content="Browse current jobs in Nairobi, Kenya across retail, warehouse, delivery, cleaning, childcare and more.">' +
+    '<meta property="og:description" content="Browse current jobs across Kenya in retail, warehouse, delivery, cleaning, childcare and more.">' +
     '<meta name="twitter:card" content="summary">' +
     '<title>Jobs Across Kenya | Casual Jobs in Kenya</title>' +
     '<script type="application/ld+json">' + schema + '</script>' +
