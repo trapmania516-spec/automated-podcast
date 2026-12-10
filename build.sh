@@ -3,6 +3,6 @@ set -euo pipefail
 
 rm -rf dist
 mkdir -p dist
-cp index.html styles.css app.js config.js favicon.svg robots.txt dist/
+cp index.html styles.css app.js ai-model.js config.js favicon.svg robots.txt dist/
 
 echo "Workwell static site prepared in dist/"
