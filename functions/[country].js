@@ -147,7 +147,7 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+'</div></div>\n        ';
   html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
   html = html.replace('Browse all current jobs worldwide →', 'Browse jobs in '+esc(name)+' →');
-  html = html.replace(/href="\\/jobs\\/"/g, 'href="/'+code.toLowerCase()+'/#jobs"');
+  html = html.replace(/href="\/jobs\/"/g, 'href="/'+code.toLowerCase()+'/#jobs"');
   html = html.replace('CASUAL JOBS IN KENYA AI CAREER ASSISTANT · INVITATION ONLY', 'CASUAL JOBS IN '+esc(name.toUpperCase())+' · AI CAREER ASSISTANT · INVITATION ONLY');
   html = html.replace(/<html lang="en">/,'<html lang="en-'+code.toLowerCase()+'">');
   html = html.replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="'+esc(description)+'">');
