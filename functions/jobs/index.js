@@ -35,7 +35,7 @@ function formatSalary(job) {
 function renderListing(job) {
   const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const detail = job.summary || "Read the job responsibilities and requirements.";
-  const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "Nairobi"].filter(Boolean);
+  const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
     try {
       const parsed = new URL(String(job.image_url || ""));
@@ -48,7 +48,7 @@ function renderListing(job) {
     '<div class="job-card-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     '<p class="employer">' + escapeHtml(job.company) + '</p>' +
-    '<p class="location">' + escapeHtml(job.location || "Nairobi, Kenya") + '</p>' +
+    '<p class="location">' + escapeHtml(job.location || "Location to be confirmed") + '</p>' +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
     '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>Posted ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
@@ -60,9 +60,9 @@ function itemListSchema(jobs) {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Current jobs in Nairobi, Kenya",
+    "name": "Current jobs across Kenya",
     "url": SITE_URL + "/jobs/",
-    "description": "Browse published job opportunities in Nairobi, Kenya.",
+    "description": "Browse published job opportunities across Kenya.",
     "mainEntity": {
       "@type": "ItemList",
       "numberOfItems": jobs.length,
@@ -105,14 +105,14 @@ function renderPage(jobs) {
     '<meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
-    '<meta name="description" content="Browse current jobs in Nairobi, Kenya. Explore supermarket, warehouse, cleaning, delivery, childcare, retail and other vacancies. Applying is free.">' +
+    '<meta name="description" content="Browse current jobs across Kenya. Explore supermarket, warehouse, cleaning, delivery, childcare, retail and other vacancies. Applying is free.">' +
     '<link rel="canonical" href="' + SITE_URL + '/jobs/">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya">' +
     '<meta property="og:locale" content="en_KE">' +
-    '<meta property="og:title" content="Jobs in Nairobi, Kenya | Current Vacancies">' +
+    '<meta property="og:title" content="Jobs Across Kenya | Current Vacancies">' +
     '<meta property="og:description" content="Browse current jobs in Nairobi, Kenya across retail, warehouse, delivery, cleaning, childcare and more.">' +
     '<meta name="twitter:card" content="summary">' +
-    '<title>Jobs in Nairobi, Kenya | Casual Jobs in Kenya</title>' +
+    '<title>Jobs Across Kenya | Casual Jobs in Kenya</title>' +
     '<script type="application/ld+json">' + schema + '</script>' +
     '<style>' +
     '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.6}' +
@@ -121,15 +121,15 @@ function renderPage(jobs) {
     '.browse{background:#fff;border:1px solid #e5e9e2;border-radius:14px;padding:18px 20px;margin:0 0 32px}.browse strong{display:block;margin-bottom:10px}.category-links{display:flex;flex-wrap:wrap;gap:8px}.category-links a,.tags span{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;text-decoration:none}.category-section{margin:38px 0}.category-section>h2{font-size:24px;margin:0 0 16px}.job-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.job-card{background:#fff;border:1px solid #e5e9e2;border-radius:17px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.job-image-link{display:block;height:155px;background:#e8ede5}.job-image-link img{width:100%;height:100%;object-fit:cover;display:block}.job-card-body{padding:18px;display:flex;flex-direction:column;flex:1}.category{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;font-weight:800;color:#69806c;margin:0}.job-card h2{font-size:20px;line-height:1.25;margin:7px 0}.job-card h2 a{text-decoration:none}.job-card h2 a:hover,.details-link:hover{text-decoration:underline}.employer{font-weight:700;color:#425c49;margin:0}.location{font-size:13px;color:#5b6b5e;margin:2px 0 12px}.summary{font-size:14px;color:#526356;margin:0 0 13px}.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}.card-footer{border-top:1px solid #edf0eb;padding-top:12px;margin-top:auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700;color:#46604a}.details-link{display:block;margin-top:13px;color:#2e5839;font-size:13px;font-weight:800;text-decoration:none}.note{background:#edf3e8;border-radius:12px;padding:16px 18px;color:#4c634e;font-size:14px;margin:36px 0 0}.empty{background:#fff;border:1px solid #e5e9e2;border-radius:16px;padding:24px;color:#516151}footer{text-align:center;padding:25px 15px;color:#748075;font-size:13px}' +
     '@media(max-width:900px){.job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.header-inner{padding:14px 16px}main{padding:25px 13px 50px}.hero{padding:25px 20px}.job-grid{grid-template-columns:1fr}.job-image-link{height:180px}.hero h1{font-size:34px}.category-section>h2{font-size:21px}}' +
     '</style></head><body><header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><a class="nav-link" href="/#jobs">Homepage →</a></div></header>' +
-    '<main><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Jobs in Nairobi</nav>' +
-    '<section class="hero"><div class="eyebrow">NAIROBI, KENYA · CURRENT VACANCIES</div><h1>Jobs in Nairobi, Kenya</h1>' +
+    '<main><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Jobs across Kenya</nav>' +
+    '<section class="hero"><div class="eyebrow">ALL 47 COUNTIES · KENYA-WIDE VACANCIES</div><h1>Jobs across Kenya</h1>' +
     '<p>Browse current vacancies across retail and supermarkets, warehouses, cleaning, customer service, transport and delivery, childcare, maintenance, construction and other work. Open a listing to read its responsibilities and requirements before applying.</p>' +
     '<span class="count">' + jobs.length + ' published ' + (jobs.length === 1 ? 'opportunity' : 'opportunities') + '</span></section>' +
     (jobs.length ? '<nav class="browse" aria-label="Browse jobs by category"><strong>Browse by job category</strong><div class="category-links">' + categoryLinks + '</div></nav>' +
       categorySections +
       '<div class="note"><strong>Before you apply:</strong> Review the full job details and confirm any information shown as not yet supplied by the employer. Applying through Casual Jobs in Kenya is free. Never pay a recruitment fee, interview fee or job-placement fee.</div>'
-      : '<div class="empty"><h2>No published vacancies at the moment</h2><p>Please check again later for new opportunities in Nairobi.</p></div>') +
-    '</main><footer>© ' + new Date().getFullYear() + ' Casual Jobs in Kenya · Nairobi job opportunities</footer></body></html>';
+      : '<div class="empty"><h2>No published vacancies at the moment</h2><p>Please check again later for new opportunities across Kenya.</p></div>') +
+    '</main><footer>© ' + new Date().getFullYear() + ' Casual Jobs in Kenya · Kenyan job opportunities</footer></body></html>';
 }
 
 function htmlResponse(body, status, headers) {
