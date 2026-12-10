@@ -34,19 +34,49 @@ def has_country_reference(market,evidence):
  names=[market["name"]]+COUNTRY_ALIASES.get(market["code"],[])
  return any(re.search(r"(?<![A-Za-z])"+re.escape(name)+r"(?![A-Za-z])",text,re.I) for name in names)
 class Extract(HTMLParser):
- def __init__(self): super().__init__(); self.parts=[]; self.meta={}; self.skip=0
+ def __init__(self):
+  super().__init__(); self.parts=[]; self.meta={}; self.skip=0; self.capture_jsonld=False; self.jsonld=[]
  def handle_starttag(self,t,a):
   d=dict(a)
-  if t in ("script","style","noscript","svg"): self.skip+=1
+  if t=="script":
+   if (d.get("type") or "").lower().split(";")[0].strip()=="application/ld+json":
+    self.capture_jsonld=True
+   else:
+    self.skip+=1
+  elif t in ("style","noscript","svg"):
+   self.skip+=1
   if t=="meta":
    k=(d.get("property") or d.get("name") or "").lower()
    if k and d.get("content"): self.meta[k]=d["content"]
  def handle_endtag(self,t):
-  if t in ("script","style","noscript","svg") and self.skip: self.skip-=1
+  if t=="script":
+   if self.capture_jsonld: self.capture_jsonld=False
+   elif self.skip: self.skip-=1
+  elif t in ("style","noscript","svg") and self.skip:
+   self.skip-=1
  def handle_data(self,d):
-  if not self.skip:
-   s=re.sub(r"\s+"," ",d).strip()
-   if s:self.parts.append(s)
+  if self.capture_jsonld:
+   self.jsonld.append(d)
+  elif not self.skip:
+   value=re.sub(r"\s+"," ",d).strip()
+   if value:self.parts.append(value)
+def extract_jobposting_schema(blocks):
+ found=[]
+ fields=("title","description","datePosted","validThrough","hiringOrganization","employmentType","jobLocation","jobLocationType","applicantLocationRequirements","baseSalary","qualifications","responsibilities","url")
+ def visit(node):
+  if isinstance(node,list):
+   for item in node: visit(item)
+  elif isinstance(node,dict):
+   raw_type=node.get("@type",[])
+   types=raw_type if isinstance(raw_type,list) else [raw_type]
+   if any(str(item).rstrip("/").split("/")[-1].split("#")[-1]=="JobPosting" for item in types):
+    found.append({key:node[key] for key in fields if key in node})
+   for value in node.values():
+    if isinstance(value,(dict,list)): visit(value)
+ for block in blocks:
+  try: visit(json.loads(block))
+  except Exception: continue
+ return " ".join(json.dumps(item,ensure_ascii=False) for item in found)
 def get(url):
  q=urllib.request.Request(url,headers=HEAD)
  with urllib.request.urlopen(q,timeout=22) as r:return r.geturl(),r.read(2000000),r.headers.get("Content-Type","")
@@ -329,7 +359,8 @@ def main():
    if not final.startswith("https://") or ("html" not in content_type.lower() and not raw.lstrip().lower().startswith(b"<html")):
     skipped+=1;print("SKIP non-HTML or insecure",market["code"],title);continue
    parser=Extract();parser.feed(raw.decode("utf-8",errors="replace"))
-   page_text=re.sub(r"\s+"," "," ".join(parser.parts+list(parser.meta.values())))
+   schema_text=extract_jobposting_schema(parser.jsonld)
+   page_text=re.sub(r"\s+"," "," ".join(([schema_text] if schema_text else [])+parser.parts+list(parser.meta.values())))
    if len(page_text)<350 or not TERMS.search(title+" "+page_text[:5000]):
     skipped+=1;print("SKIP insufficient job text",market["code"],title);continue
    if not PAGE_VACANCY_SIGNAL.search(page_text[:25000]) and not JOB_PATH.search(urllib.parse.urlparse(final).path):
