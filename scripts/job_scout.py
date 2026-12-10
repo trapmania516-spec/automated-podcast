@@ -54,6 +54,7 @@ LOCAL_MODEL_CONFIGS={
  },
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
+# All six models perform inference inside this runner; no hosted AI inference APIs are used.
 LOCAL_LLMS={}
 MODEL_LOCK=threading.Lock()
 TABLE=BASE+"/rest/v1/jobs"
