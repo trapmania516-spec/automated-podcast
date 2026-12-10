@@ -44,7 +44,7 @@ def search(q):
  except Exception as e: print("SEARCH ERROR",q,e); return []
 TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com","kenyajobs.com","jobberman.com","careers24.com","pnet.co.za","indeed.com","linkedin.com","glassdoor.com","careerjet.com","reed.co.uk","totaljobs.com","seek.com.au","seek.co.nz","bayt.com","naukri.com","monster.com","jobsdb.com","jobs.ch","stepstone.de","infojobs.net")
 GOOD_TITLE=re.compile(r"\b(cleaner|housekeep|nann?y|house ?help|shamba|farm worker|gardener|casual|general worker|labou?rer|mason|waiter|waitress|kitchen assistant|shop attendant|sales attendant|rider|delivery|driver|security guard|askari|packer|loader|steward|laundry|caretaker|groundsman|plumber|electrician|mechanic|barista|cook|chef|porter|warehouse worker|care assistant|housekeeping|dishwasher|retail assistant|store assistant)\b",re.I)
-BAD_TITLE=re.compile(r"\b(how to|tips|guide|course|training|salary guide|meaning of|definition|career advice|cv writing|interview questions|scholarship|internship|manager|director|chief|engineer|analyst|consultant|accountant|software|developer|lecturer|professor|recruiter|recruitment agency)\b",re.I)
+BAD_TITLE=re.compile(r"\b(how to|tips|guide|course|training|salary guide|meaning of|definition|career advice|cv writing|interview questions|scholarship|internship|manager|director|chief|engineer|analyst|consultant|accountant|software|developer|lecturer|professor|recruiter|recruitment agency|film|movie|cinema|trailer|imdb|windows|download|app|software cleaner|pc cleaner|detergent|cleaning product)\b",re.I)
 def candidate_score(title,url):
  host=(urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
  points=0
@@ -58,7 +58,15 @@ def candidate_score(title,url):
 
 MARKET_DATA={"DZ": ("Algeria", "DZD", "Africa"), "AO": ("Angola", "AOA", "Africa"), "BJ": ("Benin", "XOF", "Africa"), "BW": ("Botswana", "BWP", "Africa"), "BF": ("Burkina Faso", "XOF", "Africa"), "BI": ("Burundi", "BIF", "Africa"), "CV": ("Cabo Verde", "CVE", "Africa"), "CM": ("Cameroon", "XAF", "Africa"), "CF": ("Central African Republic", "XAF", "Africa"), "TD": ("Chad", "XAF", "Africa"), "KM": ("Comoros", "KMF", "Africa"), "CG": ("Republic of the Congo", "XAF", "Africa"), "CD": ("Democratic Republic of the Congo", "CDF", "Africa"), "CI": ("Côte d'Ivoire", "XOF", "Africa"), "DJ": ("Djibouti", "DJF", "Africa"), "EG": ("Egypt", "EGP", "Africa"), "GQ": ("Equatorial Guinea", "XAF", "Africa"), "ER": ("Eritrea", "ERN", "Africa"), "SZ": ("Eswatini", "SZL", "Africa"), "ET": ("Ethiopia", "ETB", "Africa"), "GA": ("Gabon", "XAF", "Africa"), "GM": ("Gambia", "GMD", "Africa"), "GH": ("Ghana", "GHS", "Africa"), "GN": ("Guinea", "GNF", "Africa"), "GW": ("Guinea-Bissau", "XOF", "Africa"), "KE": ("Kenya", "KES", "Africa"), "LS": ("Lesotho", "ZAR", "Africa"), "LR": ("Liberia", "LRD", "Africa"), "LY": ("Libya", "LYD", "Africa"), "MG": ("Madagascar", "MGA", "Africa"), "MW": ("Malawi", "MWK", "Africa"), "ML": ("Mali", "XOF", "Africa"), "MR": ("Mauritania", "MRU", "Africa"), "MU": ("Mauritius", "MUR", "Africa"), "MA": ("Morocco", "MAD", "Africa"), "MZ": ("Mozambique", "MZN", "Africa"), "NA": ("Namibia", "ZAR", "Africa"), "NE": ("Niger", "XOF", "Africa"), "NG": ("Nigeria", "NGN", "Africa"), "RW": ("Rwanda", "RWF", "Africa"), "ST": ("Sao Tome and Principe", "STN", "Africa"), "SN": ("Senegal", "XOF", "Africa"), "SC": ("Seychelles", "SCR", "Africa"), "SL": ("Sierra Leone", "SLE", "Africa"), "SO": ("Somalia", "SOS", "Africa"), "ZA": ("South Africa", "ZAR", "Africa"), "SS": ("South Sudan", "SSP", "Africa"), "SD": ("Sudan", "SDG", "Africa"), "TZ": ("Tanzania", "TZS", "Africa"), "TG": ("Togo", "XOF", "Africa"), "TN": ("Tunisia", "TND", "Africa"), "UG": ("Uganda", "UGX", "Africa"), "ZM": ("Zambia", "ZMW", "Africa"), "ZW": ("Zimbabwe", "USD", "Africa"), "US": ("United States", "USD", "Other"), "GB": ("United Kingdom", "GBP", "Other"), "CA": ("Canada", "CAD", "Other"), "AU": ("Australia", "AUD", "Other"), "NZ": ("New Zealand", "NZD", "Other"), "IE": ("Ireland", "EUR", "Other"), "DE": ("Germany", "EUR", "Other"), "FR": ("France", "EUR", "Other"), "NL": ("Netherlands", "EUR", "Other"), "IT": ("Italy", "EUR", "Other"), "ES": ("Spain", "EUR", "Other"), "PT": ("Portugal", "EUR", "Other"), "CH": ("Switzerland", "CHF", "Other"), "AT": ("Austria", "EUR", "Other"), "BE": ("Belgium", "EUR", "Other"), "SE": ("Sweden", "SEK", "Other"), "NO": ("Norway", "NOK", "Other"), "DK": ("Denmark", "DKK", "Other"), "FI": ("Finland", "EUR", "Other"), "PL": ("Poland", "PLN", "Other"), "CZ": ("Czechia", "CZK", "Other"), "GR": ("Greece", "EUR", "Other"), "TR": ("Türkiye", "TRY", "Other"), "AE": ("United Arab Emirates", "AED", "Other"), "SA": ("Saudi Arabia", "SAR", "Other"), "QA": ("Qatar", "QAR", "Other"), "BH": ("Bahrain", "BHD", "Other"), "KW": ("Kuwait", "KWD", "Other"), "OM": ("Oman", "OMR", "Other"), "IN": ("India", "INR", "Other"), "SG": ("Singapore", "SGD", "Other"), "MY": ("Malaysia", "MYR", "Other"), "JP": ("Japan", "JPY", "Other"), "KR": ("South Korea", "KRW", "Other"), "BR": ("Brazil", "BRL", "Other"), "MX": ("Mexico", "MXN", "Other"), "AR": ("Argentina", "ARS", "Other"), "CL": ("Chile", "CLP", "Other"), "PH": ("Philippines", "PHP", "Other")}
 def load_markets():
- return [{"code":code,"name":values[0],"currency":values[1],"region_group":values[2]} for code,values in MARKET_DATA.items()]
+ raw=[{"code":code,"name":values[0],"currency":values[1],"region_group":values[2]} for code,values in MARKET_DATA.items()]
+ african=[item for item in raw if item["region_group"]=="Africa"]
+ international=[item for item in raw if item["region_group"]!="Africa"]
+ ordered=[]
+ for index in range(max(len(african),len(international))):
+  if index<len(african): ordered.append(african[index])
+  if index<len(international): ordered.append(international[index])
+ return ordered
+
 def load_local_model():
  global LOCAL_LLM
  if LOCAL_LLM is not None:return LOCAL_LLM
@@ -182,22 +190,62 @@ def publish(j,url,market):
 
 def main():
  global SOURCE_TEXT
- markets=load_markets()
- print("Markets searched:",len(markets),"| Africa:",sum(m["region_group"]=="Africa" for m in markets),"| international:",sum(m["region_group"]!="Africa" for m in markets))
+ all_markets=load_markets()
+ rotation=max(0,int(os.getenv("SCOUT_ROTATION","1"))-1)
+ batch_size=min(len(all_markets),max(1,int(os.getenv("SCOUT_MARKETS_PER_RUN","24"))))
+ start=(rotation*batch_size)%len(all_markets)
+ markets=[all_markets[(start+offset)%len(all_markets)] for offset in range(batch_size)]
+ print("Markets in this rotation:",len(markets),"of",len(all_markets),
+       "| Africa:",sum(m["region_group"]=="Africa" for m in markets),
+       "| international:",sum(m["region_group"]!="Africa" for m in markets),
+       "| rotation:",rotation)
+ role_queries=[
+  "cleaner vacancy",
+  "waiter vacancy",
+  "warehouse worker vacancy",
+  "delivery driver vacancy",
+  "farm worker vacancy",
+  "nanny vacancy",
+  "security guard vacancy",
+  "general worker vacancy"
+ ]
  candidates={}
+ country_counts={}
  for market in markets:
-  q=ROLE_QUERY+' "'+market["name"]+'" (job OR jobs OR vacancy OR vacancies OR hiring)'
-  for title,url in search(q):
-   current=candidates.get(url)
-   candidate=(title,url,market)
-   if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
-    candidates[url]=candidate
-  time.sleep(.4)
+  market_count=0
+  for phrase in role_queries:
+   query='"'+phrase+'" "'+market["name"]+'" jobs'
+   results=search(query)
+   market_count+=len(results)
+   for title,url in results:
+    current=candidates.get(url)
+    candidate=(title,url,market)
+    if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
+     candidates[url]=candidate
+   time.sleep(.18)
+  country_counts[market["code"]]=market_count
+  print("SEARCHED",market["code"],market["name"],"raw results",market_count)
  print("Unique global search results:",len(candidates))
- ranked=sorted(candidates.values(),key=lambda item:candidate_score(item[0],item[1]),reverse=True)
- ranked=[item for item in ranked if candidate_score(item[0],item[1])>=3]
- print("Relevant global candidates after title/domain ranking:",len(ranked))
- limit=min(40,int(os.getenv("MAX_PAGES_PER_RUN","24")))
+ buckets={market["code"]:[] for market in markets}
+ for candidate in candidates.values():
+  if candidate[2]["code"] in buckets:
+   buckets[candidate[2]["code"]].append(candidate)
+ for code in buckets:
+  buckets[code].sort(key=lambda item:candidate_score(item[0],item[1]),reverse=True)
+ ranked=[]
+ # Round-robin markets so the first country returned by Bing cannot consume the whole run.
+ while any(buckets.values()):
+  progressed=False
+  for market in markets:
+   bucket=buckets[market["code"]]
+   if bucket:
+    candidate=bucket.pop(0)
+    if candidate_score(candidate[0],candidate[1])>=3:
+     ranked.append(candidate)
+    progressed=True
+  if not progressed: break
+ print("Relevant global candidates after filtering and country balancing:",len(ranked))
+ limit=min(48,int(os.getenv("MAX_PAGES_PER_RUN","24")))
  for title,url,market in ranked[:limit]:
   print("CANDIDATE",candidate_score(title,url),market["code"],market["name"],title,"|",urllib.parse.urlparse(url).netloc)
  published=skipped=failed=0
@@ -260,7 +308,7 @@ def main():
   except Exception as error:
    failed+=1;print("ERROR",market["code"],title,str(error)[:250])
   time.sleep(.8)
- print(f"RESULT published={published} skipped={skipped} failed={failed} candidates={len(candidates)} markets={len(markets)}")
+ print(f"RESULT published={published} skipped={skipped} failed={failed} candidates={len(candidates)} markets={len(markets)} rotation={rotation}")
  if failed>max(10,len(candidates)//2):raise SystemExit("High error rate: review this global scout run.")
 
 if __name__=="__main__":main()
