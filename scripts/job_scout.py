@@ -88,7 +88,76 @@ def search(q):
    u=(i.findtext("link") or "").strip(); t=(i.findtext("title") or "").strip()
    if u.startswith("http") and t:out.append((t,u))
   return out
- except Exception as e: print("SEARCH ERROR",q,e); return []
+ except Exception as e: print("BING SEARCH ERROR",q,e); return []
+
+def google_search_due(market):
+ # One Google-grounded discovery request per market per day, spread across
+ # the four six-hourly scan slots. Targeted [scout:XX] pushes can force a test.
+ if not os.getenv("GEMINI_API_KEY","").strip():
+  return False
+ if os.getenv("SCOUT_GOOGLE_SEARCH_FORCE","").strip().lower() in ("1","true","yes"):
+  return True
+ slot=datetime.now(timezone.utc).hour//6
+ market_slot=sum(ord(char) for char in market["code"])%4
+ return market_slot==slot
+
+def google_search(market):
+ api_key=os.getenv("GEMINI_API_KEY","").strip()
+ if not api_key:
+  print("GOOGLE SEARCH SKIPPED",market["code"],"GEMINI_API_KEY secret is not configured")
+  return []
+ prompt="""Use Google Search to discover current, specific job vacancy pages in COUNTRY_NAME (COUNTRY_CODE).
+ Search for real individual openings across all legitimate occupations: office and professional roles,
+ finance, technology, engineering and trades, healthcare, education, retail and sales, hospitality,
+ transport and logistics, manufacturing, agriculture, domestic and childcare, security, public sector,
+ nonprofit, entry-level, temporary, seasonal, part-time, full-time, internships and apprenticeships.
+ Prefer direct employer vacancy pages and individual job listings on recognised job boards.
+ Exclude career advice, salary guides, courses, recruitment agency landing pages, expired vacancies,
+ and general search/category pages. Return a concise list of up to 10 discovered source pages.
+ Do not invent job titles, employers, or URLs. Cite every result with its original page URL."""
+ prompt=prompt.replace("COUNTRY_NAME",market["name"]).replace("COUNTRY_CODE",market["code"])
+ payload={
+  "contents":[{"role":"user","parts":[{"text":prompt}]}],
+  "tools":[{"google_search":{}}],
+  "generationConfig":{"temperature":0.1,"maxOutputTokens":1200}
+ }
+ request=urllib.request.Request(
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+  data=json.dumps(payload).encode("utf-8"),
+  headers={"Content-Type":"application/json","x-goog-api-key":api_key},
+  method="POST"
+ )
+ try:
+  with urllib.request.urlopen(request,timeout=40) as response:
+   result=json.loads(response.read())
+ except urllib.error.HTTPError as error:
+  detail=error.read().decode("utf-8","replace")[:220]
+  print("GOOGLE SEARCH API ERROR",market["code"],"HTTP",error.code,detail)
+  return []
+ except Exception as error:
+  print("GOOGLE SEARCH ERROR",market["code"],str(error)[:220])
+  return []
+ found=[]
+ seen=set()
+ for candidate in result.get("candidates",[])[:1]:
+  metadata=candidate.get("groundingMetadata") or candidate.get("grounding_metadata") or {}
+  chunks=metadata.get("groundingChunks") or metadata.get("grounding_chunks") or []
+  for chunk in chunks:
+   web=chunk.get("web") or {}
+   url=str(web.get("uri") or web.get("url") or "").strip()
+   title=html.unescape(str(web.get("title") or "").strip())
+   if not url.startswith("http") or url in seen:
+    continue
+   seen.add(url)
+   found.append((title or url,url))
+ if found:
+  print("GOOGLE SEARCH",market["code"],market["name"],"cited source pages",len(found))
+  for title,url in found:
+   print("GOOGLE RESULT",market["code"],title,"|",urllib.parse.urlparse(url).netloc)
+ else:
+  print("GOOGLE SEARCH RETURNED NO CITED SOURCE PAGES",market["code"])
+ return found
+
 TRUSTED_DOMAINS=("brightermonday.co.ke","fuzu.com","myjobmag.co.ke","work.ke","jobinkenya.co.ke","careerpointkenya.co.ke","jobwebkenya.com","kenyajobs.com","jobberman.com","careers24.com","pnet.co.za","indeed.com","linkedin.com","glassdoor.com","careerjet.com","reed.co.uk","totaljobs.com","seek.com.au","seek.co.nz","bayt.com","gulftalent.com","naukri.com","monster.com","jobsdb.com","jobs.ch","stepstone.de","infojobs.net","jobstreet.com","jora.com","adzuna.com","ziprecruiter.com","workable.com","greenhouse.io","lever.co","smartrecruiters.com","workday.com","otta.com","wellfound.com","dice.com","builtin.com","usajobs.gov","europa.eu")
 def is_trusted_job_domain(url):
  host=(urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
@@ -323,6 +392,14 @@ def main():
     if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
      candidates[url]=candidate
    time.sleep(.18)
+  if google_search_due(market):
+   google_results=google_search(market)
+   for title,url in google_results:
+    market_count+=1
+    current=candidates.get(url)
+    candidate=(title,url,market)
+    if current is None or candidate_score(title,url)>candidate_score(current[0],current[1]):
+     candidates[url]=candidate
   country_counts[market["code"]]=market_count
   print("SEARCHED",market["code"],market["name"],"raw results",market_count)
  print("Unique global search results:",len(candidates))

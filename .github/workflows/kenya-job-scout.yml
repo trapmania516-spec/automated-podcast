@@ -129,6 +129,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SCOUT_GOOGLE_SEARCH_FORCE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[scout:') }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           MAX_PAGES_PER_RUN: "12"
           SCOUT_COUNTRY_CODE: ${{ matrix.market.code }}
