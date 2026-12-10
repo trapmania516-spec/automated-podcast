@@ -55,6 +55,8 @@ jobs:
               routes = json.load(handle)
           assert routes.get("version") == 1
           assert "/*" in routes.get("include", []), "Pages Functions must be enabled for country and root routes"
+          required_asset_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/*.txt", "/*.html"]
+          assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass the dynamic country route"
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/"> ' not in homepage
