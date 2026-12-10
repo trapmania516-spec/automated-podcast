@@ -225,3 +225,23 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 /* Job title links lead to their indexable job detail pages. */
 .job-title-link{color:inherit;text-decoration:none}
 .job-title-link:hover{text-decoration:underline;text-decoration-color:#8ba78e;text-underline-offset:3px}
+
+
+/* Search-friendly editorial content on the homepage. */
+.seo-content-section{background:#f5f7f2;padding:76px 24px}
+.seo-content-inner{max-width:1120px;margin:0 auto}
+.seo-content-inner>h2{max-width:790px;font-size:clamp(30px,4vw,44px);line-height:1.14;letter-spacing:-1.1px;margin:12px 0 18px;color:#172d22}
+.seo-content-inner>p{max-width:900px;color:#506454;line-height:1.8;margin:0 0 14px}
+.seo-content-inner .seo-intro{font-size:18px;color:#344f39}
+.seo-category-block{margin-top:28px}
+.seo-category-block h3,.seo-help-grid h3{font-size:19px;color:#203a28;margin:0 0 13px}
+.seo-category-links{display:flex;flex-wrap:wrap;gap:10px}
+.seo-category-links a{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #dce5d8;border-radius:999px;background:#fff;color:#31553a;font-size:13px;font-weight:700;text-decoration:none;transition:background .18s ease,border-color .18s ease}
+.seo-category-links a:hover{background:#eaf1e5;border-color:#b9ccb3}
+.seo-help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:30px}
+.seo-help-grid article{background:#fff;border:1px solid #e3e9df;border-radius:16px;padding:22px}
+.seo-help-grid p{margin:0;color:#526455;line-height:1.75}
+.seo-directory-link{margin-top:22px!important}
+.seo-directory-link a{font-weight:800;color:#274d32;text-decoration:underline;text-underline-offset:4px}
+#ai-career{scroll-margin-top:24px}
+@media(max-width:700px){.seo-content-section{padding:48px 18px}.seo-help-grid{grid-template-columns:1fr}.seo-content-inner .seo-intro{font-size:16px}}
