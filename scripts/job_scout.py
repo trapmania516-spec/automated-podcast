@@ -406,28 +406,46 @@ def main():
         "| international:",sum(m["region_group"]!="Africa" for m in markets),
         "| rotation:",rotation)
  role_queries=[
-  '"job vacancies" OR "job openings" OR "now hiring" OR "apply now" OR "open positions" OR "join our team" OR "staff wanted" OR "help wanted"',
-  '"employment opportunities" OR "career opportunities" OR "vacancies available" OR "positions available" OR "recruiting now" OR "work with us"',
-  '"entry level" OR "no experience" OR "part time" OR "full time" OR "temporary job" OR "contract job" OR internship OR apprenticeship OR casual OR seasonal OR gig',
-  'administrator OR office OR reception OR secretary OR clerk OR coordinator OR assistant OR customer service OR support OR sales OR retail OR cashier OR "business development"',
-  'accountant OR accounting OR finance OR payroll OR banking OR insurance OR legal OR lawyer OR compliance OR procurement OR "human resources" OR recruiter OR consulting OR management',
-  'software OR IT OR developer OR programmer OR "data scientist" OR "data analyst" OR data OR cybersecurity OR engineer OR scientist OR research OR laboratory OR telecom OR marketing OR designer OR media OR journalist OR writer OR editor',
-  'engineering OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR mason OR construction OR maintenance OR installation OR repair OR painter OR roofer OR property OR facilities',
-  'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR hospital OR clinic OR caregiver OR social worker OR paramedic OR medical OR public health',
-  'teacher OR tutor OR lecturer OR educator OR school OR university OR childcare OR early-years OR trainer OR instructor OR education OR academic',
-  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR catering OR housekeeping OR cleaner OR laundry OR events OR sports OR recreation OR beauty OR barber OR salon',
-  'driver OR delivery OR logistics OR warehouse OR "supply chain" OR transport OR aviation OR airport OR maritime OR shipping OR manufacturing OR factory OR production OR operator OR "quality control"',
-  'agriculture OR farming OR "farm worker" OR agronomist OR veterinary OR animal OR fishing OR forestry OR environment OR conservation OR gardener OR landscaping OR mining OR energy OR utilities',
-  'security OR guard OR domestic OR nanny OR housekeeper OR cleaner OR childcare OR eldercare OR caretaker OR groundskeeper OR porter OR steward OR packer OR loader OR labourer OR laborer OR "general worker"',
-  'government OR public service OR municipality OR embassy OR nonprofit OR NGO OR charity OR humanitarian OR community OR development OR project OR field officer OR enumerator',
-  'emploi OR recrutement OR "offre emploi" OR empleo OR vacante OR trabajo OR emprego OR vagas OR Stellenangebote OR وظائف OR توظيف OR नौकरी OR भर्ती OR 求人 OR 採用 OR 招聘 OR 工作 OR 채용 OR 구인'
+  '"job vacancies"', '"job openings"', '"now hiring"', '"entry level jobs"',
+  '"part time jobs"', '"full time jobs"', '"temporary jobs"', 'internships OR apprenticeships',
+  'administrator OR office OR reception OR secretary OR clerk OR coordinator OR assistant OR customer service OR support OR sales OR retail OR cashier',
+  'accountant OR accounting OR finance OR payroll OR banking OR insurance OR legal OR compliance OR procurement OR human resources OR recruiter',
+  'software OR IT OR developer OR programmer OR data scientist OR data analyst OR cybersecurity OR engineer OR scientist OR research OR marketing OR designer',
+  'engineering OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR construction OR maintenance OR installation OR repair',
+  'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR hospital OR clinic OR caregiver OR social worker',
+  'teacher OR tutor OR lecturer OR educator OR school OR university OR childcare OR trainer OR instructor OR education',
+  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR catering OR housekeeping OR cleaner OR beauty OR barber',
+  'driver OR delivery OR logistics OR warehouse OR supply chain OR transport OR aviation OR manufacturing OR factory OR production',
+  'agriculture OR farming OR farm worker OR agronomist OR veterinary OR fishing OR forestry OR gardener OR landscaping OR mining',
+  'security OR guard OR domestic OR nanny OR housekeeper OR childcare OR eldercare OR caretaker OR porter OR steward OR packer OR loader OR labourer',
+  'government OR public service OR municipality OR embassy OR nonprofit OR NGO OR charity OR humanitarian OR community OR development OR field officer'
  ]
  candidates={}
  country_counts={}
  for market in markets:
   market_count=0
-  for phrase in role_queries:
-   query='('+phrase+') "'+market["name"]+'" jobs'
+  # Use explicit country-in-query phrasing so search engines return local vacancies,
+  # rather than general employment articles that merely mention the country.
+  country_names=[market["name"]]+COUNTRY_ALIASES.get(market["code"],[])
+  if market["code"]=="US":
+   country_names += ["USA","United States of America"]
+  base_queries=[
+   'jobs in "'+name+'"',
+   '"job vacancies in '+name+'"',
+   '"job openings in '+name+'"',
+   '"hiring in '+name+'"'
+   for name in []
+  ]
+  base_queries=[]
+  for name in dict.fromkeys(country_names):
+   base_queries.extend([
+    'jobs in "'+name+'"',
+    '"job vacancies" in "'+name+'"',
+    '"job openings" in "'+name+'"',
+    'hiring in "'+name+'"'
+   ])
+  queries=base_queries+['('+phrase+') jobs in "'+market["name"]+'"' for phrase in role_queries]
+  for query in queries:
    results=search(query)
    market_count+=len(results)
    for title,url in results:
