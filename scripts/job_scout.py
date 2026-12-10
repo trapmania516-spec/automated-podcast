@@ -429,13 +429,6 @@ def main():
   country_names=[market["name"]]+COUNTRY_ALIASES.get(market["code"],[])
   if market["code"]=="US":
    country_names += ["USA","United States of America"]
-  base_queries=[
-   'jobs in "'+name+'"',
-   '"job vacancies in '+name+'"',
-   '"job openings in '+name+'"',
-   '"hiring in '+name+'"'
-   for name in []
-  ]
   base_queries=[]
   for name in dict.fromkeys(country_names):
    base_queries.extend([
