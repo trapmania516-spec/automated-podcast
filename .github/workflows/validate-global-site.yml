@@ -88,6 +88,7 @@ jobs:
           assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
           assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
           assert "MIN_JOBS_PER_COUNTRY=5" in scout, "Every configured country source must have a five-job quota"
+          assert "MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY=12" in scout, "Country attempt limit must keep the hourly run bounded"
           assert "JOBICY_PAGE_SIZE=100" in scout and "JOBICY_MAX_PAGES=3" in scout, "Jobicy scans must paginate to find enough fresh vacancies"
           assert 'cursor=str(payload.get("nextCursor") or "").strip()' in scout, "Jobicy cursor pagination is missing"
           assert 'for code in ordered_country_codes:' in scout
