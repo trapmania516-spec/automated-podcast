@@ -1,4 +1,4 @@
-name: Kenya Casual Job Scout
+name: Global Casual Job Scout
 
 on:
   push:
@@ -37,10 +37,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-      - name: Scout, verify and publish current Kenyan vacancies
+      - name: Validate global scout script
+        run: python -m py_compile scripts/job_scout.py
+      - name: Scout, verify and publish current global vacancies
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
-          MAX_PAGES_PER_RUN: "20"
+          MAX_PAGES_PER_RUN: "24"
         run: python scripts/job_scout.py
