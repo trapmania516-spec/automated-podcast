@@ -160,7 +160,9 @@ function renderJobPage(job, relatedJobs) {
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">' +
-    '<meta name="twitter:card" content="summary">' +
+    '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">' +
+    '<meta name="twitter:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
+    '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">' +
     '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + " | Casual Jobs in Kenya") + '">' +
     '<meta property="og:description" content="' + escapeHtml(description) + '">' +
     (image ? '<meta property="og:image" content="' + escapeHtml(image) + '"><meta property="og:image:alt" content="' + escapeHtml(title + " — illustrative workplace image") + '"><meta name="twitter:image" content="' + escapeHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : "") +
