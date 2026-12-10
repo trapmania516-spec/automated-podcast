@@ -743,7 +743,8 @@ def main():
        "| Kenya local sources second",
        "| remaining configured countries after that",
        "| 28-job maximum per hour",
-       "| Gemini primary, Qwen backup")
+       "| Gemini primary model:",GEMINI_MODEL,
+       "| Qwen local backup")
 
  prepared=[]
  usa_market=next((market for market in all_markets if market["code"]=="US"),None)
