@@ -60,7 +60,7 @@ jobs:
               scout = handle.read()
           assert 'country-catalog.json' in scout, "Scout must load the live country catalogue"
           assert 'SCOUT_AGENT_COUNT' in scout and 'index%agent_count' in scout, "Scout must shard markets across agents"
-          assert 'internship graduate trainee apprenticeship' in scout, "Search must include internships and apprenticeships"
+          assert 'internship OR "graduate trainee" OR apprenticeship' in scout, "Search must include internships and apprenticeships"
           assert "query='('+phrase+') " in scout, "Search phrase alternatives must be queried as OR groups, not exact sentences"
           assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout, "Scout must cover professional, healthcare and trade jobs"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
