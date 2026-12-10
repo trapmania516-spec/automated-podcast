@@ -182,17 +182,17 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    title=meta.get("og:title") or meta.get("twitter:title") or ""
   if not title and source.get("kind")=="psc":
    visible_text=" ".join(parser.text)
-   designation=re.search(r"Designation\\s*:?\\s*(.{5,120}?)(?=Job Scale|Area of Study|Minimum Award Requirement|Number of Vacancies|Terms of Service|Experience required|$)",visible_text,re.I)
+   designation=re.search(r"Designation\s*:?\s*(.{5,120}?)(?=Job Scale|Area of Study|Minimum Award Requirement|Number of Vacancies|Terms of Service|Experience required|$)",visible_text,re.I)
    if designation:title=designation.group(1).strip(" :*")
-  title=re.sub(r"\\s*[|–-]\\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
+  title=re.sub(r"\s*[|–-]\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
   title=title[:120]
   if not title:
    print("KENYA SOURCE SKIPPED NO TITLE",source["name"],job_url)
    return None
-  page_text="Source: "+source["name"]+"\\nCountry: Kenya\\nJob title: "+title+"\\nOriginal listing: "+job_url+"\\n"+" ".join(parser.text)
+  page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url+"\n"+" ".join(parser.text)
   page_text=page_text[:18000]
   if len(page_text)<45:
-   page_text="Source: "+source["name"]+"\\nCountry: Kenya\\nJob title: "+title+"\\nOriginal listing: "+job_url
+   page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url
   image_candidates=[]
   image_url=meta.get("og:image") or meta.get("twitter:image")
   if image_url and image_url.startswith("https://"):

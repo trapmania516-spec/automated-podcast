@@ -96,7 +96,7 @@ jobs:
           assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
           assert "SCOUT_COUNTRY_CODE" not in scout, "The single publisher must not be split into country workers"
           assert "def google_search(" not in scout and "def search(q):" not in scout
-          assert "nextCursor" in scout and '"geo":geo_slug' in scout
+          assert '"count":"40"' in scout and '"geo":geo_slug' in scout, "Jobicy requests must be bounded to the newest 40 listings per country"
           assert "Source: Jobicy" in scout
           assert "def fallback_listing(" in scout
           assert "Employer not specified" in scout and "Location not specified" in scout
