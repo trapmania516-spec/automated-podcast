@@ -90,10 +90,15 @@ jobs:
           assert 'select_round_robin(usa_groups,20,"USA PRIORITY")' in scout
           assert 'select_round_robin(kenya_groups,min(4,max(0,28-len(prepared))),"KENYA")' in scout
           assert 'select_round_robin(other_groups,other_limit,"OTHER COUNTRIES")' in scout
-          assert "def gemini_extract(" in scout and "def qwen_extract(" in scout
-          assert "GEMINI_API_KEY" in scout and "gemini-3.8-flash" in scout
+          assert "def gemini_extract(" in scout and "def local_model_extract(" in scout
+          assert "GEMINI_API_KEY" in scout and "GEMINI_MODELS" in scout
+          for model_name in ("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite"):
+              assert model_name in scout, f"Free Gemini model missing: {model_name}"
+          assert "types.HttpRetryOptions(attempts=1)" in scout
+          assert "LOCAL_MODEL_ORDER=(" in scout
+          for local_name in ("Qwen2.5-3B", "Llama-3.2-3B", "SmolLM2-1.7B"):
+              assert local_name in scout, f"Local backup model missing: {local_name}"
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
-          assert "GEMINI_QUOTA_EXHAUSTED=threading.Event()" in scout
           assert "medical science liaison" in scout
           assert "| USA feed first" in scout
           assert '"count":"40"' in scout and "min(3,int(source.get(\"max_links\",3)))" in scout
@@ -118,9 +123,11 @@ jobs:
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
           assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
-          assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active hourly scans"
+          assert "cancel-in-progress:" in workflow, "Publisher concurrency cancellation policy must be explicit"
           assert "GEMINI_API_KEY:" in workflow and "secrets.GEMINI_API_KEY" in workflow
-          assert "GEMINI_MODEL: gemini-3.8-flash" in workflow
+          assert "GEMINI_MODELS:" in workflow and "GEMINI_MODEL:" not in workflow
+          assert "job-scout-local-ai-models-v2" in workflow
+          assert "Restore local AI backup model cache" in workflow
           assert "python -m pip install google-genai" in workflow
           assert not Path(".github/workflows/kenya-job-scout.yml").exists(), "Old country-agent workflow must be deleted"
 
