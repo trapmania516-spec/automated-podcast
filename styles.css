@@ -294,3 +294,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .country-market-explore{grid-template-columns:1fr;gap:16px;margin-top:18px}
  .seo-country-category{font-size:11px;padding:8px 11px}
 }
+
+.hero.country-hero{background:linear-gradient(112deg,hsl(var(--country-hue) 30% 17%) 0%,#172d22 74%)}
+.hero.country-hero .eyebrow{color:hsl(var(--country-hue) 68% 82%)}
+.hero.country-hero .eyebrow-line{background:hsl(var(--country-hue) 68% 82%)}
