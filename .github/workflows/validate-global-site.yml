@@ -61,9 +61,12 @@ jobs:
               scout = handle.read()
           assert 'country-catalog.json' in scout, "Scout must load the live country catalogue"
           assert 'SCOUT_COUNTRY_CODE' in scout and 'markets=[market for market in all_markets if market["code"]==requested_code]' in scout, "Each country worker must be restricted to exactly one market"
-          assert 'internship OR "graduate trainee" OR apprenticeship' in scout, "Search must include internships and apprenticeships"
+          assert 'VACANCY_INTENT_TITLE' in scout and 'ROLE_HINT' in scout, "Scout must find vacancy titles across broad job types without a fixed title whitelist"
+          assert 'NON_JOB_TITLE' in scout and 'PAGE_VACANCY_SIGNAL' in scout, "Career guides and non-vacancy pages must be filtered out"
+          assert 'ACTIVE_APPLICATION_SIGNAL' in scout, "Undated vacancies require explicit current application wording"
+          assert 'internship' in scout and 'apprenticeship' in scout and 'gig' in scout and 'seasonal' in scout, "Search must include varied work types"
           assert "query='('+phrase+') " in scout, "Search phrase alternatives must be queried as OR groups, not exact sentences"
-          assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout, "Scout must cover professional, healthcare and trade jobs"
+          assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout and 'domestic' in scout and 'agriculture' in scout, "Scout must cover professional, healthcare, trades, domestic and agricultural jobs"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
               scout_workflow = handle.read()
           assert 'max-parallel: 20' in scout_workflow, "Country agents must use the 20 standard runner concurrency slots"
@@ -80,7 +83,7 @@ jobs:
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1
-          assert "/" in routes.get("include", []) and "/*" in routes.get("include", []), "Pages Functions must be enabled for country and root routes"
+          assert routes.get("include", []) == ["/*"], "Pages Functions must use one non-overlapping wildcard route for root and country routes"
           required_asset_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html"]
           assert all(rule in routes.get("exclude", []) for rule in required_asset_exclusions), "Static assets must bypass dynamic Pages Function routing"
           assert "/*.txt" not in routes.get("exclude", []), "The IndexNow .txt verification route must remain enabled"
@@ -120,7 +123,7 @@ jobs:
               routes = json.load(handle)
           include = routes.get("include", [])
           exclude = routes.get("exclude", [])
-          assert "/" in include and "/*" in include, "Built Pages routing disables root or country functions"
+          assert include == ["/*"], "Built Pages routing must use one non-overlapping wildcard route for root and country functions"
           assert "/*.txt" not in exclude, "Built Pages routing would block the IndexNow verification function"
           assert "/robots.txt" in exclude, "Static robots.txt should bypass Pages Functions"
           assert "/*.js" in exclude and "/*.css" in exclude, "Static scripts and styles should bypass Pages Functions"
