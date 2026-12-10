@@ -56,7 +56,7 @@ function jsonLd(country, jobs, canonical) {
     ]
   }).replace(/</g,"\\u003c");
 }
-function countryCopy(html, country) {
+function countryCopy(html, country, countries) {
   const name = country.name;
   const title = "Jobs in " + name + " | Casual, Part-time & Full-time Vacancies";
   const description = ("Find current job vacancies in " + name + ". Browse casual, part-time, full-time and entry-level opportunities by city and role. Applying through Casual Jobs is free.").slice(0,155);
@@ -87,8 +87,7 @@ function countryCopy(html, country) {
   html = html.replace(/<meta name="twitter:title" content="[^"]*">/,'<meta name="twitter:title" content="' + esc(title) + '">');
   html = html.replace(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="' + esc(description) + '">');
   html = html.replace(/<title>[^<]*<\/title>/,'<title>' + esc(title) + '</title>');
-  const languages = ["KE","UG","TZ","RW","ZA","NG","GH","EG","MA","US","GB","CA","AU","IN","AE"];
-  const hreflang = languages.map(code => '<link rel="alternate" hreflang="en-' + code + '" href="' + SITE_URL + '/' + code.toLowerCase() + '/">').join("");
+  const hreflang = (Array.isArray(countries) ? countries : []).filter(item => /^[A-Z]{2}$/.test(String(item.code || ""))).map(item => '<link rel="alternate" hreflang="en-' + item.code + '" href="' + SITE_URL + '/' + item.code.toLowerCase() + '/">').join("");
   const context = {code:country.code,name:country.name,currency:country.currency,flag:country.flag,group:country.group};
   html = html.replace('<head>','<head><base href="/"><script>window.COUNTRY_CONTEXT=' + JSON.stringify(context) + ';</script>' + hreflang + '<link rel="alternate" hreflang="x-default" href="' + SITE_URL + '/">');
   return html;
@@ -112,7 +111,7 @@ export async function onRequest(context) {
     const jobs = Array.isArray(jobsData) ? jobsData : [];
     const assetResponse = await context.env.ASSETS.fetch(new URL("/",request.url));
     if (!assetResponse.ok) throw new Error("Homepage template unavailable");
-    let html = countryCopy(await assetResponse.text(),country);
+    let html = countryCopy(await assetResponse.text(),country,countries);
     const listHtml = jobs.length ? jobs.map(renderJob).join("") :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
