@@ -24,7 +24,7 @@ function formatDate(value) {
 function formatSalary(job) {
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
   const format = function (amount) {
-    return new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(Number(amount));
+    return new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Number(amount));
   };
   const currency = escapeHtml(job.currency || "KES");
   if (job.salary_min != null && job.salary_max != null) return currency + " " + format(job.salary_min) + " – " + format(job.salary_max);
@@ -35,6 +35,8 @@ function formatSalary(job) {
 function renderListing(job) {
   const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const detail = job.summary || "Read the job responsibilities and requirements.";
+  const countryCode = String(job.country_code || "KE").toLowerCase();
+  const countryName = job.countries && job.countries.name ? job.countries.name : countryCode.toUpperCase();
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
     try {
@@ -48,7 +50,7 @@ function renderListing(job) {
     '<div class="job-card-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     '<p class="employer">' + escapeHtml(job.company) + '</p>' +
-    '<p class="location">' + escapeHtml(job.location || "Location to be confirmed") + '</p>' +
+    '<p class="location">' + escapeHtml(job.location || "Location to be confirmed") + ' · <a href="/' + countryCode + '/">' + escapeHtml(countryName) + '</a></p>' +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
     '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>Posted ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
