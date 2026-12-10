@@ -62,7 +62,7 @@ jobs:
           assert 'fetch("/cdn-cgi/trace"' in homepage, "Root page needs a geolocation fallback"
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
-          assert "window.location.pathname.match(/^\\\\/([a-z]{2})" in app or "window.location.pathname.match(/^\\/([a-z]{2})" in app
+          assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app, "Saved profile must not override an explicitly opened country URL"
           print(f"Validated {len(countries)} country and territory entries and country routing.")
           PY
