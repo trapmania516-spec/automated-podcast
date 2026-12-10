@@ -1,0 +1,90 @@
+name: IndexNow URL Submission
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait for the production verification key and sitemap
+        env:
+          INDEXNOW_KEY: 1886391a268c413a8ed70ee647da0932
+        run: |
+          python - <<'PY'
+          import time
+          import urllib.error
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          key = "1886391a268c413a8ed70ee647da0932"
+          base = "https://casualjobskenya.co.ke"
+          key_url = f"{base}/{key}.txt"
+          sitemap_url = f"{base}/sitemap.xml"
+          last_error = None
+
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(key_url, timeout=20) as response:
+                      published_key = response.read().decode("utf-8").strip()
+                  if published_key != key:
+                      raise RuntimeError("The public key file does not match the configured key.")
+
+                  with urllib.request.urlopen(sitemap_url, timeout=20) as response:
+                      xml_data = response.read()
+                  root = ET.fromstring(xml_data)
+                  namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+                  urls = sorted({
+                      node.text.strip()
+                      for node in root.findall(".//sm:loc", namespace)
+                      if node.text and node.text.strip()
+                  })
+                  if not urls:
+                      raise RuntimeError("The production sitemap contains no URLs.")
+                  invalid = [url for url in urls if not url.startswith(base + "/") and url != base + "/"]
+                  if invalid:
+                      raise RuntimeError("Sitemap contains URLs outside the verified domain: " + ", ".join(invalid[:3]))
+
+                  print(f"Production key verified. Found {len(urls)} unique URLs in the sitemap.")
+                  payload = {
+                      "host": "casualjobskenya.co.ke",
+                      "key": key,
+                      "keyLocation": key_url,
+                      "urlList": urls,
+                  }
+                  import json
+                  request = urllib.request.Request(
+                      "https://api.indexnow.org/indexnow",
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={"Content-Type": "application/json; charset=utf-8"},
+                      method="POST",
+                  )
+                  try:
+                      with urllib.request.urlopen(request, timeout=45) as result:
+                          status = result.status
+                          body = result.read().decode("utf-8", errors="replace")
+                  except urllib.error.HTTPError as error:
+                      status = error.code
+                      body = error.read().decode("utf-8", errors="replace")
+                  print(f"IndexNow response: HTTP {status}")
+                  if body:
+                      print(body[:1000])
+                  if status not in (200, 202):
+                      raise RuntimeError(f"IndexNow rejected the submission with HTTP {status}.")
+                  print(f"IndexNow accepted the batch of {len(urls)} URLs.")
+                  break
+              except Exception as error:
+                  last_error = error
+                  print(f"Attempt {attempt + 1}/30: {error}")
+                  if attempt < 29:
+                      time.sleep(10)
+          else:
+              raise SystemExit(f"IndexNow submission could not complete: {last_error}")
+          PY
