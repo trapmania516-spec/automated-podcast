@@ -6,15 +6,19 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: indexnow-submission
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   submit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Verify production key and submit live sitemap URLs
+      - name: Wait for Cloudflare deployment, verify key, and submit live sitemap URLs
         run: |
           python - <<'PY'
           import json
@@ -33,26 +37,46 @@ jobs:
                   url,
                   headers={"User-Agent": "CasualJobsKenya-IndexNow/1.0"},
               )
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  content = response.read()
+                  print(
+                      f"{stage}: HTTP {response.status}; final URL={response.geturl()}; "
+                      f"content-type={response.headers.get('Content-Type')}; bytes={len(content)}"
+                  )
+                  return content
+
+          key_bytes = None
+          for attempt in range(36):
               try:
-                  with urllib.request.urlopen(request, timeout=25) as response:
-                      content = response.read()
-                      print(f"{stage}: HTTP {response.status}; final URL={response.geturl()}; content-type={response.headers.get('Content-Type')}")
-                      return content
-              except urllib.error.HTTPError as error:
-                  body = error.read().decode("utf-8", errors="replace")
-                  print(f"{stage}: HTTP {error.code}; URL={error.url}; response={body[:1000]!r}")
-                  raise
+                  print(f"Checking deployed key file (attempt {attempt + 1}/36): {key_url}")
+                  candidate = fetch(key_url, "Key file")
+                  if candidate != key.encode("ascii"):
+                      raise RuntimeError(
+                          f"Expected the 32-byte key only; received {len(candidate)} bytes: {candidate[:100]!r}"
+                      )
+                  key_bytes = candidate
+                  print("The deployed key file is byte-exact.")
+                  break
+              except Exception as error:
+                  print(f"Key is not ready yet: {error}")
+                  if attempt == 35:
+                      raise SystemExit(
+                          "Cloudflare did not publish the exact IndexNow key file. Check the latest Pages deployment and build output directory."
+                      )
+                  time.sleep(10)
 
-          print(f"Checking exact key file: {key_url}")
-          key_bytes = fetch(key_url, "Key file")
-          if key_bytes != key.encode("ascii"):
-              raise SystemExit(
-                  f"Key file is not byte-exact. Expected {len(key)} bytes; received {len(key_bytes)} bytes: {key_bytes[:100]!r}"
-              )
-          print(f"Key file matches exactly ({len(key_bytes)} bytes).")
+          xml_data = None
+          for attempt in range(6):
+              try:
+                  print(f"Fetching live sitemap (attempt {attempt + 1}/6): {sitemap_url}")
+                  xml_data = fetch(sitemap_url, "Sitemap")
+                  break
+              except Exception as error:
+                  print(f"Sitemap is not ready yet: {error}")
+                  if attempt == 5:
+                      raise SystemExit("Could not fetch the production sitemap.")
+                  time.sleep(10)
 
-          print(f"Fetching production sitemap: {sitemap_url}")
-          xml_data = fetch(sitemap_url, "Sitemap")
           root = ET.fromstring(xml_data)
           namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
           urls = sorted({
@@ -86,19 +110,23 @@ jobs:
               },
               method="POST",
           )
-          print("Submitting the validated URL batch to IndexNow.")
-          try:
-              with urllib.request.urlopen(request, timeout=45) as response:
-                  status = response.status
-                  body = response.read().decode("utf-8", errors="replace")
-          except urllib.error.HTTPError as error:
-              status = error.code
-              body = error.read().decode("utf-8", errors="replace")
 
-          print(f"IndexNow API response: HTTP {status}; body={body[:1000]!r}")
-          if status not in (200, 202):
-              raise SystemExit(
-                  f"IndexNow did not accept the batch (HTTP {status}). No URLs are reported as submitted."
-              )
-          print(f"SUCCESS: IndexNow accepted {len(urls)} URLs.")
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      status = response.status
+                      body = response.read().decode("utf-8", errors="replace")
+              except urllib.error.HTTPError as error:
+                  status = error.code
+                  body = error.read().decode("utf-8", errors="replace")
+              print(f"IndexNow API response: HTTP {status}; body={body[:1000]!r}")
+              if status in (200, 202):
+                  print(f"SUCCESS: IndexNow accepted {len(urls)} URLs.")
+                  break
+              if status != 403 or attempt == 2:
+                  raise SystemExit(
+                      f"IndexNow did not accept the batch (HTTP {status}). No URLs are reported as submitted."
+                  )
+              print("IndexNow is still validating the key; retrying once verification has time to complete.")
+              time.sleep(60)
           PY
