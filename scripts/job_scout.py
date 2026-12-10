@@ -56,20 +56,9 @@ def candidate_score(title,url):
  if len(title)<12: points-=3
  return points
 
+MARKET_DATA={"DZ": ("Algeria", "DZD", "Africa"), "AO": ("Angola", "AOA", "Africa"), "BJ": ("Benin", "XOF", "Africa"), "BW": ("Botswana", "BWP", "Africa"), "BF": ("Burkina Faso", "XOF", "Africa"), "BI": ("Burundi", "BIF", "Africa"), "CV": ("Cabo Verde", "CVE", "Africa"), "CM": ("Cameroon", "XAF", "Africa"), "CF": ("Central African Republic", "XAF", "Africa"), "TD": ("Chad", "XAF", "Africa"), "KM": ("Comoros", "KMF", "Africa"), "CG": ("Republic of the Congo", "XAF", "Africa"), "CD": ("Democratic Republic of the Congo", "CDF", "Africa"), "CI": ("Côte d'Ivoire", "XOF", "Africa"), "DJ": ("Djibouti", "DJF", "Africa"), "EG": ("Egypt", "EGP", "Africa"), "GQ": ("Equatorial Guinea", "XAF", "Africa"), "ER": ("Eritrea", "ERN", "Africa"), "SZ": ("Eswatini", "SZL", "Africa"), "ET": ("Ethiopia", "ETB", "Africa"), "GA": ("Gabon", "XAF", "Africa"), "GM": ("Gambia", "GMD", "Africa"), "GH": ("Ghana", "GHS", "Africa"), "GN": ("Guinea", "GNF", "Africa"), "GW": ("Guinea-Bissau", "XOF", "Africa"), "KE": ("Kenya", "KES", "Africa"), "LS": ("Lesotho", "ZAR", "Africa"), "LR": ("Liberia", "LRD", "Africa"), "LY": ("Libya", "LYD", "Africa"), "MG": ("Madagascar", "MGA", "Africa"), "MW": ("Malawi", "MWK", "Africa"), "ML": ("Mali", "XOF", "Africa"), "MR": ("Mauritania", "MRU", "Africa"), "MU": ("Mauritius", "MUR", "Africa"), "MA": ("Morocco", "MAD", "Africa"), "MZ": ("Mozambique", "MZN", "Africa"), "NA": ("Namibia", "ZAR", "Africa"), "NE": ("Niger", "XOF", "Africa"), "NG": ("Nigeria", "NGN", "Africa"), "RW": ("Rwanda", "RWF", "Africa"), "ST": ("Sao Tome and Principe", "STN", "Africa"), "SN": ("Senegal", "XOF", "Africa"), "SC": ("Seychelles", "SCR", "Africa"), "SL": ("Sierra Leone", "SLE", "Africa"), "SO": ("Somalia", "SOS", "Africa"), "ZA": ("South Africa", "ZAR", "Africa"), "SS": ("South Sudan", "SSP", "Africa"), "SD": ("Sudan", "SDG", "Africa"), "TZ": ("Tanzania", "TZS", "Africa"), "TG": ("Togo", "XOF", "Africa"), "TN": ("Tunisia", "TND", "Africa"), "UG": ("Uganda", "UGX", "Africa"), "ZM": ("Zambia", "ZMW", "Africa"), "ZW": ("Zimbabwe", "USD", "Africa"), "US": ("United States", "USD", "Other"), "GB": ("United Kingdom", "GBP", "Other"), "CA": ("Canada", "CAD", "Other"), "AU": ("Australia", "AUD", "Other"), "NZ": ("New Zealand", "NZD", "Other"), "IE": ("Ireland", "EUR", "Other"), "DE": ("Germany", "EUR", "Other"), "FR": ("France", "EUR", "Other"), "NL": ("Netherlands", "EUR", "Other"), "IT": ("Italy", "EUR", "Other"), "ES": ("Spain", "EUR", "Other"), "PT": ("Portugal", "EUR", "Other"), "CH": ("Switzerland", "CHF", "Other"), "AT": ("Austria", "EUR", "Other"), "BE": ("Belgium", "EUR", "Other"), "SE": ("Sweden", "SEK", "Other"), "NO": ("Norway", "NOK", "Other"), "DK": ("Denmark", "DKK", "Other"), "FI": ("Finland", "EUR", "Other"), "PL": ("Poland", "PLN", "Other"), "CZ": ("Czechia", "CZK", "Other"), "GR": ("Greece", "EUR", "Other"), "TR": ("Türkiye", "TRY", "Other"), "AE": ("United Arab Emirates", "AED", "Other"), "SA": ("Saudi Arabia", "SAR", "Other"), "QA": ("Qatar", "QAR", "Other"), "BH": ("Bahrain", "BHD", "Other"), "KW": ("Kuwait", "KWD", "Other"), "OM": ("Oman", "OMR", "Other"), "IN": ("India", "INR", "Other"), "SG": ("Singapore", "SGD", "Other"), "MY": ("Malaysia", "MYR", "Other"), "JP": ("Japan", "JPY", "Other"), "KR": ("South Korea", "KRW", "Other"), "BR": ("Brazil", "BRL", "Other"), "MX": ("Mexico", "MXN", "Other"), "AR": ("Argentina", "ARS", "Other"), "CL": ("Chile", "CLP", "Other"), "PH": ("Philippines", "PHP", "Other")}
 def load_markets():
- url=BASE+"/rest/v1/countries?"+urllib.parse.urlencode({"select":"code,name,default_currency,region_group"})
- req=urllib.request.Request(url,headers={"apikey":KEY,"Authorization":"Bearer "+KEY})
- with urllib.request.urlopen(req,timeout=30) as response:
-  rows=json.loads(response.read())
- catalog={str(row["code"]):row for row in rows}
- selected=[]
- for code in AFRICAN_CODES+INTERNATIONAL_CODES:
-  row=catalog.get(code)
-  if not row or not row.get("default_currency"):
-   print("MARKET SKIPPED: missing country or currency",code)
-   continue
-  selected.append({"code":code,"name":row["name"],"currency":row["default_currency"],"region_group":row["region_group"]})
- return selected
+ return [{"code":code,"name":values[0],"currency":values[1],"region_group":values[2]} for code,values in MARKET_DATA.items()]
 def load_local_model():
  global LOCAL_LLM
  if LOCAL_LLM is not None:return LOCAL_LLM
