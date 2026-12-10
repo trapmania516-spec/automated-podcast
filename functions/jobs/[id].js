@@ -145,7 +145,7 @@ function renderJobPage(job, relatedJobs) {
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
   const imageHtml = image
-    ? '<img class="role-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + ' — illustrative workplace image" loading="eager">'
+    ? '<img class="role-image" width="1200" height="630" src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + ' — illustrative workplace image" loading="eager">'
     : "";
   const category = job.category ? '<span class="tag">' + escapeHtml(job.category) + "</span>" : "";
   const employment = job.employment_type ? '<span class="tag">' + escapeHtml(job.employment_type) + "</span>" : "";
