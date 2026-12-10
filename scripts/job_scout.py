@@ -218,33 +218,33 @@ def main():
        "| international:",sum(m["region_group"]!="Africa" for m in markets),
        "| rotation:",rotation)
  role_queries=[
-  "job openings hiring open vacancies careers employment",
-  "administrative assistant receptionist secretary office clerk coordinator jobs",
-  "sales representative business development cashier retail customer service jobs",
-  "accountant bookkeeper auditor finance payroll banking insurance jobs",
-  "software developer programmer IT support cybersecurity data analyst jobs",
-  "engineer technician electrician plumber mechanic welder skilled trades jobs",
-  "nurse doctor physician pharmacist dentist healthcare care assistant jobs",
-  "teacher tutor lecturer educator school teaching training jobs",
-  "hotel hospitality tourism chef cook waiter restaurant barista housekeeping jobs",
-  "driver delivery logistics warehouse supply chain transport jobs",
-  "manufacturing factory production operator quality control jobs",
-  "farm worker agriculture agronomist veterinary environment gardener jobs",
-  "marketing designer graphic communications journalist content media jobs",
-  "human resources recruiter project manager operations supervisor procurement jobs",
-  "legal lawyer compliance research analyst laboratory scientist jobs",
-  "cleaner nanny childcare security guard domestic worker maintenance jobs",
-  "construction mason carpenter painter roofer installer repair technician jobs",
-  "internship graduate trainee apprenticeship temporary casual entry level jobs",
-  "emploi recrutement offre emploi OR empleo vacante trabajo OR emprego vagas OR Stellenangebote Jobs",
-  "وظائف شاغرة توظيف OR नौकरी भर्ती OR 求人 採用 OR 招聘 工作 OR 채용 구인"
+  '"job openings" OR hiring OR vacancies OR careers OR employment',
+  '"administrative assistant" OR receptionist OR secretary OR "office clerk" OR coordinator OR "executive assistant"',
+  '"sales representative" OR "business development" OR cashier OR retail OR "customer service" OR "account manager"',
+  'accountant OR bookkeeper OR auditor OR finance OR payroll OR banking OR insurance',
+  '"software developer" OR programmer OR "IT support" OR cybersecurity OR "data analyst" OR "data scientist"',
+  'engineer OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR mason',
+  'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR "care assistant"',
+  'teacher OR tutor OR lecturer OR educator OR school OR teaching OR trainer',
+  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR housekeeping',
+  'driver OR delivery OR logistics OR warehouse OR "supply chain" OR transport',
+  'manufacturing OR factory OR production OR operator OR "quality control"',
+  '"farm worker" OR agriculture OR agronomist OR veterinary OR environment OR gardener',
+  'marketing OR designer OR graphic OR communications OR journalist OR content OR media',
+  '"human resources" OR recruiter OR "project manager" OR operations OR supervisor OR procurement',
+  'legal OR lawyer OR compliance OR research OR analyst OR laboratory OR scientist',
+  'cleaner OR nanny OR childcare OR "security guard" OR "domestic worker" OR maintenance',
+  'construction OR mason OR carpenter OR painter OR roofer OR installer OR repair',
+  'internship OR "graduate trainee" OR apprenticeship OR temporary OR casual OR "entry level"',
+  'emploi OR recrutement OR "offre emploi" OR empleo OR vacante OR trabajo OR emprego OR vagas OR Stellenangebote',
+  'وظائف OR توظيف OR नौकरी OR भर्ती OR 求人 OR 採用 OR 招聘 OR 工作 OR 채용 OR 구인'
  ]
  candidates={}
  country_counts={}
  for market in markets:
   market_count=0
   for phrase in role_queries:
-   query='"'+phrase+'" "'+market["name"]+'" jobs'
+   query='('+phrase+') "'+market["name"]+'" jobs'
    results=search(query)
    market_count+=len(results)
    for title,url in results:
