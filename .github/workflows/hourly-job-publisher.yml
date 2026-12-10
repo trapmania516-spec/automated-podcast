@@ -15,7 +15,7 @@ on:
 # One workflow run owns the entire scan; never run duplicate publishers together.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -48,9 +48,11 @@ jobs:
       - name: Validate job publisher syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Scan Kenya first, then a rotating batch of international listings
+      - name: Prioritize USA first, then Kenya and other countries
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.8-flash
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
