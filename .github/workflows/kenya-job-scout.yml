@@ -1,0 +1,33 @@
+name: Kenya Casual Job Scout
+
+on:
+  schedule:
+    # 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
+    - cron: "15 2,8,14,20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: kenya-casual-job-scout
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scout-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scout, verify and publish current Kenyan vacancies
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: python scripts/job_scout.py
