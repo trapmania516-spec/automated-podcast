@@ -245,3 +245,11 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .seo-directory-link a{font-weight:800;color:#274d32;text-decoration:underline;text-underline-offset:4px}
 #ai-career{scroll-margin-top:24px}
 @media(max-width:700px){.seo-content-section{padding:48px 18px}.seo-help-grid{grid-template-columns:1fr}.seo-content-inner .seo-intro{font-size:16px}}
+
+/* Worldwide country selector */
+.country-switcher{display:flex;align-items:center;gap:8px;margin:0 4px;white-space:nowrap}
+.country-switcher>span{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#708071}
+.country-switcher select{max-width:205px;min-width:145px;height:38px;padding:7px 30px 7px 10px;border:1px solid #dce5da;border-radius:8px;background:#fff;color:#2d4433;font:600 11px "DM Sans",sans-serif}
+.country-switcher select:focus{outline:2px solid #95b87e;outline-offset:2px}
+@media(max-width:850px){.country-switcher{margin-left:auto}.country-switcher>span{display:none}.country-switcher select{min-width:122px;max-width:150px}}
+@media(max-width:700px){.country-switcher{margin:0;flex:0 0 auto}.country-switcher select{height:38px;min-width:110px;max-width:138px;font-size:10px;padding-inline:7px}}
