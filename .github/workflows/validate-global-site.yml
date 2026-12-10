@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'styles.css'
       - 'country-catalog.json'
+      - '_routes.json'
       - 'functions/**'
       - 'scripts/job_scout.py'
       - '.github/workflows/validate-global-site.yml'
@@ -50,5 +51,18 @@ jobs:
           assert any(item["code"] == "KE" for item in countries)
           assert any(item["code"] == "UG" for item in countries)
           assert any(item["code"] == "US" for item in countries)
-          print(f"Validated {len(countries)} country and territory entries.")
+          with open("_routes.json", encoding="utf-8") as handle:
+              routes = json.load(handle)
+          assert routes.get("version") == 1
+          assert "/*" in routes.get("include", []), "Pages Functions must be enabled for country and root routes"
+          with open("index.html", encoding="utf-8") as handle:
+              homepage = handle.read()
+          assert '<base href="/"> ' not in homepage
+          assert '<base href="/">' in homepage, "Country fallback pages need root-relative assets"
+          assert 'fetch("/cdn-cgi/trace"' in homepage, "Root page needs a geolocation fallback"
+          with open("app.js", encoding="utf-8") as handle:
+              app = handle.read()
+          assert "window.location.pathname.match(/^\\\\/([a-z]{2})" in app or "window.location.pathname.match(/^\\/([a-z]{2})" in app
+          assert "profile.preferred_country_code" not in app, "Saved profile must not override an explicitly opened country URL"
+          print(f"Validated {len(countries)} country and territory entries and country routing.")
           PY
