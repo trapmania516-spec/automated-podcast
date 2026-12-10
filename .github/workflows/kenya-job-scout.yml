@@ -68,9 +68,12 @@ jobs:
               with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
                   event = json.load(event_file)
               commit_message = str((event.get("head_commit") or {}).get("message") or "")
-              match = re.search(r"\\[scout:([A-Z]{2})\\]", commit_message)
-              if match:
-                  requested_code = match.group(1)
+              for token in commit_message.split():
+                  if token.startswith("[scout:") and token.endswith("]"):
+                      candidate_code = token[7:-1].upper()
+                      if len(candidate_code) == 2 and candidate_code.isalpha():
+                          requested_code = candidate_code
+                          break
 
           if requested_code:
               selected = [market for market in markets if market["code"] == requested_code]
