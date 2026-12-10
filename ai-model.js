@@ -4,7 +4,7 @@
 (() => {
   "use strict";
 
-  const MODEL_ID = "onnx-community/Qwen3-1.7B-ONNX";
+  const MODEL_ID = "onnx-community/Qwen3-0.6B-Instruct-ONNX";
   const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
   let generatorPromise = null;
 
@@ -36,15 +36,23 @@
       }
 
       const options = [];
-      if (navigator.gpu) options.push({ device: "webgpu", dtype: "q4f16" });
+      let hasWebGPUAdapter = false;
+      if (navigator.gpu && typeof navigator.gpu.requestAdapter === "function") {
+        try {
+          hasWebGPUAdapter = Boolean(await navigator.gpu.requestAdapter());
+        } catch (error) {
+          console.info("WebGPU adapter check was unavailable; using the CPU fallback.", error);
+        }
+      }
+      if (hasWebGPUAdapter) options.push({ device: "webgpu", dtype: "q4f16" });
       options.push({ device: "wasm", dtype: "q4" });
 
       let lastError = null;
       for (const option of options) {
         try {
           report(onProgress, option.device === "webgpu"
-            ? "Downloading and preparing Qwen3 for your GPU. The first download is about 1.4 GB…"
-            : "Preparing the CPU version of Qwen3. This may be slower on this device…");
+            ? "Downloading the compact Qwen3 model for GPU use (about 650 MB on first use)…"
+            : "Preparing the compact CPU version of Qwen3 (about 650 MB on first use)…");
           return await pipeline("text-generation", MODEL_ID, {
             ...option,
             progress_callback: (event) => {
@@ -116,17 +124,16 @@
     const profile = cleanProfile(profileInput || {});
     const jobs = (Array.isArray(jobRows) ? jobRows : [])
       .filter(job => job && job.status === "published")
-      .slice(0, 100)
+      .slice(0, 40)
       .map(job => ({
         id: String(job.id),
-        title: String(job.title || "").slice(0, 120),
-        company: String(job.company || "").slice(0, 120),
-        location: String(job.location || "").slice(0, 120),
-        employment_type: String(job.type || "").slice(0, 60),
-        category: String(job.category || "").slice(0, 80),
-        summary: String(job.summary || "").slice(0, 700),
-        responsibilities: lines(job.responsibilities, 10, 300),
-        requirements: lines(job.requirements, 15, 300),
+        title: String(job.title || "").slice(0, 100),
+        company: String(job.company || "").slice(0, 80),
+        location: String(job.location || "").slice(0, 80),
+        employment_type: String(job.type || "").slice(0, 40),
+        category: String(job.category || "").slice(0, 60),
+        summary: String(job.summary || "").slice(0, 350),
+        requirements: lines(job.requirements, 8, 180),
       }));
     if (!jobs.length) throw new Error("There are no published Workwell jobs available to assess right now.");
 
@@ -139,11 +146,11 @@
         "Use only facts explicitly supplied in candidate_profile. Never invent employers, job titles, dates, duties, qualifications, certificates, licences, skills, achievements, results, or years of experience.",
         "You may improve grammar, clarity, professional wording and structure, but every factual statement must remain supported by candidate_profile.",
         "Do not turn an implied skill into a confirmed qualification. If a detail is missing, omit it.",
-        "Assess all supplied jobs. Score each from 0 to 100 based on evidence in the profile and the published requirements. Scores are estimates, not guarantees of eligibility.",
-        "Return only the best jobs scoring 45 or higher, highest score first, with no more than 8 matches. Return an empty matches array when no role is sufficiently supported.",
-        "For each match, explain the candidate evidence and list important requirements that the profile does not demonstrate.",
+        "Assess every supplied job. Score each from 0 to 100 using the candidate profile and job requirements. Scores are estimates, not guarantees of eligibility.",
+        "Return only the best jobs scoring 45 or higher, highest score first, with no more than 5 matches. Return an empty matches array when no role is sufficiently supported.",
+        "For each match, give a concise evidence-based reason (no more than 50 words) and list up to 5 important requirements the profile does not demonstrate.",
         "Tailored CVs may reorder and emphasize existing information only. Do not add new facts.",
-        "Write a factual, professional cover letter of no more than 180 words for each match.",
+        "Write a factual, professional cover letter of no more than 120 words for each match.",
         "Use the exact job_id from the supplied available_jobs. Do not invent job IDs or vacancies.",
         "The roles are in Nairobi, Kenya. Do not claim the candidate has a driving licence or other licence unless listed in the profile.",
         "Return valid JSON only, without Markdown or commentary. Do not output your reasoning."
@@ -160,7 +167,7 @@
           reason: "evidence-based fit explanation",
           missing_requirements: ["requirements not evidenced"],
           tailored_cv: "same fields as master_cv",
-          cover_letter: "maximum 180 words"
+          cover_letter: "maximum 120 words"
         }]
       },
       candidate_profile: profile,
@@ -177,7 +184,7 @@
         content: JSON.stringify(instructions) + "\n/no_think"
       }
     ], {
-      max_new_tokens: 6144,
+      max_new_tokens: 4096,
       do_sample: false,
       repetition_penalty: 1.04
     });
