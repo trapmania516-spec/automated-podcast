@@ -86,6 +86,10 @@ jobs:
           assert "def fetch_jobicy_jobs(" in scout
           assert "def prepare_jobicy_candidate(" in scout
           assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
+          assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
+          assert "select_round_robin(kenya_groups,20,\"KENYA\")" in scout
+          assert "select_round_robin(jobicy_groups,8,\"JOBICY\")" in scout
+          assert '"count":"40"' in scout and "min(3,int(source.get(\"max_links\",3)))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
           assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
           assert '"country_code":"KE"' in scout
@@ -102,11 +106,12 @@ jobs:
               workflow = handle.read()
           assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
           assert "python -u scripts/job_scout.py" in workflow
+          assert "Scan Kenya first" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
           assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
-          assert "cancel-in-progress: true" in workflow
+          assert "cancel-in-progress: false" in workflow, "Active hourly scans must not be cancelled by routine commits"
           assert not Path(".github/workflows/kenya-job-scout.yml").exists(), "Old country-agent workflow must be deleted"
 
           with open("_routes.json", encoding="utf-8") as handle:
@@ -128,7 +133,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds, {len(kenya_sources)} Kenyan local sources, and one hourly publisher.")
+          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds, {len(kenya_sources)} Kenyan local sources, and bounded hourly publishing batches.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets

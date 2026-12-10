@@ -16,7 +16,7 @@ on:
 # One workflow run owns the entire scan; never run duplicate publishers together.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -49,7 +49,7 @@ jobs:
       - name: Validate job publisher syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Scan all 50 configured country feeds, rewrite and publish jobs
+      - name: Scan Kenya first, then a rotating batch of international listings
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

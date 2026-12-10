@@ -42,41 +42,30 @@ def load_job_sources():
 
 def fetch_jobicy_jobs(market,geo_slug,catalogue):
  base=str(catalogue["api_base"]).rstrip("/")
+ params={"count":"40","geo":geo_slug,"order":"newest"}
+ url=base+"?"+urllib.parse.urlencode(params)
+ request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
+ with urllib.request.urlopen(request,timeout=35) as response:
+  payload=json.loads(response.read(12000000))
+ if payload.get("success") is False:
+  raise RuntimeError("Jobicy source returned an error: "+str(payload.get("error") or payload.get("statusCode")))
+ page_jobs=payload.get("jobs",[])
+ if not isinstance(page_jobs,list):
+  raise RuntimeError("Jobicy source response did not contain a jobs array.")
  jobs=[]
- cursor=None
- page=0
  seen=set()
- while True:
-  params={"count":"100","geo":geo_slug,"order":"newest"}
-  if cursor:
-   params["cursor"]=cursor
-  url=base+"?"+urllib.parse.urlencode(params)
-  request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
-  with urllib.request.urlopen(request,timeout=45) as response:
-   payload=json.loads(response.read(20000000))
-  if payload.get("success") is False:
-   raise RuntimeError("Jobicy source returned an error: "+str(payload.get("error") or payload.get("statusCode")))
-  page_jobs=payload.get("jobs",[])
-  if not isinstance(page_jobs,list):
-   raise RuntimeError("Jobicy source response did not contain a jobs array.")
-  page+=1
-  for job in page_jobs:
-   if not isinstance(job,dict):
-    continue
-   title=str(job.get("jobTitle") or "").strip()
-   source_url=str(job.get("url") or "").strip()
-   job_id=str(job.get("id") or source_url)
-   if not title or not source_url.startswith("https://") or job_id in seen:
-    continue
-   seen.add(job_id)
-   jobs.append(job)
-  cursor=payload.get("nextCursor")
-  print("JOBICY PAGE",market["code"],"page",page,"received",len(page_jobs),"usable",len(jobs))
-  if not cursor:
-   break
-  time.sleep(1)
- print("JOBICY SOURCE",market["code"],market["name"],"geo",geo_slug,"total listings",len(jobs))
+ for job in page_jobs:
+  if not isinstance(job,dict):continue
+  title=str(job.get("jobTitle") or "").strip()
+  source_url=str(job.get("url") or "").strip()
+  job_id=str(job.get("id") or source_url)
+  if not title or not source_url.startswith("https://") or job_id in seen:continue
+  seen.add(job_id)
+  jobs.append(job)
+ print("JOBICY SOURCE",market["code"],market["name"],"newest page listings",len(jobs))
  return jobs
+
+
 
 
 class KenyaSourcePageParser(HTMLParser):
@@ -188,34 +177,30 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    print("KENYA SOURCE SKIPPED NON-HTML",source["name"],job_url)
    return None
   meta=parser.meta
-  title=(title_hint or meta.get("og:title") or meta.get("twitter:title") or "").strip()
+  title=(meta.get("og:title") or meta.get("twitter:title") or title_hint or "").strip()
   if not title or title.lower() in {"advert details","apply now","download","read more"}:
    title=meta.get("og:title") or meta.get("twitter:title") or ""
   if not title and source.get("kind")=="psc":
    visible_text=" ".join(parser.text)
-   designation=re.search(r"Designation\s*:?\s*(.{5,120}?)(?=Job Scale|Area of Study|Minimum Award Requirement|Number of Vacancies|Terms of Service|Experience required|$)",visible_text,re.I)
+   designation=re.search(r"Designation\\s*:?\\s*(.{5,120}?)(?=Job Scale|Area of Study|Minimum Award Requirement|Number of Vacancies|Terms of Service|Experience required|$)",visible_text,re.I)
    if designation:title=designation.group(1).strip(" :*")
-  title=re.sub(r"\s*[|–-]\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
+  title=re.sub(r"\\s*[|–-]\\s*(MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",title,flags=re.I).strip()
   title=title[:120]
   if not title:
    print("KENYA SOURCE SKIPPED NO TITLE",source["name"],job_url)
    return None
-  page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url+"\n"+ " ".join(parser.text)
+  page_text="Source: "+source["name"]+"\\nCountry: Kenya\\nJob title: "+title+"\\nOriginal listing: "+job_url+"\\n"+" ".join(parser.text)
   page_text=page_text[:18000]
   if len(page_text)<45:
-   page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url
+   page_text="Source: "+source["name"]+"\\nCountry: Kenya\\nJob title: "+title+"\\nOriginal listing: "+job_url
   image_candidates=[]
   image_url=meta.get("og:image") or meta.get("twitter:image")
   if image_url and image_url.startswith("https://"):
    image_candidates=[{"url":image_url,"alt":title}]
-  already_exists=False
-  exists_error=None
-  try:already_exists=exists(job_url)
-  except Exception as error:exists_error=error
   return {
    "title":title,"url":job_url,"market":market,"final":job_url,
    "page_text":page_text,"image_candidates":image_candidates,
-   "already_exists":already_exists,"exists_error":exists_error,
+   "already_exists":False,"exists_error":None,
    "source_name":source["name"],
    "source_fields":{
     "title":title,"employer":"","country_code":"KE","location":"Kenya",
@@ -232,14 +217,15 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
   print("KENYA DETAIL ERROR",source.get("name"),job_url,str(error)[:180])
   return None
 
+
+
 def fetch_kenya_source_jobs(source,market):
  try:
   _,parser=fetch_kenya_source_page(source["url"])
  except Exception as error:
   print("KENYA SOURCE ERROR",source["name"],source["url"],str(error)[:180])
   return []
- if not parser:
-  return []
+ if not parser:return []
  candidates=[]
  seen=set()
  for link in parser.links:
@@ -249,14 +235,16 @@ def fetch_kenya_source_jobs(source,market):
   seen.add(absolute)
   hint=str(link.get("text") or link.get("title") or "").strip()
   candidates.append((absolute,hint))
-  if len(candidates)>=int(source.get("max_links",15)):break
+  # Inspect only the newest few links on each site per hourly cycle.
+  if len(candidates)>=min(3,int(source.get("max_links",3))):break
  if not candidates:
   print("KENYA SOURCE NO LISTINGS",source["name"],source["url"])
   return []
  print("KENYA SOURCE LINKS",source["name"],len(candidates))
- with ThreadPoolExecutor(max_workers=min(8,len(candidates))) as pool:
+ with ThreadPoolExecutor(max_workers=min(2,len(candidates))) as pool:
   prepared=list(pool.map(lambda item:prepare_kenya_source_candidate(source,item[0],item[1],market),candidates))
  return [item for item in prepared if item]
+
 
 
 def prepare_jobicy_candidate(job,market):
@@ -296,15 +284,9 @@ def prepare_jobicy_candidate(job,market):
   "salary_max":job.get("salaryMax") if isinstance(job.get("salaryMax"),(int,float)) else None,
   "company_info":"Source: Jobicy. Open the original Jobicy listing for the complete vacancy and application instructions."
  }
- already_exists=False
- exists_error=None
- try:
-  already_exists=exists(url)
- except Exception as error:
-  exists_error=error
  return {"title":title,"url":url,"market":market,"final":url,
-         "page_text":source_text,"image_candidates":[],"already_exists":already_exists,
-         "exists_error":exists_error,"source_fields":source_fields}
+         "page_text":source_text,"image_candidates":[],"already_exists":False,
+         "exists_error":None,"source_name":"Jobicy","source_fields":source_fields}
 
 def load_markets():
  catalogue_path=pathlib.Path(__file__).resolve().parents[1]/"country-catalog.json"
@@ -425,6 +407,39 @@ def exists(url):
  q=urllib.request.Request(TABLE+"?"+p,headers={"apikey":KEY,"Authorization":"Bearer "+KEY})
  with urllib.request.urlopen(q,timeout=20) as r:return bool(json.loads(r.read()))
 
+
+def mark_existing_sources(items):
+ urls=list(dict.fromkeys(str(item.get("final") or item.get("url") or "") for item in items))
+ urls=[url for url in urls if url.startswith("https://")]
+ existing=set()
+ errors={}
+ for offset in range(0,len(urls),50):
+  batch=urls[offset:offset+50]
+  values=",".join(json.dumps(url,ensure_ascii=False) for url in batch)
+  params=urllib.parse.urlencode({"select":"source_url","source_url":"in.("+values+")"})
+  request=urllib.request.Request(TABLE+"?"+params,headers={"apikey":KEY,"Authorization":"Bearer "+KEY})
+  try:
+   with urllib.request.urlopen(request,timeout=25) as response:
+    rows=json.loads(response.read())
+   existing.update(str(row.get("source_url") or "") for row in rows if isinstance(row,dict))
+  except Exception as error:
+   print("BATCH DUPLICATE CHECK FALLBACK",len(batch),str(error)[:180])
+   with ThreadPoolExecutor(max_workers=min(8,len(batch))) as pool:
+    results=list(pool.map(lambda url:check_one_source_url(url),batch))
+   for url,result,error_item in results:
+    if error_item is not None:errors[url]=error_item
+    elif result:existing.add(url)
+ for item in items:
+  url=str(item.get("final") or item.get("url") or "")
+  item["already_exists"]=url in existing
+  item["exists_error"]=errors.get(url)
+ print("BATCH DUPLICATE CHECK",len(urls),"URLs",len(existing),"already published",len(errors),"check errors")
+ return existing
+
+def check_one_source_url(url):
+ try:return url,exists(url),None
+ except Exception as error:return url,False,error
+
 CURRENCY_MARKERS={
  "KES":[r"\bKES\b",r"\bKSh\b",r"\bKenyan shillings?\b"],
  "UGX":[r"\bUGX\b",r"\bUSh\b",r"\bUgandan shillings?\b"],
@@ -501,7 +516,13 @@ def publish(j,url,market,source_text=""):
   "status":"published","source_type":"ai_assisted","source_url":url,"image_url":img
  }
  req=urllib.request.Request(TABLE,data=json.dumps(row).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=representation"},method="POST")
- with urllib.request.urlopen(req,timeout=25) as r:return json.loads(r.read())
+ try:
+  with urllib.request.urlopen(req,timeout=25) as r:return json.loads(r.read())
+ except urllib.error.HTTPError as error:
+  try:detail=error.read(4000).decode("utf-8",errors="replace")
+  except Exception:detail=""
+  print("SUPABASE INSERT HTTP ERROR",error.code,detail[:1200])
+  raise
 
 def process_prepared_candidate(item,all_markets,valid_codes):
  title=item["title"]; market=item["market"]; final=item["final"]; page_text=item["page_text"]
@@ -560,49 +581,107 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   print("ERROR",market["code"],title,str(error)[:220])
   return "failed"
 
+def select_round_robin(groups,limit,label):
+ keys=[key for key in groups if groups[key]]
+ if not keys or limit<=0:return []
+ rotation=int(time.time()//3600)%len(keys)
+ keys=keys[rotation:]+keys[:rotation]
+ selected=[]
+ duplicates=0
+ errors=0
+ while len(selected)<limit:
+  found=False
+  for key in keys:
+   queue=groups.get(key,[])
+   while queue and queue[0].get("already_exists"):
+    queue.pop(0)
+    duplicates+=1
+   while queue and queue[0].get("exists_error") is not None:
+    item=queue.pop(0)
+    errors+=1
+    print("DUPLICATE CHECK FAILED CLOSED",label,item.get("final"),str(item["exists_error"])[:160])
+   if queue:
+    selected.append(queue.pop(0))
+    found=True
+    if len(selected)>=limit:break
+  if not found:break
+ print("BATCH SELECTION",label,"selected",len(selected),"duplicates",duplicates,"duplicate_check_errors",errors,"limit",limit)
+ return selected
+
 def main():
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
  markets=[market for market in all_markets if market["code"] in source_slugs]
  if not markets:
   raise RuntimeError("No searchable countries have a configured public job source.")
- print("SOURCE-FIRST SCOUT",source_catalogue["provider"],
-       "| configured country markets:",len(markets),
-       "| source type:",source_catalogue.get("feed_type"),
-       "| no Bing or Google search queries will be used.")
  valid_codes={market["code"] for market in all_markets}
+ print("HOURLY SOURCE-FIRST PUBLISHER",
+       "| Kenya local sources first",
+       "| configured Jobicy countries:",len(markets),
+       "| one rotating batch per hour",
+       "| no search engines")
+
  prepared=[]
- for market in markets:
-  geo_slug=source_slugs[market["code"]]
-  try:
-   source_jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
-  except Exception as source_error:
-   print("SOURCE FEED ERROR",market["code"],str(source_error)[:240])
-   continue
-  with ThreadPoolExecutor(max_workers=min(10,max(1,len(source_jobs)))) as source_pool:
-   market_prepared=list(source_pool.map(
-    lambda job:prepare_jobicy_candidate(job,market),source_jobs
-   ))
-  prepared.extend(market_prepared)
-  print("COUNTRY SOURCE COMPLETE",market["code"],"listings",len(source_jobs),
-        "duplicates",sum(1 for item in market_prepared if item["already_exists"]))
  kenya_market=next((market for market in all_markets if market["code"]=="KE"),None)
  kenya_sources=source_catalogue.get("kenya_sources",[])
  if kenya_market and kenya_sources:
   print("KENYA LOCAL SOURCES START",len(kenya_sources))
-  for source in kenya_sources:
-   prepared.extend(fetch_kenya_source_jobs(source,kenya_market))
-  print("KENYA LOCAL SOURCES COMPLETE",len(kenya_sources),"sources checked")
- print("TOTAL SOURCE LISTINGS READY:",len(prepared))
- print("REWRITING AND PUBLISHING WITH TWO LOCAL AI WORKERS...")
- with ThreadPoolExecutor(max_workers=min(2,max(1,len(prepared)))) as ai_pool:
+  with ThreadPoolExecutor(max_workers=8) as source_pool:
+   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
+  kenya_candidates=[item for source_items in source_results for item in source_items]
+  print("KENYA LOCAL CANDIDATES DISCOVERED",len(kenya_candidates))
+  jobicy_candidates=[]
+  print("CHECKING KENYA SOURCE DUPLICATES")
+  mark_existing_sources(kenya_candidates)
+  kenya_groups={}
+  for item in kenya_candidates:
+   kenya_groups.setdefault(item.get("source_name") or "Kenya",[]).append(item)
+  kenya_selected=select_round_robin(kenya_groups,20,"KENYA")
+  prepared.extend(kenya_selected)
+  print("KENYA LOCAL SOURCES COMPLETE",len(kenya_sources),"sources checked","selected",len(kenya_selected))
+ else:
+  print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
+
+ print("JOBICY GLOBAL SOURCE SCAN START",len(markets),"markets")
+ def collect_market(market):
+  try:
+   source_jobs=fetch_jobicy_jobs(market,source_slugs[market["code"]],source_catalogue)
+   candidates=[prepare_jobicy_candidate(job,market) for job in source_jobs]
+   return market["code"],candidates,None
+  except Exception as error:
+   return market["code"],[],error
+ with ThreadPoolExecutor(max_workers=8) as source_pool:
+  market_results=list(source_pool.map(collect_market,markets))
+ jobicy_groups={}
+ for code,candidates,error in market_results:
+  if error is not None:
+   print("SOURCE FEED ERROR",code,str(error)[:200])
+  jobicy_groups[code]=candidates
+ jobicy_candidates=[item for group in jobicy_groups.values() for item in group]
+ print("JOBICY NEWEST-PAGE CANDIDATES",len(jobicy_candidates))
+ mark_existing_sources(jobicy_candidates)
+ jobicy_selected=select_round_robin(jobicy_groups,8,"JOBICY")
+ prepared.extend(jobicy_selected)
+
+ print("TOTAL NEW JOBS SELECTED FOR AI REWRITE:",len(prepared),
+       "| Kenya:",len(kenya_selected) if kenya_market and kenya_sources else 0,
+       "| other countries:",len(jobicy_selected))
+ if not prepared:
+  print("NO NEW JOBS FOUND IN THIS HOURLY CYCLE")
+  return
+ print("REWRITING AND PUBLISHING",len(prepared),"jobs with two local AI workers...")
+ with ThreadPoolExecutor(max_workers=min(2,len(prepared))) as ai_pool:
   outcomes=list(ai_pool.map(lambda item:process_prepared_candidate(item,all_markets,valid_codes),prepared))
  published=outcomes.count("published")
  skipped=outcomes.count("skipped")
  failed=outcomes.count("failed")
- print(f"RESULT published={published} skipped={skipped} failed={failed} source_listings={len(prepared)} country_markets={len(markets)+(1 if source_catalogue.get('kenya_sources') else 0)} provider={source_catalogue['provider']}")
- if failed>max(10,len(prepared)//2):
-  raise SystemExit("High error rate: review this source-first scout run.")
+ print(f"RESULT published={published} skipped={skipped} failed={failed} selected={len(prepared)} Kenya_sources={len(kenya_sources)} Jobicy_markets={len(markets)}")
+ if failed>max(8,len(prepared)//2):
+  raise SystemExit("High publish error rate: review the Supabase and source response details.")
+
+
+if __name__=="__main__":
+ main()
 
 
 if __name__=="__main__":
