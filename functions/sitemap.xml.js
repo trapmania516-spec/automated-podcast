@@ -38,7 +38,8 @@ export async function onRequest(context) {
 
     const jobs = await response.json();
     const entries = [
-      '<url><loc>' + SITE_URL + '/</loc></url>'
+      '<url><loc>' + SITE_URL + '/</loc></url>',
+      '<url><loc>' + SITE_URL + '/jobs/</loc></url>'
     ];
 
     for (const job of (Array.isArray(jobs) ? jobs : [])) {
