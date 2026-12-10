@@ -327,6 +327,7 @@ function applyCountryPresentation(country){
  const code=String(country.code||"KE").toUpperCase();
  const name=String(country.name||"Kenya");
  const flag=String(country.flag||"");
+ const hue=(code.charCodeAt(0)*37+code.charCodeAt(1)*17)%360;
  const data=Array.isArray(jobs)?jobs:[];
  const categories=countryCounts(data.map(job=>job.category),3).map(item=>item.label);
  const countText=data.length+" published local "+(data.length===1?"vacancy":"vacancies");
@@ -345,6 +346,7 @@ function applyCountryPresentation(country){
  if(canonical)canonical.href=window.location.origin+"/"+code.toLowerCase()+"/";
  const robots=document.querySelector('meta[name="robots"]');
  if(robots)robots.content=data.length?"index,follow,max-image-preview:large":"noindex,follow";
+ const hero=document.querySelector(".hero");if(hero){hero.classList.add("country-hero");hero.style.setProperty("--country-hue",String(hue));}
  const eyebrow=document.querySelector(".hero .eyebrow");
  if(eyebrow)eyebrow.textContent=(flag?flag+" ":"")+name.toUpperCase()+" JOB MARKET";
  const heading=document.querySelector(".hero h1");
@@ -367,6 +369,8 @@ function applyCountryPresentation(country){
  const seoHeading=$("seo-content-title");if(seoHeading)seoHeading.textContent="Find current jobs in "+name;
  const seoIntro=document.querySelector(".seo-intro");if(seoIntro)seoIntro.textContent=data.length?"Casual Jobs displays "+countText+" assigned to "+name+"."+ (categories.length?" Categories include "+categories.join(", ")+".":"")+" Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing.":"This is the dedicated Casual Jobs homepage for "+name+". It displays only vacancies assigned to "+name+", with local job locations and salary details supplied by employers. New roles will appear here when published.";
  const categoryBlock=document.querySelector(".seo-category-block");if(categoryBlock){const listed=countryCounts(data.map(job=>job.category),12);categoryBlock.innerHTML='<h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(listed.length?listed.map(item=>'<span class="seo-country-category">'+esc(item.label)+'</span>').join(""):'<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+'</div>';}
+ document.querySelectorAll('a[href="/jobs/"]').forEach(link=>{link.href="/"+code.toLowerCase()+"/#jobs";});
+ const directoryLink=document.querySelector(".seo-directory-link a");if(directoryLink){directoryLink.href="/"+code.toLowerCase()+"/#jobs";directoryLink.textContent="Browse jobs in "+name+" →";}
  const emptyHeading=$("emptyState")?.querySelector("h3");if(emptyHeading)emptyHeading.textContent="No published vacancies in "+name+" just yet";
  const emptyCopy=$("emptyState")?.querySelector("p");if(emptyCopy)emptyCopy.textContent="This is the "+name+" vacancy board. It only shows jobs assigned to "+name+". New local roles will appear here when published.";
  const aiKicker=document.querySelector("#ai-career .section-kicker");if(aiKicker)aiKicker.textContent="CASUAL JOBS IN "+name.toUpperCase()+" · AI CAREER ASSISTANT · INVITATION ONLY";
