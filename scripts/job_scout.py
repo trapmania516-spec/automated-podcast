@@ -54,6 +54,9 @@ LOCAL_MODEL_CONFIGS={
  },
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
+MIN_JOBS_PER_COUNTRY=5
+JOBICY_PAGE_SIZE=100
+JOBICY_MAX_PAGES=3
 # All six models perform inference inside this runner; no hosted AI inference APIs are used.
 LOCAL_LLMS={}
 MODEL_LOCK=threading.Lock()
@@ -87,30 +90,38 @@ def load_job_sources():
 
 def fetch_jobicy_jobs(market,geo_slug,catalogue):
  base=str(catalogue["api_base"]).rstrip("/")
- params={"count":"40","geo":geo_slug,"order":"newest"}
- url=base+"?"+urllib.parse.urlencode(params)
- request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
- with urllib.request.urlopen(request,timeout=35) as response:
-  payload=json.loads(response.read(12000000))
- if payload.get("success") is False:
-  raise RuntimeError("Jobicy source returned an error: "+str(payload.get("error") or payload.get("statusCode")))
- page_jobs=payload.get("jobs",[])
- if not isinstance(page_jobs,list):
-  raise RuntimeError("Jobicy source response did not contain a jobs array.")
  jobs=[]
  seen=set()
- for job in page_jobs:
-  if not isinstance(job,dict):continue
-  title=str(job.get("jobTitle") or "").strip()
-  source_url=str(job.get("url") or "").strip()
-  job_id=str(job.get("id") or source_url)
-  if not title or not source_url.startswith("https://") or job_id in seen:continue
-  seen.add(job_id)
-  jobs.append(job)
- print("JOBICY SOURCE",market["code"],market["name"],"newest page listings",len(jobs))
+ cursor=None
+ for page_number in range(1,JOBICY_MAX_PAGES+1):
+  params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug,"order":"newest"}
+  if cursor:
+   params["cursor"]=cursor
+  url=base+"?"+urllib.parse.urlencode(params)
+  request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
+  with urllib.request.urlopen(request,timeout=35) as response:
+   payload=json.loads(response.read(12000000))
+  if payload.get("success") is False:
+   raise RuntimeError("Jobicy source returned an error: "+str(payload.get("error") or payload.get("statusCode")))
+  page_jobs=payload.get("jobs",[])
+  if not isinstance(page_jobs,list):
+   raise RuntimeError("Jobicy source response did not contain a jobs array.")
+  page_added=0
+  for job in page_jobs:
+   if not isinstance(job,dict):continue
+   title=str(job.get("jobTitle") or "").strip()
+   source_url=str(job.get("url") or "").strip()
+   job_id=str(job.get("id") or source_url)
+   if not title or not source_url.startswith("https://") or job_id in seen:continue
+   seen.add(job_id)
+   jobs.append(job)
+   page_added+=1
+  print("JOBICY SOURCE PAGE",market["code"],market["name"],"page",page_number,"items",len(page_jobs),"unique added",page_added)
+  cursor=str(payload.get("nextCursor") or "").strip()
+  if not cursor:
+   break
+ print("JOBICY SOURCE COMPLETE",market["code"],market["name"],"unique newest listings",len(jobs),"pages scanned",page_number)
  return jobs
-
-
 
 
 class KenyaSourcePageParser(HTMLParser):
@@ -717,10 +728,9 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   if employment_type not in ("Full-time","Part-time","Contract","To be confirmed"):
    employment_type="To be confirmed"
   category=str(j.get("category") or "").strip()[:80] or fallback_category(job_title)
-  code=str(j.get("country_code") or "").strip().upper()
-  if not re.fullmatch(r"[A-Z]{2}",code) or code not in valid_codes:
-   code=market["code"]
-  market_for_publish=next((m for m in all_markets if m["code"]==code),market)
+  # Attribute each listing to the country feed that supplied it so country quotas remain measurable.
+  code=market["code"]
+  market_for_publish=market
   j["title"]=job_title; j["employer"]=employer; j["location"]=location
   j["summary"]=summary; j["employment_type"]=employment_type
   j["category"]=category; j["country_code"]=code
@@ -780,52 +790,28 @@ def main():
  if not markets:
   raise RuntimeError("No searchable countries have a configured public job source.")
  valid_codes={market["code"] for market in all_markets}
+ market_by_code={market["code"]:market for market in all_markets}
  print("HOURLY SOURCE-FIRST PUBLISHER",
-       "| USA feed first",
-       "| Kenya local sources second",
-       "| remaining configured countries after that",
-       "| 28-job maximum per hour",
-       "| Local model order:",",".join(LOCAL_MODEL_ORDER),
-       "| Local AI backup chain:",",".join(LOCAL_MODEL_ORDER))
+       "| USA processed first",
+       "| Kenya local sources included",
+       "| five-job target per configured source country",
+       "| maximum",JOBICY_PAGE_SIZE*JOBICY_MAX_PAGES,"Jobicy listings scanned per country feed",
+       "| Local model order:",",".join(LOCAL_MODEL_ORDER))
 
- prepared=[]
- usa_market=next((market for market in all_markets if market["code"]=="US"),None)
- usa_candidates=[]
+ country_groups={market["code"]:[] for market in markets}
+
+ # Keep the USA scan first, but do not give it a larger publishing allocation.
+ usa_market=market_by_code.get("US")
  if usa_market and "US" in source_slugs:
   print("USA FIRST SOURCE FEED START",source_slugs["US"])
   try:
    usa_jobs=fetch_jobicy_jobs(usa_market,source_slugs["US"],source_catalogue)
-   usa_candidates=[prepare_jobicy_candidate(job,usa_market) for job in usa_jobs]
+   country_groups["US"]=[prepare_jobicy_candidate(job,usa_market) for job in usa_jobs]
   except Exception as error:
    print("USA SOURCE FEED ERROR",str(error)[:220])
-  print("USA NEWEST-PAGE CANDIDATES",len(usa_candidates))
-  mark_existing_sources(usa_candidates)
-  usa_groups={"US":usa_candidates}
-  usa_selected=select_round_robin(usa_groups,20,"USA PRIORITY")
-  prepared.extend(usa_selected)
+  print("USA CANDIDATES DISCOVERED",len(country_groups.get("US",[])))
  else:
-  usa_selected=[]
   print("USA SOURCE FEED CONFIGURATION MISSING")
-
- kenya_market=next((market for market in all_markets if market["code"]=="KE"),None)
- kenya_sources=source_catalogue.get("kenya_sources",[])
- if kenya_market and kenya_sources:
-  print("KENYA LOCAL SOURCES START",len(kenya_sources))
-  with ThreadPoolExecutor(max_workers=8) as source_pool:
-   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
-  kenya_candidates=[item for source_items in source_results for item in source_items]
-  print("KENYA LOCAL CANDIDATES DISCOVERED",len(kenya_candidates))
-  print("CHECKING KENYA SOURCE DUPLICATES")
-  mark_existing_sources(kenya_candidates)
-  kenya_groups={}
-  for item in kenya_candidates:
-   kenya_groups.setdefault(item.get("source_name") or "Kenya",[]).append(item)
-  kenya_selected=select_round_robin(kenya_groups,min(4,max(0,28-len(prepared))),"KENYA")
-  prepared.extend(kenya_selected)
-  print("KENYA LOCAL SOURCES COMPLETE",len(kenya_sources),"sources checked","selected",len(kenya_selected))
- else:
-  kenya_selected=[]
-  print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
 
  other_markets=[market for market in markets if market["code"] not in ("US","KE")]
  print("OTHER COUNTRY JOBICY SOURCE SCAN START",len(other_markets),"markets")
@@ -838,34 +824,144 @@ def main():
    return market["code"],[],error
  with ThreadPoolExecutor(max_workers=8) as source_pool:
   market_results=list(source_pool.map(collect_market,other_markets))
- other_groups={}
  for code,candidates,error in market_results:
   if error is not None:
    print("SOURCE FEED ERROR",code,str(error)[:200])
-  other_groups[code]=candidates
- other_candidates=[item for group in other_groups.values() for item in group]
- print("OTHER COUNTRY NEWEST-PAGE CANDIDATES",len(other_candidates))
- mark_existing_sources(other_candidates)
- other_limit=max(0,28-len(prepared))
- other_selected=select_round_robin(other_groups,other_limit,"OTHER COUNTRIES")
- prepared.extend(other_selected)
+  country_groups[code]=candidates
+  print("COUNTRY CANDIDATES",code,len(candidates))
 
- print("TOTAL NEW JOBS SELECTED FOR AI REWRITE:",len(prepared),
-       "| USA:",len(usa_selected),
-       "| Kenya:",len(kenya_selected),
-       "| other countries:",len(other_selected))
- if not prepared:
-  print("NO NEW JOBS FOUND IN THIS HOURLY CYCLE")
-  return
- print("REWRITING AND PUBLISHING",len(prepared),"jobs using six local CPU models only...")
- with ThreadPoolExecutor(max_workers=min(2,len(prepared))) as ai_pool:
-  outcomes=list(ai_pool.map(lambda item:process_prepared_candidate(item,all_markets,valid_codes),prepared))
- published=outcomes.count("published")
- skipped=outcomes.count("skipped")
- failed=outcomes.count("failed")
- print(f"RESULT published={published} skipped={skipped} failed={failed} selected={len(prepared)} USA={len(usa_selected)} Kenya_sources={len(kenya_sources)} Jobicy_markets={len(other_markets)+1}")
- if failed>max(8,len(prepared)//2):
+ kenya_market=market_by_code.get("KE")
+ kenya_sources=source_catalogue.get("kenya_sources",[])
+ if kenya_market and kenya_sources:
+  print("KENYA LOCAL SOURCES START",len(kenya_sources))
+  with ThreadPoolExecutor(max_workers=8) as source_pool:
+   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
+  kenya_candidates=[item for source_items in source_results for item in source_items]
+  country_groups["KE"]=kenya_candidates
+  print("KENYA LOCAL CANDIDATES DISCOVERED",len(kenya_candidates))
+ else:
+  country_groups["KE"]=[]
+  print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
+
+ # Check all discovered source URLs once, then assign any cross-feed worldwide vacancy
+ # to its first country only. Never duplicate the same source listing across countries.
+ all_candidates=[item for group in country_groups.values() for item in group]
+ print("TOTAL SOURCE CANDIDATES BEFORE DUPLICATE CHECK",len(all_candidates))
+ mark_existing_sources(all_candidates)
+
+ ordered_country_codes=[]
+ if "US" in country_groups:
+  ordered_country_codes.append("US")
+ if "KE" in country_groups:
+  ordered_country_codes.append("KE")
+ ordered_country_codes.extend(sorted(code for code in country_groups if code not in ("US","KE")))
+
+ queues={}
+ claimed_source_urls=set()
+ duplicate_count=0
+ duplicate_check_errors=0
+ cross_country_duplicates=0
+ for code in ordered_country_codes:
+  queue=[]
+  for item in country_groups.get(code,[]):
+   source_url=str(item.get("final") or item.get("url") or "").strip()
+   if not source_url:
+    continue
+   if source_url in claimed_source_urls:
+    cross_country_duplicates+=1
+    print("SKIP CROSS-COUNTRY DUPLICATE SOURCE",code,source_url)
+    continue
+   claimed_source_urls.add(source_url)
+   if item.get("exists_error") is not None:
+    duplicate_check_errors+=1
+    print("DUPLICATE CHECK FAILED CLOSED",code,source_url,str(item["exists_error"])[:160])
+    continue
+   if item.get("already_exists"):
+    duplicate_count+=1
+    continue
+   queue.append(item)
+  queues[code]=queue
+
+ published_by_country={code:0 for code in ordered_country_codes}
+ attempted_by_country={code:0 for code in ordered_country_codes}
+ skipped_by_country={code:0 for code in ordered_country_codes}
+ failed_by_country={code:0 for code in ordered_country_codes}
+ candidate_count_by_country={code:len(queues.get(code,[])) for code in ordered_country_codes}
+ total_candidates=sum(candidate_count_by_country.values())
+ quota_target=len(ordered_country_codes)*MIN_JOBS_PER_COUNTRY
+ print("COUNTRY QUOTA PLAN",
+       "| configured country sources:",len(ordered_country_codes),
+       "| target per country:",MIN_JOBS_PER_COUNTRY,
+       "| target new posts when sources permit:",quota_target,
+       "| fresh unique candidates:",total_candidates,
+       "| existing duplicates:",duplicate_count,
+       "| cross-country duplicate URLs:",cross_country_duplicates,
+       "| duplicate-check errors:",duplicate_check_errors)
+
+ # Process one candidate per under-quota country per round. If a candidate is
+ # rejected or fails, try the next source listing until the country reaches five
+ # successful inserts or its available unique source queue is exhausted.
+ with ThreadPoolExecutor(max_workers=2) as ai_pool:
+  while True:
+   round_items=[]
+   for code in ordered_country_codes:
+    if published_by_country[code]>=MIN_JOBS_PER_COUNTRY:
+     continue
+    queue=queues.get(code,[])
+    if queue:
+     round_items.append((code,queue.pop(0)))
+   if not round_items:
+    break
+   print("COUNTRY QUOTA ROUND",[(code,item["title"]) for code,item in round_items])
+   outcomes=list(ai_pool.map(
+    lambda pair:process_prepared_candidate(pair[1],all_markets,valid_codes),
+    round_items
+   ))
+   for (code,item),outcome in zip(round_items,outcomes):
+    attempted_by_country[code]+=1
+    if outcome=="published":
+     published_by_country[code]+=1
+    elif outcome=="skipped":
+     skipped_by_country[code]+=1
+    else:
+     failed_by_country[code]+=1
+   print("COUNTRY QUOTA PROGRESS",
+         "published",sum(published_by_country.values()),
+         "target",quota_target,
+         "countries meeting target",sum(1 for code in ordered_country_codes if published_by_country[code]>=MIN_JOBS_PER_COUNTRY),
+         "of",len(ordered_country_codes))
+
+ total_published=sum(published_by_country.values())
+ total_attempted=sum(attempted_by_country.values())
+ total_skipped=sum(skipped_by_country.values())
+ total_failed=sum(failed_by_country.values())
+ shortfalls=[]
+ for code in ordered_country_codes:
+  posted=published_by_country[code]
+  remaining=len(queues.get(code,[]))
+  print("COUNTRY QUOTA",code,"published",str(posted)+"/"+str(MIN_JOBS_PER_COUNTRY),
+        "attempted",attempted_by_country[code],
+        "skipped",skipped_by_country[code],
+        "failed",failed_by_country[code],
+        "fresh_candidates_left",remaining)
+  if posted<MIN_JOBS_PER_COUNTRY:
+   shortfalls.append((code,posted,remaining))
+ print("RESULT published="+str(total_published),
+       "skipped="+str(total_skipped),
+       "failed="+str(total_failed),
+       "attempted="+str(total_attempted),
+       "countries="+str(len(ordered_country_codes)),
+       "target_per_country="+str(MIN_JOBS_PER_COUNTRY),
+       "target_total="+str(quota_target))
+ if shortfalls:
+  print("COUNTRY QUOTA SHORTFALL: the source did not provide enough distinct valid vacancies to reach five for every country:",
+        shortfalls)
+ else:
+  print("ALL CONFIGURED COUNTRY SOURCES REACHED THE FIVE-JOB TARGET.")
+ if total_attempted and total_failed>max(8,total_attempted//2):
   raise SystemExit("High publish error rate: review the six local models, Supabase and source response details.")
+
+
 
 
 if __name__=="__main__":
