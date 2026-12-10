@@ -53,8 +53,17 @@ def publish(j,url):
  typ=j.get("employment_type")
  if typ not in ("Full-time","Part-time","Contract","To be confirmed"):typ="To be confirmed"
  img=j.get("image_url")
- if not isinstance(img,str) or not img.startswith("https://"):img=None
- row={"employer_id":None,"title":j["title"].strip(),"company":j["employer"].strip(),"location":j["location"].strip()[:120],"is_remote":False,"employment_type":typ,"category":str(j.get("category") or "General Labour")[:80],"currency":"KES","salary_min":j.get("salary_min") if isinstance(j.get("salary_min"),(int,float)) else None,"salary_max":j.get("salary_max") if isinstance(j.get("salary_max"),(int,float)) else None,"summary":j["summary"].strip(),"responsibilities":[str(x) for x in j.get("responsibilities",[])][:8],"requirements":[str(x) for x in j.get("requirements",[])][:8],"company_info":str(j.get("company_info") or "Vacancy sourced from a public listing. Applicants apply through Casual Jobs in Kenya; the site administrator forwards applications to the employer.")[:2000],"status":"published","source_type":"ai_assisted","source_url":url,"image_url":img}
+ if not isinstance(img,str) or not img.startswith("https://"):
+  category=str(j.get("category") or "").lower()
+  if any(k in category for k in ("clean","household","nanny")): img="https://images.pexels.com/photos/4239031/pexels-photo-4239031.jpeg"
+  elif any(k in category for k in ("delivery","transport","driver","rider")): img="https://images.pexels.com/photos/4393664/pexels-photo-4393664.jpeg"
+  elif any(k in category for k in ("farm","agriculture","garden")): img="https://images.pexels.com/photos/2382904/pexels-photo-2382904.jpeg"
+  elif any(k in category for k in ("hotel","food","waiter","kitchen")): img="https://images.pexels.com/photos/19408369/pexels-photo-19408369.jpeg"
+  else: img="https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg"
+ smin=j.get("salary_min") if isinstance(j.get("salary_min"),(int,float)) and j.get("salary_min")>=0 else None
+ smax=j.get("salary_max") if isinstance(j.get("salary_max"),(int,float)) and j.get("salary_max")>=0 else None
+ if smin is not None and smax is not None and smax<smin:smin=smax=None
+ row={"employer_id":None,"title":j["title"].strip(),"company":j["employer"].strip(),"location":j["location"].strip()[:120],"is_remote":False,"employment_type":typ,"category":str(j.get("category") or "General Labour")[:80],"currency":"KES","salary_min":smin,"salary_max":smax,"summary":j["summary"].strip(),"responsibilities":[str(x) for x in j.get("responsibilities",[])][:8],"requirements":[str(x) for x in j.get("requirements",[])][:8],"company_info":str(j.get("company_info") or "Vacancy sourced from a public listing. Applicants apply through Casual Jobs in Kenya; the site administrator forwards applications to the employer.")[:2000],"status":"published","source_type":"ai_assisted","source_url":url,"image_url":img}
  req=urllib.request.Request(TABLE,data=json.dumps(row).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=representation"},method="POST")
  with urllib.request.urlopen(req,timeout=25) as r:return json.loads(r.read())
 def main():
