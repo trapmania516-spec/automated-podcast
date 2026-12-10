@@ -499,20 +499,26 @@ def main():
         "| Africa:",sum(m["region_group"]=="Africa" for m in markets),
         "| international:",sum(m["region_group"]!="Africa" for m in markets),
         "| rotation:",rotation)
+ # Search groups use actual job titles rather than loose topic words.
  role_queries=[
-  '"job vacancies"', '"job openings"', '"now hiring"', '"entry level jobs"',
-  '"part time jobs"', '"full time jobs"', '"temporary jobs"', 'internships OR apprenticeships OR gig OR freelance OR seasonal OR temporary',
-  'administrator OR office OR reception OR secretary OR clerk OR coordinator OR assistant OR customer service OR support OR sales OR retail OR cashier',
-  'accountant OR accounting OR finance OR payroll OR banking OR insurance OR legal OR compliance OR procurement OR human resources OR recruiter',
-  'software OR IT OR developer OR programmer OR data scientist OR data analyst OR cybersecurity OR engineer OR scientist OR research OR marketing OR designer',
-  'engineering OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR construction OR maintenance OR installation OR repair',
-  'nurse OR doctor OR physician OR pharmacist OR dentist OR therapist OR healthcare OR hospital OR clinic OR caregiver OR social worker',
-  'teacher OR tutor OR lecturer OR educator OR school OR university OR childcare OR trainer OR instructor OR education',
-  'hotel OR hospitality OR tourism OR chef OR cook OR waiter OR restaurant OR barista OR catering OR housekeeping OR cleaner OR beauty OR barber',
-  'driver OR delivery OR logistics OR warehouse OR supply chain OR transport OR aviation OR manufacturing OR factory OR production',
-  'agriculture OR farming OR farm worker OR agronomist OR veterinary OR fishing OR forestry OR gardener OR landscaping OR mining',
-  'security OR guard OR domestic OR nanny OR housekeeper OR childcare OR eldercare OR caretaker OR porter OR steward OR packer OR loader OR labourer',
-  'government OR public service OR municipality OR embassy OR nonprofit OR NGO OR charity OR humanitarian OR community OR development OR field officer'
+  '"administrative assistant" OR receptionist OR secretary OR clerk OR coordinator OR "office assistant" OR "customer service representative" OR "sales associate" OR cashier OR "retail associate"',
+  'accountant OR "accounting clerk" OR "financial analyst" OR bookkeeper OR "payroll specialist" OR banker OR "insurance agent" OR "legal assistant" OR "compliance officer" OR "procurement specialist" OR recruiter',
+  '"software developer" OR "software engineer" OR programmer OR "data scientist" OR "data analyst" OR "cybersecurity analyst" OR "IT support specialist" OR "graphic designer" OR "web developer"',
+  '"civil engineer" OR "electrical engineer" OR technician OR electrician OR plumber OR mechanic OR welder OR carpenter OR "construction worker" OR "maintenance technician"',
+  'nurse OR physician OR doctor OR pharmacist OR dentist OR therapist OR paramedic OR "medical assistant" OR caregiver OR "social worker" OR "healthcare administrator"',
+  'teacher OR tutor OR lecturer OR educator OR instructor OR "teaching assistant" OR "school administrator" OR "childcare worker"',
+  '"hotel manager" OR chef OR cook OR waiter OR waitress OR barista OR "restaurant manager" OR "front desk agent" OR housekeeper OR cleaner OR barber OR "nail technician"',
+  '"delivery driver" OR truck driver OR driver OR "warehouse associate" OR "logistics coordinator" OR "forklift operator" OR "supply chain analyst" OR "aircraft mechanic"',
+  '"farm worker" OR farmer OR agronomist OR "veterinary technician" OR "livestock worker" OR fisherman OR forester OR gardener OR landscaper OR miner',
+  '"security guard" OR "security officer" OR nanny OR housekeeper OR babysitter OR caregiver OR caretaker OR porter OR steward OR packer OR loader OR labourer',
+  '"public service officer" OR "case worker" OR "community health worker" OR "field officer" OR "program coordinator" OR "nonprofit coordinator"',
+  '"production operator" OR "factory worker" OR machinist OR "quality inspector" OR "machine operator" OR assembler OR "maintenance worker" OR "manufacturing technician"'
+ ]
+ work_type_queries=[
+  'internship OR internships OR intern',
+  'apprenticeship OR apprenticeships OR apprentice',
+  '"part-time" OR "part time" OR temporary OR seasonal',
+  'gig OR freelance OR "contract work" OR "remote work"'
  ]
  candidates={}
  country_counts={}
@@ -520,18 +526,26 @@ def main():
   market_count=0
   # Use explicit country-in-query phrasing so search engines return local vacancies,
   # rather than general employment articles that merely mention the country.
-  country_names=[market["name"]]+COUNTRY_ALIASES.get(market["code"],[])
+  country_names=list(dict.fromkeys([market["name"]]+COUNTRY_ALIASES.get(market["code"],[])))
   if market["code"]=="US":
-   country_names += ["USA","United States of America"]
-  base_queries=[]
-  for name in dict.fromkeys(country_names):
-   base_queries.extend([
-    'jobs in "'+name+'"',
-    '"job vacancies" in "'+name+'"',
-    '"job openings" in "'+name+'"',
-    'hiring in "'+name+'"'
-   ])
-  queries=base_queries+['('+phrase+') jobs in "'+market["name"]+'"' for phrase in role_queries]
+   country_names += ["USA","United States of America","U.S.A.","U.S."]
+  country_clause="("+" OR ".join('"'+name.replace('"',"")+'"' for name in country_names)+")"
+  job_intent='(job OR jobs OR vacancy OR vacancies OR hiring OR recruitment OR careers OR opening OR openings)'
+  base_queries=[
+   "jobs "+country_clause,
+   '"job vacancies" '+country_clause,
+   '"job openings" '+country_clause,
+   '"now hiring" '+country_clause
+  ]
+  role_queries_for_market=[
+   "("+phrase+") "+job_intent+" "+country_clause
+   for phrase in role_queries
+  ]
+  work_queries=[
+   "("+phrase+") "+job_intent+" "+country_clause
+   for phrase in work_type_queries
+  ]
+  queries=base_queries+role_queries_for_market+work_queries
   google_future=None
   with ThreadPoolExecutor(max_workers=min(8,max(1,len(queries)))) as search_pool:
    search_futures={search_pool.submit(search,query):query for query in queries}

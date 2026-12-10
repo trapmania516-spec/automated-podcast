@@ -73,7 +73,7 @@ jobs:
           assert 'for title,url in google_results:' in scout, "Google-discovered links must join the same candidate verification pipeline"
           assert 'application/ld+json' in scout and 'extract_jobposting_schema' in scout, "Structured JobPosting data must be extracted from employer pages"
           assert 'internship' in scout and 'apprenticeship' in scout and 'gig' in scout and 'seasonal' in scout, "Search must include varied work types"
-          assert "for phrase in role_queries" in scout and "queries=base_queries+" in scout, "Country role alternatives must be queried as OR groups"
+          assert 'role_queries_for_market' in scout and 'work_queries' in scout and 'job_intent=' in scout, "Search queries must require a country, job intent, and named roles"
           assert 'data scientist' in scout and 'pharmacist' in scout and 'welder' in scout and 'domestic' in scout and 'agriculture' in scout, "Scout must cover professional, healthcare, trades, domestic and agricultural jobs"
           with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
               scout_workflow = handle.read()
