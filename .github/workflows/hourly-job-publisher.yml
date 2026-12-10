@@ -34,11 +34,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Restore local Qwen backup model cache
+      - name: Restore local AI backup model cache
         uses: actions/cache@v4
         with:
           path: .model-cache
-          key: qwen25-3b-instruct-q4km-v1
+          key: job-scout-local-ai-models-v2
+          restore-keys: |
+            qwen25-3b-instruct-q4km-v1
 
       - name: Install CPU inference runtime
         run: |
@@ -54,6 +56,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-3.8-flash
+          GEMINI_MODELS: gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview,gemini-2.5-flash-lite
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
