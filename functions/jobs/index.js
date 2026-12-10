@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,countries(name),is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -36,7 +36,7 @@ function renderListing(job) {
   const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const detail = job.summary || "Read the job responsibilities and requirements.";
   const countryCode = String(job.country_code || "KE").toLowerCase();
-  const countryName = job.countries && job.countries.name ? job.countries.name : countryCode.toUpperCase();
+  const countryName = job.country_name || countryCode.toUpperCase();
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
     try {
@@ -168,6 +168,15 @@ export async function onRequest(context) {
 
     const jobs = await response.json();
     const rows = Array.isArray(jobs) ? jobs : [];
+    // Use the bundled public ISO country catalogue; do not depend on the countries table being exposed via REST.
+    try {
+      const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
+      if (countryResponse.ok) {
+        const catalogue = await countryResponse.json();
+        const names = new Map((Array.isArray(catalogue) ? catalogue : []).map(item => [item.code, item.name]));
+        for (const job of rows) job.country_name = names.get(job.country_code) || job.country_code || "";
+      }
+    } catch (_) {}
     return htmlResponse(renderPage(rows), 200, {
       "Cache-Control": "public, max-age=60, s-maxage=180",
       "Vary": "Accept-Encoding"
