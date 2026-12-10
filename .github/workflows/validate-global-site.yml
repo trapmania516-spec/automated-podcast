@@ -51,6 +51,20 @@ jobs:
           assert any(item["code"] == "KE" for item in countries)
           assert any(item["code"] == "UG" for item in countries)
           assert any(item["code"] == "US" for item in countries)
+          markets = [item for item in countries if item["code"] != "AQ" and item.get("currency")]
+          shards = [[item["code"] for i, item in enumerate(markets) if i % 2 == agent] for agent in (0, 1)]
+          assert len(markets) == 248, f"Expected 248 searchable countries/territories, found {len(markets)}"
+          assert set(shards[0]).isdisjoint(shards[1]), "Scout agents must never overlap country assignments"
+          assert set(shards[0]) | set(shards[1]) == {item["code"] for item in markets}, "Both agents must cover the full searchable catalogue"
+          with open("scripts/job_scout.py", encoding="utf-8") as handle:
+              scout = handle.read()
+          assert 'country-catalog.json' in scout, "Scout must load the live country catalogue"
+          assert 'SCOUT_AGENT_COUNT' in scout and 'index%agent_count' in scout, "Scout must shard markets across agents"
+          assert 'internship graduate trainee apprenticeship' in scout, "Search must include internships and apprenticeships"
+          with open(".github/workflows/kenya-job-scout.yml", encoding="utf-8") as handle:
+              scout_workflow = handle.read()
+          assert 'agent: [0, 1]' in scout_workflow and 'max-parallel: 2' in scout_workflow, "Two scout agents must execute in parallel"
+          assert 'SCOUT_MARKETS_PER_RUN: "32"' in scout_workflow, "Each agent must scan 32 countries per run"
           with open("_routes.json", encoding="utf-8") as handle:
               routes = json.load(handle)
           assert routes.get("version") == 1
@@ -67,5 +81,5 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app, "Saved profile must not override an explicitly opened country URL"
-          print(f"Validated {len(countries)} country and territory entries and country routing.")
+          print(f"Validated {len(countries)} country and territory entries, {len(markets)} searchable markets, two disjoint scout agents, and country routing.")
           PY

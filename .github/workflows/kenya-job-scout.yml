@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/job_scout.py'
+      - 'country-catalog.json'
       - '.github/workflows/kenya-job-scout.yml'
   schedule:
     # 05:15, 11:15, 17:15 and 23:15 East Africa Time (UTC+3)
@@ -19,7 +20,13 @@ permissions:
 
 jobs:
   scout-and-publish:
+    name: Scout Agent ${{ matrix.agent }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        agent: [0, 1]
     timeout-minutes: 55
     steps:
       - name: Check out website
@@ -39,12 +46,14 @@ jobs:
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - name: Validate global scout script
         run: python -m py_compile scripts/job_scout.py
-      - name: Scout, verify and publish current global vacancies
+      - name: Scout, verify and publish current worldwide vacancies (parallel agent shard)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
           MAX_PAGES_PER_RUN: "24"
           SCOUT_ROTATION: ${{ github.run_number }}
-          SCOUT_MARKETS_PER_RUN: "24"
+          SCOUT_MARKETS_PER_RUN: "32"
+          SCOUT_AGENT: ${{ matrix.agent }}
+          SCOUT_AGENT_COUNT: "2"
         run: python scripts/job_scout.py
