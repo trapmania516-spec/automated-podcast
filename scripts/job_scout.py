@@ -371,7 +371,6 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   print("ERROR",market["code"],title,str(error)[:220])
   return "failed"
 
-if __name__=="__main__":main()
 def main():
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
@@ -417,6 +416,9 @@ def main():
  if failed>max(10,len(prepared)//2):
   raise SystemExit("High error rate: review this source-first scout run.")
 
+
+if __name__=="__main__":
+ main()
 
 if __name__=="__main__":
  main()
