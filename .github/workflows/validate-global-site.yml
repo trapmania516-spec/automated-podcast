@@ -90,15 +90,13 @@ jobs:
           assert 'select_round_robin(usa_groups,20,"USA PRIORITY")' in scout
           assert 'select_round_robin(kenya_groups,min(4,max(0,28-len(prepared))),"KENYA")' in scout
           assert 'select_round_robin(other_groups,other_limit,"OTHER COUNTRIES")' in scout
-          assert "def groq_extract(" in scout and "def local_model_extract(" in scout
-          assert "GROQ_API_KEY" in scout and "GROQ_MODELS" in scout
-          assert "https://api.groq.com/openai/v1/chat/completions" in scout
-          for model_name in ("openai/gpt-oss-20b", "openai/gpt-oss-120b"):
-              assert model_name in scout, f"Groq model missing: {model_name}"
-          assert "GEMINI" not in scout, "Gemini must be fully removed from the publisher"
-          assert "LOCAL_MODEL_ORDER=(" in scout
-          for local_name in ("Qwen2.5-3B", "Llama-3.2-3B", "SmolLM2-1.7B"):
-              assert local_name in scout, f"Local backup model missing: {local_name}"
+          assert "def local_model_extract(" in scout and "def ai_extract(" in scout
+          assert "GROQ" not in scout and "GEMINI" not in scout, "Hosted AI providers must be removed"
+          assert "https://api.groq.com" not in scout and "generativelanguage.googleapis.com" not in scout
+          assert 'LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")' in scout
+          for local_name in ("Qwen2.5-3B", "Llama-3.2-3B", "SmolLM2-1.7B", "Qwen2.5-1.5B", "Phi-3.5-mini", "TinyLlama-1.1B"):
+              assert local_name in scout, f"Local model missing: {local_name}"
+          assert "All six local AI models failed" in scout
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
           assert "medical science liaison" in scout
           assert "| USA feed first" in scout
@@ -125,9 +123,10 @@ jobs:
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
           assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
           assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active hourly scans"
-          assert "GROQ_API_KEY:" in workflow and "secrets.GROQ_API_KEY" in workflow
-          assert "GROQ_MODELS:" in workflow and "GEMINI" not in workflow
+          assert "GROQ" not in workflow and "GEMINI" not in workflow, "Workflow must not use hosted AI"
+          assert "GROQ_API_KEY" not in workflow and "GEMINI_API_KEY" not in workflow
           assert "google-genai" not in workflow
+          assert "job-scout-local-ai-models-v3" in workflow
           assert "job-scout-local-ai-models-v2" in workflow
           assert "restore-keys:" in workflow and "qwen25-3b-instruct-q4km-v1" in workflow
           assert "Restore local AI backup model cache" in workflow
