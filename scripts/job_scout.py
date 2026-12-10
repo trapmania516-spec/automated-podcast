@@ -739,12 +739,31 @@ def main():
   raise RuntimeError("No searchable countries have a configured public job source.")
  valid_codes={market["code"] for market in all_markets}
  print("HOURLY SOURCE-FIRST PUBLISHER",
-       "| Kenya local sources first",
-       "| configured Jobicy countries:",len(markets),
-       "| one rotating batch per hour",
-       "| no search engines")
+       "| USA feed first",
+       "| Kenya local sources second",
+       "| remaining configured countries after that",
+       "| 28-job maximum per hour",
+       "| Gemini primary, Qwen backup")
 
  prepared=[]
+ usa_market=next((market for market in all_markets if market["code"]=="US"),None)
+ usa_candidates=[]
+ if usa_market and "US" in source_slugs:
+  print("USA FIRST SOURCE FEED START",source_slugs["US"])
+  try:
+   usa_jobs=fetch_jobicy_jobs(usa_market,source_slugs["US"],source_catalogue)
+   usa_candidates=[prepare_jobicy_candidate(job,usa_market) for job in usa_jobs]
+  except Exception as error:
+   print("USA SOURCE FEED ERROR",str(error)[:220])
+  print("USA NEWEST-PAGE CANDIDATES",len(usa_candidates))
+  mark_existing_sources(usa_candidates)
+  usa_groups={"US":usa_candidates}
+  usa_selected=select_round_robin(usa_groups,20,"USA PRIORITY")
+  prepared.extend(usa_selected)
+ else:
+  usa_selected=[]
+  print("USA SOURCE FEED CONFIGURATION MISSING")
+
  kenya_market=next((market for market in all_markets if market["code"]=="KE"),None)
  kenya_sources=source_catalogue.get("kenya_sources",[])
  if kenya_market and kenya_sources:
@@ -753,19 +772,20 @@ def main():
    source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
   kenya_candidates=[item for source_items in source_results for item in source_items]
   print("KENYA LOCAL CANDIDATES DISCOVERED",len(kenya_candidates))
-  jobicy_candidates=[]
   print("CHECKING KENYA SOURCE DUPLICATES")
   mark_existing_sources(kenya_candidates)
   kenya_groups={}
   for item in kenya_candidates:
    kenya_groups.setdefault(item.get("source_name") or "Kenya",[]).append(item)
-  kenya_selected=select_round_robin(kenya_groups,20,"KENYA")
+  kenya_selected=select_round_robin(kenya_groups,min(4,max(0,28-len(prepared))),"KENYA")
   prepared.extend(kenya_selected)
   print("KENYA LOCAL SOURCES COMPLETE",len(kenya_sources),"sources checked","selected",len(kenya_selected))
  else:
+  kenya_selected=[]
   print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
 
- print("JOBICY GLOBAL SOURCE SCAN START",len(markets),"markets")
+ other_markets=[market for market in markets if market["code"] not in ("US","KE")]
+ print("OTHER COUNTRY JOBICY SOURCE SCAN START",len(other_markets),"markets")
  def collect_market(market):
   try:
    source_jobs=fetch_jobicy_jobs(market,source_slugs[market["code"]],source_catalogue)
@@ -774,33 +794,35 @@ def main():
   except Exception as error:
    return market["code"],[],error
  with ThreadPoolExecutor(max_workers=8) as source_pool:
-  market_results=list(source_pool.map(collect_market,markets))
- jobicy_groups={}
+  market_results=list(source_pool.map(collect_market,other_markets))
+ other_groups={}
  for code,candidates,error in market_results:
   if error is not None:
    print("SOURCE FEED ERROR",code,str(error)[:200])
-  jobicy_groups[code]=candidates
- jobicy_candidates=[item for group in jobicy_groups.values() for item in group]
- print("JOBICY NEWEST-PAGE CANDIDATES",len(jobicy_candidates))
- mark_existing_sources(jobicy_candidates)
- jobicy_selected=select_round_robin(jobicy_groups,8,"JOBICY")
- prepared.extend(jobicy_selected)
+  other_groups[code]=candidates
+ other_candidates=[item for group in other_groups.values() for item in group]
+ print("OTHER COUNTRY NEWEST-PAGE CANDIDATES",len(other_candidates))
+ mark_existing_sources(other_candidates)
+ other_limit=max(0,28-len(prepared))
+ other_selected=select_round_robin(other_groups,other_limit,"OTHER COUNTRIES")
+ prepared.extend(other_selected)
 
  print("TOTAL NEW JOBS SELECTED FOR AI REWRITE:",len(prepared),
-       "| Kenya:",len(kenya_selected) if kenya_market and kenya_sources else 0,
-       "| other countries:",len(jobicy_selected))
+       "| USA:",len(usa_selected),
+       "| Kenya:",len(kenya_selected),
+       "| other countries:",len(other_selected))
  if not prepared:
   print("NO NEW JOBS FOUND IN THIS HOURLY CYCLE")
   return
- print("REWRITING AND PUBLISHING",len(prepared),"jobs with two local AI workers...")
+ print("REWRITING AND PUBLISHING",len(prepared),"jobs with Gemini primary and Qwen backup...")
  with ThreadPoolExecutor(max_workers=min(2,len(prepared))) as ai_pool:
   outcomes=list(ai_pool.map(lambda item:process_prepared_candidate(item,all_markets,valid_codes),prepared))
  published=outcomes.count("published")
  skipped=outcomes.count("skipped")
  failed=outcomes.count("failed")
- print(f"RESULT published={published} skipped={skipped} failed={failed} selected={len(prepared)} Kenya_sources={len(kenya_sources)} Jobicy_markets={len(markets)}")
+ print(f"RESULT published={published} skipped={skipped} failed={failed} selected={len(prepared)} USA={len(usa_selected)} Kenya_sources={len(kenya_sources)} Jobicy_markets={len(other_markets)+1}")
  if failed>max(8,len(prepared)//2):
-  raise SystemExit("High publish error rate: review the Supabase and source response details.")
+  raise SystemExit("High publish error rate: review Gemini, Qwen backup, Supabase and source response details.")
 
 
 if __name__=="__main__":
