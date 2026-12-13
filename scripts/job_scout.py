@@ -1099,11 +1099,11 @@ def load_scanned_country_candidates(country_codes):
 
 def sanitize_staging_json(value):
  if isinstance(value,str):
-  return value.replace("\\x00","")
+  return value.replace("\x00","")
  if isinstance(value,list):
   return [sanitize_staging_json(item) for item in value]
  if isinstance(value,dict):
-  return {str(key).replace("\\x00",""):sanitize_staging_json(item) for key,item in value.items()}
+  return {str(key).replace("\x00",""):sanitize_staging_json(item) for key,item in value.items()}
  return value
 
 
