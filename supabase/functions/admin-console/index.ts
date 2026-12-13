@@ -179,23 +179,46 @@ async function metrics(origin: string) {
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
-  const results = await Promise.all([
-    adminDb.from("profiles").select("id", { count: "exact", head: true }),
-    adminDb.from("applications").select("id", { count: "exact", head: true }),
-    adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", today),
-    adminDb.from("applications").select("id", { count: "exact", head: true }).gte("created_at", today),
-    adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince),
-    adminDb.from("applications").select("id,applicant_name,status,created_at,jobs(title)")
-      .order("created_at", { ascending: false }).limit(10),
-    adminDb.from("profiles").select("id,full_name,role,created_at")
-      .order("created_at", { ascending: false }).limit(10),
-    adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week)
-  ]);
-  const failed = results.find((result) => result.error);
-  if (failed?.error) throw failed.error;
+  // Run these sequentially rather than opening nine simultaneous PostgREST
+  // requests from the edge function. This keeps the dashboard within the
+  // project's shared connection pool and identifies the exact failing query.
+  async function run(label: string, request: Promise<any>) {
+    try {
+      const result = await request;
+      if (result.error) {
+        const error = result.error;
+        const detail = {
+          message: error.message || "",
+          code: error.code || "",
+          details: error.details || "",
+          hint: error.hint || ""
+        };
+        console.error("Admin metrics query failed:", label, JSON.stringify(detail));
+        throw new Error("METRICS_QUERY_FAILED: " + label);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("METRICS_QUERY_FAILED:")) throw error;
+      const detail = error && typeof error === "object"
+        ? { name: (error as any).name || "", message: (error as any).message || "", cause: String((error as any).cause || "") }
+        : String(error);
+      console.error("Admin metrics request threw:", label, JSON.stringify(detail));
+      throw new Error("METRICS_QUERY_FAILED: " + label);
+    }
+  }
 
-  const [accounts, applications, accountsToday, applicationsToday, active, recentApps, recentUsers, pending, weekly] = results;
+  const accounts = await run("total accounts", adminDb.from("profiles").select("id", { count: "exact", head: true }));
+  const applications = await run("total applications", adminDb.from("applications").select("id", { count: "exact", head: true }));
+  const accountsToday = await run("accounts created today", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", today));
+  const applicationsToday = await run("applications created today", adminDb.from("applications").select("id", { count: "exact", head: true }).gte("created_at", today));
+  const active = await run("active users", adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
+  const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_name,status,created_at,jobs(title)")
+    .order("created_at", { ascending: false }).limit(10));
+  const recentUsers = await run("recent accounts", adminDb.from("profiles").select("id,full_name,role,created_at")
+    .order("created_at", { ascending: false }).limit(10));
+  const pending = await run("pending applications", adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"));
+  const weekly = await run("accounts in past seven days", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week));
+
   return json({
     metrics: {
       totalAccounts: accounts.count ?? 0,
@@ -211,7 +234,6 @@ async function metrics(origin: string) {
     refreshedAt: new Date().toISOString()
   }, 200, origin);
 }
-
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (req.method === "OPTIONS") {
@@ -275,7 +297,11 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "Unknown action." }, 400, origin);
   } catch (error) {
-    console.error("Admin console error:", error);
-    return json({ error: "The admin service could not complete the request." }, 500, origin);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Admin console error:", message);
+    const publicMessage = message.startsWith("METRICS_QUERY_FAILED:")
+      ? "Dashboard data request failed at: " + message.replace("METRICS_QUERY_FAILED:", "").trim() + "."
+      : "The admin service could not complete the request.";
+    return json({ error: publicMessage }, 500, origin);
   }
 });
