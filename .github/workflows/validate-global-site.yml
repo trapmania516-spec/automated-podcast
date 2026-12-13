@@ -239,7 +239,7 @@ jobs:
           for filename in (
               "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
               "1886391a268c413a8ed70ee647da0932.txt",
-              "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js"
+              "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
           print(f"Build verified with {len(countries)} country entries and country-aware routing.")
