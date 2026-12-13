@@ -48,6 +48,7 @@ jobs:
           node --check --input-type=module < admin/admin-login-v3.js
           node --check --input-type=module < admin/admin-dashboard-v4.js
           node --check --input-type=module < admin/admin-dashboard-v5.js
+          node --check --input-type=module < admin/admin-dashboard-v6.js
 
       - name: Validate job publisher Python syntax
         run: python -m py_compile scripts/job_scout.py
@@ -186,7 +187,7 @@ jobs:
           with open("admin/index.html", encoding="utf-8") as handle:
               admin_page = handle.read()
           assert 'name="robots" content="noindex,nofollow,noarchive"' in admin_page
-          assert 'src="/admin/admin-dashboard-v5.js"' in admin_page
+          assert 'src="/admin/admin-dashboard-v6.js"' in admin_page
           with open("admin/admin.js", encoding="utf-8") as handle:
               admin_script = handle.read()
           assert 'name="robots" content="noindex,nofollow,noarchive"' in admin_page
@@ -210,6 +211,8 @@ jobs:
           assert "visitor-heartbeat" in admin_api and "visitor_presence" in admin_api
           assert "activeVisitors" in admin_api and "activeSignedInUsers" in admin_api
           assert "application-detail" in admin_api and "createSignedUrl" in admin_api, "Admin API must return full application data and time-limited private document links"
+          assert "update-application-status" in admin_api and "needs_fixing" in admin_api, "Admin API must support secure application review decisions"
+          assert "decisionMessage" in admin_api and "reviewed_at" in admin_api, "Application review decisions must save an applicant-facing message and reviewed timestamp"
           assert "applicant_phone" in admin_api and "recent applications" in admin_api, "Admin API must expose applicant phone details"
           assert "adminDb.auth.admin.getUserById" in admin_api
           with open("app.js", encoding="utf-8") as handle:
@@ -219,6 +222,8 @@ jobs:
           assert 'applicant_phone:phone' in app_tracking and 'application-documents' in app_tracking, "Application contact details and private document upload support are required"
           assert 'name="phone"' in homepage and "Mobile number" in homepage, "New accounts must supply a phone number"
           assert 'id="existingPhoneSetupPanel"' in homepage and 'existingPhoneForm' in app_tracking, "Existing accounts without a saved phone number must be prompted after sign-in"
+          assert "up to 14 days or less" in app_tracking and "My applications" in app_tracking, "Applicants must be told the usual review period and to check their dashboard"
+          assert 'needs_fixing:"Needs fixing"' in app_tracking and 'rejected:"Disapproved"' in app_tracking, "Applicant dashboard must display all review decisions"
 
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
@@ -252,7 +257,7 @@ jobs:
           for filename in (
               "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
               "1886391a268c413a8ed70ee647da0932.txt",
-              "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js"
+              "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
           print(f"Build verified with {len(countries)} country entries and country-aware routing.")
