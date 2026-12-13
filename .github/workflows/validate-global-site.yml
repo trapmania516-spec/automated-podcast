@@ -53,24 +53,26 @@ jobs:
 
           with open("country-catalog.json", encoding="utf-8") as handle:
               countries = json.load(handle)
-          assert len(countries) >= 200, f"Unexpectedly small country catalogue: {len(countries)}"
+          assert len(countries) == 51, f"Expected only the 51 source-covered markets, found {len(countries)}"
           codes = [item["code"] for item in countries]
           assert len(codes) == len(set(codes)), "Duplicate country codes found"
           assert all(len(code) == 2 for code in codes), "Invalid country code found"
-          assert {"KE", "UG", "US"}.issubset(set(codes)), "Required country entries are missing"
+          assert {"KE", "US"}.issubset(set(codes)), "Kenya and USA source markets are required"
 
           markets = [
               item for item in countries
               if item["code"] != "AQ" and item.get("currency")
           ]
-          assert len(markets) == 248, f"Expected 248 searchable markets, found {len(markets)}"
+          assert len(markets) == 51, f"Expected 51 searchable source-covered markets, found {len(markets)}"
 
           with open("job-source-catalog.json", encoding="utf-8") as handle:
               source_catalogue = json.load(handle)
           source_slugs = source_catalogue.get("country_geo_slugs", {})
           assert source_catalogue.get("provider") == "Jobicy"
           assert source_catalogue.get("feed_type") == "remote_jobs"
-          assert len(source_slugs) == 50, f"Expected 50 configured source countries, found {len(source_slugs)}"
+          assert len(source_slugs) == 50, f"Expected 50 configured Jobicy countries, found {len(source_slugs)}"
+          assert set(codes) == set(source_slugs) | {"KE"}, "Country catalogue must contain only Kenya and countries with configured Jobicy feeds"
+          assert source_catalogue.get("api_base") == "https://jobicy.com/api/jobs", "Use the documented canonical Jobicy API endpoint"
           kenya_sources = source_catalogue.get("kenya_sources", [])
           assert len(kenya_sources) >= 35, f"Expected Kenyan local sources including county boards, found {len(kenya_sources)}"
           assert any(item.get("name") == "MyJobMag Kenya" for item in kenya_sources)
@@ -120,7 +122,6 @@ jobs:
           assert 'job.get("pubDate")' in scout and "Original source publication date" in scout, "Original job publication dates must be retained from sources"
           assert "def source_was_published_today(" in scout and "SKIP JOBICY LISTING NOT ORIGINALLY POSTED TODAY" in scout, "Only genuinely new source advertisements may count toward daily targets"
           assert "Original source publication date:" in scout and "company_info" in scout, "Daily counters must retain and check the original source date"
-          assert source_catalogue.get("api_base") == "https://jobicy.com/api/v2/remote-jobs", "Use the documented current Jobicy API endpoint"
           assert "def fallback_listing(" in scout
           assert "Employer not specified" in scout and "Location not specified" in scout
           assert scout.count('if __name__=="__main__":') == 1, "The publisher must start only once"
@@ -166,7 +167,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds with 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan sources, and hourly quota checks.")
+          print(f"Validated {len(countries)} source-covered country records, 50 Jobicy feeds, 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan local sources, and hourly-only source polling.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets
@@ -181,7 +182,8 @@ jobs:
           output = Path("dist")
           with (output / "country-catalog.json").open(encoding="utf-8") as handle:
               countries = json.load(handle)
-          assert {"KE", "US", "UG"}.issubset({item["code"] for item in countries})
+          assert {"KE", "US"}.issubset({item["code"] for item in countries})
+          assert len(countries) == 51, "Built country catalogue must contain only supported job markets"
 
           with (output / "_routes.json").open(encoding="utf-8") as handle:
               routes = json.load(handle)
