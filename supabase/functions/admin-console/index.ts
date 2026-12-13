@@ -117,7 +117,7 @@ async function login(password: string, origin: string) {
   // standalone admin credential. Once the row exists, bootstrap is disabled.
   if (!credential) {
     if (!(await verifyBootstrapPassword(password))) {
-      return json({ error: "Incorrect username or password." }, 401, origin);
+      return json({ error: "Incorrect password." }, 401, origin);
     }
     const stored = await newStoredPassword(password);
     const { data, error } = await adminDb.from("admin_credentials").insert({
@@ -138,7 +138,7 @@ async function login(password: string, origin: string) {
         locked_until: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null,
         updated_at: new Date().toISOString()
       }).eq("username", "admin");
-      return json({ error: "Incorrect username or password." }, 401, origin);
+      return json({ error: "Incorrect password." }, 401, origin);
     }
   }
 
@@ -227,10 +227,9 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "");
 
     if (action === "login") {
-      const username = String(body.username || "").trim().toLowerCase();
       const password = String(body.password || "");
-      if (username !== "admin" || !password || password.length > 256) {
-        return json({ error: "Incorrect username or password." }, 401, origin);
+      if (!password || password.length > 256) {
+        return json({ error: "Incorrect password." }, 401, origin);
       }
       return await login(password, origin);
     }
