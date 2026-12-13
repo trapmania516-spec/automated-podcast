@@ -119,7 +119,7 @@ jobs:
           assert 'if code:counts[code]=counts.get(code,0)+1' in daily_count_block, "Every automated post created after Nairobi midnight must count toward its country quota"
           assert "row.get(\"company_info\")" not in daily_count_block and "re.search(" not in daily_count_block, "Daily quota counts must not filter by source-date annotations"
           assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
-          assert 'DAILY_TARGET_PRIORITY={"KE":10,"US":10}' in scout, "Kenya and USA must each have a ten-post daily target"
+          assert 'DAILY_TARGET_PRIORITY={"US":10}' in scout, "Only USA has a global daily target; Kenya uses a separate staged pipeline"
           assert "DAILY_TARGET_DEFAULT=1" in scout, "Every other configured market must have a one-post daily target"
           assert 'DAILY_TIMEZONE=ZoneInfo("Africa/Nairobi")' in scout and "def daily_country_post_counts():" in scout, "Daily quota counts must use the Nairobi calendar day"
           assert "MAX_CANDIDATE_ATTEMPTS_PRIORITY=30" in scout and "MAX_CANDIDATE_ATTEMPTS_DEFAULT=6" in scout, "Country attempt limits must keep each publishing cycle bounded"
@@ -141,10 +141,15 @@ jobs:
           assert "medical science liaison" in scout
           assert "def scan_country_worker():" in scout and "def load_scanned_country_candidates(" in scout, "Each country must have an isolated scanner and an artifact consolidation step"
           assert 'mode=os.getenv("SCOUT_MODE","legacy").strip().lower()' in scout and 'if mode=="publish":' in scout and 'if mode=="scan":' in scout
-          assert 'if "KE" in source_slugs or source_catalogue.get("kenya_sources")' in scout
+          assert 'if "KE" in source_slugs or source_catalogue.get("kenya_sources")' not in scout, "Kenya must not be part of the global country queue"
           assert 'if "US" in source_slugs:ordered_country_codes.append("US")' in scout
-          assert scout.index('if "KE" in source_slugs or source_catalogue.get("kenya_sources")') < scout.index('if "US" in source_slugs:ordered_country_codes.append("US")'), "Kenya must be processed before USA"
-          assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "min(5,int(source.get(\"max_links\",5)))" in scout
+          assert 'ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))' in scout
+          kenya_prepare = scout.split("def prepare_kenya_source_candidate(", 1)[1].split("\ndef _feed_local_name", 1)[0]
+          assert "source_was_published_today" not in kenya_prepare, "Kenya vacancies must not be limited to those posted today"
+          assert "def kenya_job_availability(document,parser):" in scout and "application deadline passed" in scout
+          assert "def collect_kenya_staging():" in scout and "def publish_kenya_staged_queue():" in scout
+          assert 'QUEUE_TABLE=BASE+"/rest/v1/job_discovery_queue"' in scout
+          assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "candidate_limit=max(1,min(500,int(source.get(\"max_links\",120))))" in scout and "page_limit=max(1,min(20,int(source.get(\"max_pages\",10))))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
           assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
           assert '"country_code":"KE"' in scout
@@ -165,9 +170,11 @@ jobs:
               workflow = handle.read()
           assert 'cron: "*/10 * * * *"' in workflow, "Every country must be polled every ten minutes"
           assert "python -u scripts/job_scout.py" in workflow
-          assert "kenya-country-runner:" in workflow and "usa-country-runner:" in workflow and "other-country-runners:" in workflow
-          assert workflow.index("kenya-country-runner:") < workflow.index("usa-country-runner:") < workflow.index("other-country-runners:"), "Country runners must be ordered Kenya, USA, then the rest"
-          assert "needs: kenya-country-runner" in workflow and "needs: [prepare-country-matrix, usa-country-runner]" in workflow
+          assert "kenya-country-runner:" not in workflow and "country-scan-KE" not in workflow, "Kenya must be removed from the global workflow"
+          assert "usa-country-runner:" in workflow and "other-country-runners:" in workflow
+          assert workflow.index("usa-country-runner:") < workflow.index("other-country-runners:")
+          assert "needs: prepare-country-matrix" in workflow and "needs: [usa-country-runner, other-country-runners]" in workflow
+          assert "Expected 50 non-Kenya country scan files" in workflow
           assert "max-parallel: 20" in workflow and "fromJSON(needs.prepare-country-matrix.outputs.countries)" in workflow
           assert "SCOUT_MODE: scan" in workflow and "SCOUT_COUNTRY_CODE:" in workflow
           assert "actions/upload-artifact@v4" in workflow and "actions/download-artifact@v4" in workflow
@@ -182,6 +189,15 @@ jobs:
           assert "GROQ" not in workflow and "GEMINI" not in workflow, "Workflow must not use hosted AI"
           assert "GROQ_API_KEY" not in workflow and "GEMINI_API_KEY" not in workflow
           assert "google-genai" not in workflow
+          with open(".github/workflows/kenya-job-collector.yml", encoding="utf-8") as handle:
+              kenya_collector = handle.read()
+          with open(".github/workflows/kenya-job-publisher.yml", encoding="utf-8") as handle:
+              kenya_publisher = handle.read()
+          assert "workflow_dispatch:" in kenya_collector and "SCOUT_MODE: collect_kenya" in kenya_collector
+          assert "schedule:" not in kenya_collector, "Kenya collector must use the external Cron trigger"
+          assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in kenya_collector and "SUPABASE_URL:" in kenya_collector
+          assert "workflow_run:" in kenya_publisher and "Kenya Vacancy Collector" in kenya_publisher
+          assert "SCOUT_MODE: publish_kenya" in kenya_publisher and "secrets.SUPABASE_SERVICE_ROLE_KEY" in kenya_publisher
           assert "job-scout-local-ai-models-v3" in workflow
           assert "job-scout-local-ai-models-v2" in workflow
           assert "restore-keys:" in workflow and "qwen25-3b-instruct-q4km-v1" in workflow
@@ -255,7 +271,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} source-covered country records, 50 Jobicy feeds, 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan local sources, and ten-minute country-runner polling.")
+          print(f"Validated {len(countries)} country records, 50 Jobicy feeds, separate Kenya staged collect/publish, 10/day USA target plus 1/day elsewhere, {len(kenya_sources)} Kenyan local sources, and ten-minute non-Kenya polling.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets

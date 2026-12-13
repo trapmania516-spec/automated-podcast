@@ -1,0 +1,38 @@
+name: Kenya Vacancy Publisher
+
+on:
+  workflow_run:
+    workflows:
+      - Kenya Vacancy Collector
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kenya-vacancy-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish-open-kenya-vacancies:
+    name: Recheck and publish staged Kenya vacancies
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Recheck, deduplicate and publish the Kenya staging queue
+        env:
+          SCOUT_MODE: publish_kenya
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py

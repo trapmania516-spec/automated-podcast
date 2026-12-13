@@ -1,0 +1,39 @@
+name: Kenya Vacancy Collector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/kenya-job-collector.yml"
+      - "scripts/job_scout.py"
+      - "job-source-catalog.json"
+      - "supabase/migrations/20261213145000_create_kenya_job_discovery_queue.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kenya-vacancy-collector
+  cancel-in-progress: false
+
+jobs:
+  collect-open-kenya-vacancies:
+    name: Collect all accessible open Kenya vacancies
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect active vacancies from every configured Kenya source
+        env:
+          SCOUT_MODE: collect_kenya
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py

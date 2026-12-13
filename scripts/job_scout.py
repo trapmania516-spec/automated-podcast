@@ -58,7 +58,7 @@ LOCAL_MODEL_CONFIGS={
  },
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
-DAILY_TARGET_PRIORITY={"KE":10,"US":10}
+DAILY_TARGET_PRIORITY={"US":10}
 DAILY_TARGET_DEFAULT=1
 MAX_CANDIDATE_ATTEMPTS_PRIORITY=30
 MAX_CANDIDATE_ATTEMPTS_DEFAULT=6
@@ -69,6 +69,7 @@ JOBICY_MAX_PAGES=3
 LOCAL_LLMS={}
 MODEL_LOCK=threading.Lock()
 TABLE=BASE+"/rest/v1/jobs"
+QUEUE_TABLE=BASE+"/rest/v1/job_discovery_queue"
 KENYA_COUNTIES=["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
 HEAD={"User-Agent":"CasualJobsGlobalScout/1.0 (+https://casualjobskenya.co.ke/)"}
 COUNTRY_ALIASES={
@@ -149,7 +150,7 @@ class KenyaSourcePageParser(HTMLParser):
    value=(attrs.get("content") or "").strip()
    if key and value:self.meta[key]=value
   if tag=="a":
-   self.active_link={"href":attrs.get("href",""),"title":attrs.get("title",""),"parts":[]}
+   self.active_link={"href":attrs.get("href",""),"title":attrs.get("title",""),"rel":attrs.get("rel",""),"parts":[]}
  def handle_endtag(self,tag):
   if tag in ("script","style","noscript","svg") and self.skip_depth:
    self.skip_depth-=1
@@ -278,6 +279,60 @@ def extract_kenya_source_publication_date(document,parser):
    if value:return value
  return ""
 
+
+def kenya_job_availability(document,parser):
+ text=html.unescape(" ".join(parser.text if parser else []))
+ text=re.sub(r"\s+"," ",text).strip()
+ closed_patterns=(
+  r"\bno longer accepting applications\b",
+  r"\bapplications?\s+(?:are|have been|has been|were)\s+closed\b",
+  r"\b(?:this\s+)?(?:job|vacancy|position|advert(?:isement)?)\s+(?:is|has been|was)\s+(?:closed|filled|withdrawn|cancelled|canceled|expired)\b",
+  r"\b(?:position|vacancy)\s+(?:has been|was)\s+filled\b",
+  r"\b(?:job|advert(?:isement)?|application)\s+(?:has\s+been\s+|has\s+)?expired\b",
+  r"\b(?:deadline|closing date|application deadline)\s+(?:has passed|is over|has expired|passed)\b",
+  r"\bstatus\s*[:\-]\s*(?:closed|filled|expired|withdrawn|cancelled|canceled)\b"
+ )
+ for pattern in closed_patterns:
+  match=re.search(pattern,text,re.I)
+  if match:return False,"explicit closed/expired marker: "+match.group(0),""
+ date_token=r"([A-Za-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?[,]?\s+20\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\s+20\d{2}|20\d{2}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]20\d{2})"
+ deadline_pattern=r"(?:application\s+(?:deadline|closing\s+date|close\s+date)|closing\s+date|deadline|last\s+date\s+for\s+applications?|apply\s+before|applications?\s+close(?:\s+on)?)\s*[:\-]?\s*(?:on\s*)?"+date_token
+ match=re.search(deadline_pattern,text,re.I)
+ if match:
+  raw=re.sub(r"(\d{1,2})(?:st|nd|rd|th)",r"\1",match.group(1),flags=re.I).replace(",","").strip()
+  deadline=parse_source_publication_date(raw)
+  if deadline:
+   if datetime.fromisoformat(deadline).date()<datetime.now(DAILY_TIMEZONE).date():
+    return False,"application deadline passed: "+deadline,deadline
+   return True,"deadline not passed",deadline
+ return True,"no explicit closure or past deadline detected",""
+
+
+def kenya_listing_pagination_urls(source,parser):
+ source_host=(urlsplit(source["url"]).hostname or "").lower()
+ found=[]
+ for link in parser.links:
+  href=str(link.get("href") or "").strip()
+  if not href:continue
+  absolute=urljoin(source["url"],href)
+  parsed=urlsplit(absolute)
+  host=(parsed.hostname or "").lower()
+  if parsed.scheme not in ("http","https") or not host or not (host==source_host or host.endswith("."+source_host)):
+   continue
+  path=(parsed.path or "").lower()
+  if path.endswith((".pdf",".jpg",".png",".zip")):continue
+  label=re.sub(r"\s+"," ",str(link.get("text") or link.get("title") or "")).strip().lower()
+  rel=str(link.get("rel") or "").lower().split()
+  query_keys={key.lower() for key in urllib.parse.parse_qs(parsed.query)}
+  page_parameter=bool(query_keys.intersection({"page","paged","pg","p","start","offset","pageindex","pageno"}))
+  page_path=bool(re.search(r"/page/\d+/?$",path))
+  next_label=bool(re.fullmatch(r"(?:next|next page|older|older posts|more|next\s*[»›>]|[2-9]\d{0,2}|»|›|>)",label))
+  if "next" not in rel and not page_path and not (page_parameter and next_label):
+   continue
+  if absolute not in found and absolute.rstrip("/")!=source["url"].rstrip("/"):
+   found.append(absolute)
+ return found
+
 def prepare_kenya_source_candidate(source,job_url,title_hint,market,feed_published_date=""):
  try:
   document,parser=fetch_kenya_source_page(job_url)
@@ -288,8 +343,9 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market,feed_publish
   source_published_date=extract_kenya_source_publication_date(document,parser)
   if not source_published_date and feed_published_date:
    source_published_date=parse_source_publication_date(feed_published_date)
-  if not source_was_published_today(source_published_date):
-   print("KENYA SOURCE SKIPPED: missing or not published today",source["name"],source_published_date or "date unavailable",job_url)
+  available,availability_note,source_deadline=kenya_job_availability(document,parser)
+  if not available:
+   print("KENYA SOURCE SKIPPED: vacancy no longer open",source["name"],availability_note,job_url)
    return None
   title=(meta.get("og:title") or meta.get("twitter:title") or title_hint or "").strip()
   if not title or title.lower() in {"advert details","apply now","download","read more"}:
@@ -316,7 +372,9 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market,feed_publish
    "title":title,"url":job_url,"market":market,"final":job_url,
    "page_text":page_text,"image_candidates":image_candidates,
    "already_exists":False,"exists_error":None,
-   "source_name":source["name"],"source_published_date":source_published_date,
+   "source_name":source["name"],"source_kind":source.get("kind",""),
+   "source_home_url":source.get("url",""),
+   "source_published_date":source_published_date,"source_deadline":source_deadline,
    "source_fields":{
     "title":title,"employer":"","country_code":"KE","location":"Kenya",
     "is_remote":False,"employment_type":"To be confirmed",
@@ -378,7 +436,7 @@ def fetch_kenya_rss_source_jobs(source,market):
   seen.add(job_url)
   published=_feed_child_value(entry,("pubdate","published","updated","date","dateposted","date_published","created"))
   candidates.append((job_url,title,published))
-  if len(candidates)>=min(25,int(source.get("max_links",25))):
+  if len(candidates)>=max(1,min(500,int(source.get("max_links",120)))):
    break
  if not candidates:
   print("KENYA RSS SOURCE NO LISTINGS",source.get("name"),url)
@@ -395,28 +453,38 @@ def fetch_kenya_rss_source_jobs(source,market):
 def fetch_kenya_source_jobs(source,market):
  if source.get("kind")=="rss":
   return fetch_kenya_rss_source_jobs(source,market)
- try:
-  _,parser=fetch_kenya_source_page(source["url"])
- except Exception as error:
-  print("KENYA SOURCE ERROR",source["name"],source["url"],str(error)[:180])
-  return []
- if not parser:return []
+ candidate_limit=max(1,min(500,int(source.get("max_links",120))))
+ page_limit=max(1,min(20,int(source.get("max_pages",10))))
+ pending_pages=[source["url"]]
+ seen_pages=set()
  candidates=[]
- seen=set()
- for link in parser.links:
-  if not kenya_link_is_job(source,link):continue
-  absolute=urljoin(source["url"],link["href"])
-  if absolute in seen:continue
-  seen.add(absolute)
-  hint=str(link.get("text") or link.get("title") or "").strip()
-  candidates.append((absolute,hint))
-  # Inspect only the newest few links on each site per hourly cycle.
-  if len(candidates)>=min(5,int(source.get("max_links",5))):break
+ seen_jobs=set()
+ while pending_pages and len(seen_pages)<page_limit and len(candidates)<candidate_limit:
+  listing_url=pending_pages.pop(0)
+  if listing_url in seen_pages:continue
+  seen_pages.add(listing_url)
+  try:
+   _,parser=fetch_kenya_source_page(listing_url)
+  except Exception as error:
+   print("KENYA SOURCE PAGE ERROR",source["name"],listing_url,str(error)[:160])
+   continue
+  if not parser:continue
+  for link in parser.links:
+   if not kenya_link_is_job(source,link):continue
+   absolute=urljoin(listing_url,link["href"])
+   if absolute in seen_jobs:continue
+   seen_jobs.add(absolute)
+   hint=str(link.get("text") or link.get("title") or "").strip()
+   candidates.append((absolute,hint))
+   if len(candidates)>=candidate_limit:break
+  for next_url in kenya_listing_pagination_urls(source,parser):
+   if next_url not in seen_pages and next_url not in pending_pages and len(seen_pages)+len(pending_pages)<page_limit:
+    pending_pages.append(next_url)
  if not candidates:
-  print("KENYA SOURCE NO LISTINGS",source["name"],source["url"])
+  print("KENYA SOURCE NO LISTINGS",source["name"],source["url"],"listing pages scanned",len(seen_pages))
   return []
- print("KENYA SOURCE LINKS",source["name"],len(candidates))
- with ThreadPoolExecutor(max_workers=min(2,len(candidates))) as pool:
+ print("KENYA SOURCE LINKS",source["name"],len(candidates),"across",len(seen_pages),"listing pages")
+ with ThreadPoolExecutor(max_workers=min(4,len(candidates))) as pool:
   prepared=list(pool.map(lambda item:prepare_kenya_source_candidate(source,item[0],item[1],market),candidates))
  return [item for item in prepared if item]
 
@@ -834,7 +902,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    print("SKIP duplicate source",final)
    return "skipped"
   j=dict(item.get("source_fields") or fallback_listing(title,final,market,page_text))
-  if len(page_text)>80:
+  if len(page_text)>80 and os.getenv("SCOUT_MODE","").strip().lower()!="publish_kenya":
    try:
     extracted=ai_extract(title,final,page_text,market,image_candidates)
     if isinstance(extracted,dict):
@@ -1028,13 +1096,191 @@ def load_scanned_country_candidates(country_codes):
  return groups
 
 
+
+def upsert_kenya_queue_candidates(candidates):
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for the Kenya staging queue.")
+ unique={}
+ for item in candidates:
+  source_url=str(item.get("final") or item.get("url") or "").strip()
+  if source_url.startswith("https://") and source_url not in unique:
+   unique[source_url]=item
+ items=list(unique.values())
+ saved=0
+ for offset in range(0,len(items),30):
+  rows=[]
+  for item in items[offset:offset+30]:
+   rows.append({
+    "country_code":"KE",
+    "source_name":str(item.get("source_name") or "Kenya job source")[:160],
+    "source_url":str(item.get("final") or item.get("url")),
+    "discovered_title":str(item.get("title") or "Job vacancy")[:180],
+    "source_published_date":item.get("source_published_date") or None,
+    "source_deadline":item.get("source_deadline") or None,
+    "payload":item,
+    "last_seen_at":datetime.now(timezone.utc).isoformat()
+   })
+  request=urllib.request.Request(QUEUE_TABLE+"?on_conflict=source_url",data=json.dumps(rows,ensure_ascii=False).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},method="POST")
+  try:
+   with urllib.request.urlopen(request,timeout=60) as response:
+    result=json.loads(response.read() or b"[]")
+   if not isinstance(result,list):
+    raise RuntimeError("Supabase returned an unexpected Kenya queue upsert response.")
+   saved+=len(result)
+  except urllib.error.HTTPError as error:
+   detail=error.read(4000).decode("utf-8",errors="replace")
+   raise RuntimeError("Kenya staging queue upsert failed: "+str(error.code)+" "+detail[:1000])
+ print("KENYA STAGING UPSERT",saved,"unique source URLs")
+ return saved
+
+
+def collect_kenya_staging():
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for Kenya collection.")
+ source_catalogue,_=load_job_sources()
+ sources=source_catalogue.get("kenya_sources",[])
+ if not sources:
+  raise RuntimeError("No local Kenya source feeds are configured.")
+ all_markets=load_markets()
+ market=next((item for item in all_markets if item["code"]=="KE"),None)
+ if not market:
+  raise RuntimeError("Kenya is missing from country-catalog.json.")
+ print("KENYA BACKFILL COLLECTION START",len(sources),"configured sources; historical dates allowed when vacancies remain open")
+ def collect_one(source):
+  try:
+   return source,fetch_kenya_source_jobs(source,market),None
+  except Exception as error:
+   return source,[],error
+ with ThreadPoolExecutor(max_workers=8) as pool:
+  results=list(pool.map(collect_one,sources))
+ candidates=[]
+ for source,found,error in results:
+  if error:
+   print("KENYA SOURCE FAILURE",source.get("name"),str(error)[:200])
+  print("KENYA SOURCE RESULT",source.get("name"),"active vacancies",len(found))
+  candidates.extend(found)
+ by_url={}
+ for item in candidates:
+  url=str(item.get("final") or item.get("url") or "").strip()
+  if url.startswith("https://"):by_url[url]=item
+ unique=list(by_url.values())
+ print("KENYA OPEN VACANCIES DISCOVERED",len(unique))
+ saved=upsert_kenya_queue_candidates(unique)
+ if len(unique)<100:
+  print("KENYA TARGET NOTE: fewer than 100 accessible open vacancies were found in this pass; no expired, fabricated or duplicate listings will be added.")
+ print("KENYA COLLECTION COMPLETE | configured_sources="+str(len(sources))+" | open_unique_discovered="+str(len(unique))+" | staged_or_refreshed="+str(saved))
+
+
+def fetch_pending_kenya_queue():
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for Kenya publishing.")
+ params=urllib.parse.urlencode({"select":"id,source_name,source_url,discovered_title,payload,attempt_count","country_code":"eq.KE","status":"eq.pending","order":"first_seen_at.asc"})
+ rows=[]
+ page_size=250
+ offset=0
+ while True:
+  request=urllib.request.Request(QUEUE_TABLE+"?"+params,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":str(offset)+"-"+str(offset+page_size-1),"Range-Unit":"items"})
+  try:
+   with urllib.request.urlopen(request,timeout=45) as response:page=json.loads(response.read())
+  except urllib.error.HTTPError as error:
+   if error.code==416:break
+   raise
+  if not isinstance(page,list):raise RuntimeError("Kenya staging queue read returned an unexpected response.")
+  rows.extend(page)
+  if len(page)<page_size:break
+  offset+=page_size
+ return rows
+
+
+def update_kenya_queue_row(row,status,note="",increment_attempt=False):
+ patch={"status":status,"attempt_count":int(row.get("attempt_count") or 0)+(1 if increment_attempt else 0),"last_error":(str(note)[:1000] if note else None)}
+ params=urllib.parse.urlencode({"id":"eq."+str(row["id"])})
+ request=urllib.request.Request(QUEUE_TABLE+"?"+params,data=json.dumps(patch).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},method="PATCH")
+ with urllib.request.urlopen(request,timeout=30) as response:response.read()
+
+
+def refresh_kenya_queue_candidate(row,market):
+ payload=row.get("payload")
+ if not isinstance(payload,dict):return None,"staged payload was missing or malformed"
+ source={"name":str(payload.get("source_name") or row.get("source_name") or "Kenya job source"),"kind":str(payload.get("source_kind") or ""),"url":str(payload.get("source_home_url") or "")}
+ if not source["url"]:return None,"source listing page was not stored"
+ fresh=prepare_kenya_source_candidate(source,str(row.get("source_url") or ""),str(row.get("discovered_title") or payload.get("title") or ""),market,str(payload.get("source_published_date") or ""))
+ if not fresh:return None,"vacancy could not be re-verified as currently open and accessible"
+ return fresh,""
+
+
+def publish_kenya_staged_queue():
+ if not BASE or not KEY:raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for Kenya publishing.")
+ rows=fetch_pending_kenya_queue()
+ print("KENYA PUBLISH STAGE START",len(rows),"pending staged vacancies; no daily publication cap")
+ if not rows:
+  print("KENYA PUBLISH STAGE COMPLETE | no pending staged vacancies")
+  return
+ all_markets=load_markets()
+ market=next((item for item in all_markets if item["code"]=="KE"),None)
+ if not market:raise RuntimeError("Kenya is missing from country-catalog.json.")
+ valid_codes={item["code"] for item in all_markets}
+ def refresh_one(row):
+  try:
+   item,error=refresh_kenya_queue_candidate(row,market)
+   return row,item,error
+  except Exception as failure:return row,None,"source recheck failed: "+str(failure)[:300]
+ with ThreadPoolExecutor(max_workers=12) as pool:refreshed=list(pool.map(refresh_one,rows))
+ ready=[]
+ expired=0
+ for row,item,error in refreshed:
+  if not item:
+   update_kenya_queue_row(row,"expired",error)
+   expired+=1
+  else:ready.append((row,item))
+ print("KENYA PUBLISH RECHECK",len(ready),"still-open and accessible",expired,"not reverified")
+ if not ready:
+  print("KENYA PUBLISH STAGE COMPLETE | no current open items passed recheck")
+  return
+ mark_existing_sources([item for _,item in ready])
+ publishable=[]
+ duplicates=0
+ check_errors=0
+ for row,item in ready:
+  if item.get("exists_error") is not None:
+   update_kenya_queue_row(row,"pending","duplicate check failed; will retry",True)
+   check_errors+=1
+  elif item.get("already_exists"):
+   update_kenya_queue_row(row,"published","already present in public jobs table")
+   duplicates+=1
+  else:publishable.append((row,item))
+ if publishable:
+  with ThreadPoolExecutor(max_workers=2) as pool:
+   outcomes=list(pool.map(lambda pair:process_prepared_candidate(pair[1],all_markets,valid_codes),publishable))
+ else:outcomes=[]
+ published=skipped=failed=0
+ for (row,item),outcome in zip(publishable,outcomes):
+  if outcome=="published":
+   update_kenya_queue_row(row,"published","published to public Kenya jobs")
+   published+=1
+  elif outcome=="skipped":
+   update_kenya_queue_row(row,"skipped","source did not support a sufficiently specific job title")
+   skipped+=1
+  else:
+   update_kenya_queue_row(row,"pending","temporary publishing failure; retained for a future retry",True)
+   failed+=1
+ print("KENYA PUBLISH RESULT | published="+str(published)+" | already_published_duplicates="+str(duplicates)+" | rejected_unclear_titles="+str(skipped)+" | not_reverified="+str(expired)+" | retry_pending="+str(failed)+" | duplicate_check_errors="+str(check_errors))
+ print("KENYA PUBLISH STAGE COMPLETE | no daily cap; only verified active unique source URLs were published")
+
+
 def main():
  mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
+ if mode=="collect_kenya":
+  collect_kenya_staging()
+  return
+ if mode=="publish_kenya":
+  publish_kenya_staged_queue()
+  return
  if mode=="scan":
   scan_country_worker()
   return
  if mode not in ("legacy","publish"):
-  raise RuntimeError("SCOUT_MODE must be scan, publish or legacy.")
+  raise RuntimeError("SCOUT_MODE must be collect_kenya, publish_kenya, scan, publish or legacy.")
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
  markets=[market for market in all_markets if market["code"] in source_slugs]
@@ -1043,7 +1289,6 @@ def main():
  valid_codes={market["code"] for market in all_markets}
  market_by_code={market["code"]:market for market in all_markets}
  ordered_country_codes=[]
- if "KE" in source_slugs or source_catalogue.get("kenya_sources"):ordered_country_codes.append("KE")
  if "US" in source_slugs:ordered_country_codes.append("US")
  ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))
  today_counts,nairobi_date=daily_country_post_counts()
@@ -1052,7 +1297,7 @@ def main():
  remaining_total=sum(max(0,daily_targets[code]-today_counts.get(code,0)) for code in ordered_country_codes)
  print("DAILY COUNTRY TARGET PLAN",
        "| Nairobi date:",nairobi_date,
-       "| Kenya target: 10",
+       "| Kenya: separate staged collector and publisher",
        "| USA target: 10",
        "| every other configured country target: 1",
        "| countries configured:",len(ordered_country_codes),
@@ -1101,21 +1346,8 @@ def main():
    country_groups[code]=candidates
    print("COUNTRY CANDIDATES",code,len(candidates))
  
-  kenya_market=market_by_code.get("KE")
-  kenya_sources=source_catalogue.get("kenya_sources",[])
-  if kenya_market and "KE" in active_codes and kenya_sources:
-   print("KENYA PRIORITY LOCAL SOURCES START",len(kenya_sources))
-   with ThreadPoolExecutor(max_workers=8) as source_pool:
-    source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
-   kenya_candidates=[item for source_items in source_results for item in source_items]
-   country_groups["KE"]=kenya_candidates
-   print("KENYA CANDIDATES DISCOVERED",len(kenya_candidates))
-  elif kenya_market and "KE" not in active_codes:
-   print("KENYA DAILY TARGET ALREADY MET",today_counts.get("KE",0),"/10")
-  else:
-   country_groups["KE"]=[]
-   print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
- 
+  print("Kenya local-source discovery is handled by the separate staged collector workflow.")
+
  else:
   raise RuntimeError("Unsupported publisher mode: "+mode)
 
