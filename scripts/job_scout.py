@@ -984,6 +984,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    return "skipped"
   employer=employer or "Employer not specified"
   location=str(j.get("location") or "").strip()[:120] or "Location not specified"
+  category=str(j.get("category") or "").strip()[:80] or fallback_category(job_title)
   summary=str(j.get("summary") or "").strip()
   if len(summary)<10 or "review the original posting" in summary.lower() or "review the original source" in summary.lower():
    summary=role_overview_summary(job_title,category,location)
@@ -991,7 +992,6 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   employment_type=str(j.get("employment_type") or "To be confirmed")
   if employment_type not in ("Full-time","Part-time","Contract","To be confirmed"):
    employment_type="To be confirmed"
-  category=str(j.get("category") or "").strip()[:80] or fallback_category(job_title)
   # Attribute each listing to the country feed that supplied it so country quotas remain measurable.
   code=market["code"]
   market_for_publish=market
