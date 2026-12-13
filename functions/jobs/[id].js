@@ -106,6 +106,8 @@ function pageJsonLd(job) {
   const type = employmentSchema(job.employment_type);
   if (type) jobPosting.employmentType = type;
 
+  // Do not publish JobPosting markup until the employment arrangement is confirmed.
+  // A missing or placeholder type must not produce incomplete Google job structured data.
   // Google does not allow incomplete job descriptions in its job-search feature.
   // Keep JobPosting markup off listings that openly disclose missing employer details.
   // It will be added automatically when the required listing information is completed.
@@ -115,6 +117,7 @@ function pageJsonLd(job) {
   ].join(" ").toLowerCase();
   const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided)\b/.test(completenessText);
   const jobPostingReady = Boolean(
+    type &&
     job.title &&
     job.company &&
     job.location &&
