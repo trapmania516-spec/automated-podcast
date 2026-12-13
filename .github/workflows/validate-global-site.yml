@@ -87,13 +87,15 @@ jobs:
           assert "def prepare_jobicy_candidate(" in scout
           assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
           assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
-          assert "MIN_JOBS_PER_COUNTRY=5" in scout, "Every configured country source must have a five-job quota"
-          assert "MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY=12" in scout, "Country attempt limit must keep the hourly run bounded"
+          assert 'DAILY_TARGET_PRIORITY={"KE":10,"US":10}' in scout, "Kenya and USA must each have a ten-post daily target"
+          assert "DAILY_TARGET_DEFAULT=1" in scout, "Every other configured market must have a one-post daily target"
+          assert 'DAILY_TIMEZONE=ZoneInfo("Africa/Nairobi")' in scout and "def daily_country_post_counts():" in scout, "Daily quota counts must use the Nairobi calendar day"
+          assert "MAX_CANDIDATE_ATTEMPTS_PRIORITY=30" in scout and "MAX_CANDIDATE_ATTEMPTS_DEFAULT=6" in scout, "Country attempt limits must keep the hourly run bounded"
           assert "JOBICY_PAGE_SIZE=100" in scout and "JOBICY_MAX_PAGES=3" in scout, "Jobicy scans must paginate to find enough fresh vacancies"
           assert 'cursor=str(payload.get("nextCursor") or "").strip()' in scout, "Jobicy cursor pagination is missing"
           assert 'for code in ordered_country_codes:' in scout
-          assert 'if published_by_country[code]>=MIN_JOBS_PER_COUNTRY:' in scout
-          assert 'COUNTRY QUOTA SHORTFALL' in scout and 'ALL CONFIGURED COUNTRY SOURCES REACHED THE FIVE-JOB TARGET.' in scout
+          assert 'if published_by_country[code]>=daily_targets[code]:' in scout
+          assert 'DAILY TARGET SHORTFALL' in scout and 'ALL CONFIGURED COUNTRY DAILY TARGETS REACHED.' in scout
           assert 'code=market["code"]' in scout, "Posts must remain attributed to the country source that supplied them"
           assert 'SKIP CROSS-COUNTRY DUPLICATE SOURCE' in scout, "Worldwide listings must not be posted repeatedly across country feeds"
           assert "def local_model_extract(" in scout and "def ai_extract(" in scout
@@ -105,8 +107,8 @@ jobs:
           assert "All six local AI models failed" in scout
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
           assert "medical science liaison" in scout
-          assert "| USA processed first" in scout, "USA must be scanned first without bypassing the per-country quota"
-          assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "min(3,int(source.get(\"max_links\",3)))" in scout
+          assert "USA PRIORITY SOURCE FEED START" in scout, "USA must be scanned first without bypassing daily quotas"
+          assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "min(5,int(source.get(\"max_links\",5)))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
           assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
           assert '"country_code":"KE"' in scout
@@ -115,6 +117,8 @@ jobs:
           assert "def google_search(" not in scout and "def search(q):" not in scout
           assert 'params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug' in scout and '"geo":geo_slug' in scout, "Jobicy requests must use the 100-listing cursor-paginated country feed"
           assert "Source: Jobicy" in scout
+          assert 'job.get("pubDate")' in scout and "Original source publication date" in scout, "Original job publication dates must be retained from sources"
+          assert source_catalogue.get("api_base") == "https://jobicy.com/api/v2/remote-jobs", "Use the documented current Jobicy API endpoint"
           assert "def fallback_listing(" in scout
           assert "Employer not specified" in scout and "Location not specified" in scout
           assert scout.count('if __name__=="__main__":') == 1, "The publisher must start only once"
@@ -123,7 +127,7 @@ jobs:
               workflow = handle.read()
           assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
           assert "python -u scripts/job_scout.py" in workflow
-          assert "Prioritize USA first" in workflow
+          assert "Meet daily targets: 10 USA, 10 Kenya, 1 per other country" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
@@ -160,7 +164,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds with per-country five-job quotas, {len(kenya_sources)} Kenyan local sources, and cursor-paginated hourly publishing.")
+          print(f"Validated {len(countries)} country records, {len(markets)} searchable markets, 50 Jobicy feeds with 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan sources, and hourly quota checks.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets
