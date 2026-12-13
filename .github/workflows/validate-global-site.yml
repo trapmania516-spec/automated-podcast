@@ -238,7 +238,7 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=employer-badge-premium-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=two-application-limit-20261213"']:
+          for asset in ['href="/styles.css?v=employer-badge-premium-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=no-external-job-ads-20261213"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
 
@@ -292,6 +292,8 @@ jobs:
           assert "function premiumBadge(job)" in app_tracking and "isPremium:row.is_premium===true" in app_tracking
           assert "last_refreshed_at,expires_at" in app_tracking and "Updated today" in app_tracking
           assert "Advertised by" not in app_tracking and "job.advertiser" not in app_tracking, "Source-site advertiser names must not appear in public UI"
+          assert "View original vacancy advert" not in app_tracking, "Public job details must not link to the original external vacancy advert"
+          assert "source_url" not in app_tracking and "sourceUrl" not in app_tracking, "Original source URLs must not be sent to public browser clients"
           with open("styles.css", encoding="utf-8") as handle:
               badge_styles = handle.read()
           assert ".verified-badge{" in badge_styles and ".verified-badge-check{" in badge_styles, "Verified badge must have visible blue styling"
