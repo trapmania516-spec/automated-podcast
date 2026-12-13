@@ -239,6 +239,39 @@ async function updateApplicationStatus(applicationId: string, requestedStatus: s
   return json({ success: true, application: data }, 200, origin);
 }
 
+
+async function updateApplicationStatus(applicationId: string, requestedStatus: string, decisionMessage: string, origin: string) {
+  const allowed = new Set(["pending", "reviewing", "approved", "rejected", "needs_fixing"]);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+    return json({ error: "Invalid application identifier." }, 400, origin);
+  }
+  if (!allowed.has(requestedStatus)) return json({ error: "Choose a valid application status." }, 400, origin);
+  let message = String(decisionMessage || "").trim();
+  if (message.length > 1200) return json({ error: "The applicant message must be 1,200 characters or fewer." }, 400, origin);
+  if ((requestedStatus === "needs_fixing" || requestedStatus === "rejected") && !message) {
+    return json({ error: requestedStatus === "needs_fixing" ? "Explain what the applicant needs to correct." : "Add a brief reason before disapproving this application." }, 400, origin);
+  }
+  if (!message) {
+    const defaults: Record<string, string> = {
+      pending: "Your application is pending review. Please keep checking your Casual Jobs dashboard. Most applications are reviewed within 14 days or less.",
+      reviewing: "Your application is now under review. Please keep checking your Casual Jobs dashboard for updates. Most applications are reviewed within 14 days or less.",
+      approved: "Your application has been approved. You are invited to an on-site interview. We will share the date, time and venue separately. Please keep checking your dashboard. No payment is required."
+    };
+    message = defaults[requestedStatus] || "";
+  }
+  const { data, error } = await adminDb.from("applications")
+    .update({ status: requestedStatus, decision_message: message || null, reviewed_at: new Date().toISOString() })
+    .eq("id", applicationId)
+    .select("id,status,decision_message,reviewed_at")
+    .maybeSingle();
+  if (error) {
+    console.error("Admin application status update failed:", error.message || error.code || "unknown");
+    throw new Error("APPLICATION_STATUS_UPDATE_FAILED");
+  }
+  if (!data) return json({ error: "Application not found." }, 404, origin);
+  return json({ success: true, application: data }, 200, origin);
+}
+
 async function applicationDetail(applicationId: string, origin: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
     return json({ error: "Invalid application identifier." }, 400, origin);
@@ -458,6 +491,9 @@ Deno.serve(async (req: Request) => {
     if (action === "metrics") return await metrics(origin);
     if (action === "application-detail") {
       return await applicationDetail(String(body.applicationId || ""), origin);
+    }
+    if (action === "update-application-status") {
+      return await updateApplicationStatus(String(body.applicationId || ""), String(body.status || ""), String(body.decisionMessage || ""), origin);
     }
     if (action === "update-application-status") {
       return await updateApplicationStatus(
