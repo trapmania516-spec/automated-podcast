@@ -1,6 +1,6 @@
 {
   "provider": "Jobicy",
-  "api_base": "https://jobicy.com/api/jobs",
+  "api_base": "https://jobicy.com/api/v2/remote-jobs",
   "documentation_url": "https://jobicy.com/jobs-rss-feed",
   "feed_type": "remote_jobs",
   "country_geo_slugs": {
