@@ -130,7 +130,6 @@
       const formElement = event.currentTarget;
       const form = new FormData(formElement);
       const data = await api("login", {
-        username: String(form.get("username") || "").trim(),
         password: String(form.get("password") || "")
       }, false);
       token = data.token;
@@ -207,9 +206,15 @@
   }
 
   async function init() {
-    config = window.WORKWELL_CONFIG;
-    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY) {
-      setMessage("authMessage", "The secure admin service is unavailable.");
+    // Keep the private admin page functional even if the shared config.js
+    // asset is delayed or omitted by a cached static deployment. This is a
+    // publishable browser key only; privileged credentials stay server-side.
+    config = window.WORKWELL_CONFIG || {
+      SUPABASE_URL: "https://alsdctyhfabyuuiephlh.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"
+    };
+    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
+      setMessage("authMessage", "Admin sign-in could not be configured. Reload the page and try again.");
       show("login");
       return;
     }
