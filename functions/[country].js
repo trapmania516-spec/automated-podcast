@@ -36,7 +36,7 @@ function renderJob(job, country) {
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function jsonLd(country, jobs, canonical) {
-  const jobItems = jobs.map(job => {
+  const jobItems = jobs.filter(job => Boolean(EMPLOYMENT[job.employment_type])).map(job => {
     const item = {
       "@type":"JobPosting",
       "title":job.title,
@@ -45,7 +45,7 @@ function jsonLd(country, jobs, canonical) {
       "hiringOrganization":{"@type":"Organization","name":job.company},
       "jobLocation":{"@type":"Place","address":{"@type":"PostalAddress","addressCountry":country.code,"addressLocality":job.location || undefined,"addressRegion":job.region || undefined}}
     };
-    if (EMPLOYMENT[job.employment_type]) item.employmentType = EMPLOYMENT[job.employment_type];
+    item.employmentType = EMPLOYMENT[job.employment_type];
     return item;
   });
   return JSON.stringify({
