@@ -82,6 +82,15 @@ jobs:
           assert any(item.get("name") == "Kiambu County" for item in kenya_sources)
           assert source_slugs.get("US") == "usa", "USA feed mapping is missing"
 
+          with open("functions/[country].js", encoding="utf-8") as handle:
+              country_page = handle.read()
+          assert '"@type":"JobPosting"' not in country_page, "Country listing pages must not contain JobPosting markup"
+          assert '"@type":"ItemList"' in country_page, "Country listing pages must retain their ItemList schema"
+
+          with open("functions/jobs/[id].js", encoding="utf-8") as handle:
+              job_detail = handle.read()
+          assert 'if (jobPostingReady) graph.unshift(jobPosting);' in job_detail, "JobPosting markup must be gated to complete individual job pages"
+
           with open("scripts/job_scout.py", encoding="utf-8") as handle:
               scout = handle.read()
           assert "def load_job_sources():" in scout
