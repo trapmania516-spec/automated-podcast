@@ -941,6 +941,8 @@ def publish(j,url,market,source_text=""):
    print("SALARY OMITTED: currency not explicitly supported by source",market["code"],j.get("title"))
  row={
   "employer_id":None,"title":j["title"].strip(),"company":j["employer"].strip(),
+  "advertiser":str(j.get("advertiser") or "")[:160],"listing_owner_type":str(j.get("listing_owner_type") or "unknown"),
+  "source_verified":bool(j.get("source_verified")),"verification_note":str(j.get("verification_note") or "")[:400],
   "location":j["location"].strip()[:120],"region":str(j.get("region") or "")[:120] or None,
   "country_code":market["code"],"is_remote":bool(j.get("is_remote")),
   "employment_type":typ,"category":str(j.get("category") or "General Labour")[:80],
@@ -960,6 +962,48 @@ def publish(j,url,market,source_text=""):
   print("SUPABASE INSERT HTTP ERROR",error.code,detail[:1200])
   raise
 
+
+def derive_listing_employer(source_name,page_text):
+ """Read the named hiring organisation from a source page heading, when explicit."""
+ lines=[line.strip() for line in str(page_text or "").splitlines() if line.strip()]
+ heading=next((line for line in lines if line.lower().startswith("job title:")), "")
+ if not heading:
+  return ""
+ if source_name=="MyJobMag Kenya":
+  match=re.search(r"\s+at\s+(.+)$",heading,re.I)
+ elif source_name in ("Corporate Staffing Services","Career Point Kenya"):
+  match=re.search(r"\s+Job\s+([A-Za-z][A-Za-z0-9 &.'()/,-]{1,75})\s*$",heading,re.I)
+ else:
+  match=None
+ if match:
+  value=re.sub(r"\s*\([^)]*(?:\d|k)[^)]*\)\s*$","",match.group(1).strip(),flags=re.I).strip(" -–,")
+  if value and not re.search(r"^\(?\d",value):
+   return value[:90]
+ county_names={
+  "Meru County":"County Government of Meru",
+  "Kisumu County Public Service Board":"County Government of Kisumu",
+  "Laikipia County":"County Government of Laikipia",
+  "Mandera County":"County Government of Mandera",
+  "Trans Nzoia County":"County Government of Trans Nzoia",
+  "Lamu County":"County Government of Lamu",
+  "Machakos County":"County Government of Machakos",
+  "Nandi County":"County Government of Nandi",
+  "Embu County":"County Government of Embu",
+  "Kwale County":"County Government of Kwale",
+  "Nakuru County":"County Government of Nakuru",
+ }
+ return county_names.get(source_name,"")
+
+def listing_source_is_verified(source_name,source_url,page_text):
+ """Verify that a captured listing page exists; this does not authenticate the employer."""
+ text=str(page_text or "")
+ if not str(source_url or "").startswith("https://") or len(text)<500:
+  return False
+ line=next((x.strip() for x in text.splitlines() if x.strip().lower().startswith("job title:")), "")
+ if source_name in ("Corporate Staffing Services","MyJobMag Kenya","Career Point Kenya"):
+  return bool(line)
+ return bool(source_name and line)
+
 def process_prepared_candidate(item,all_markets,valid_codes):
  title=item["title"]; market=item["market"]; final=item["final"]; page_text=item["page_text"]
  image_candidates=item["image_candidates"]
@@ -978,6 +1022,8 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    except Exception as ai_error:
     print("AI REWRITE FAILED: retaining title-based listing",market["code"],title,str(ai_error)[:160])
   employer=str(j.get("employer") or "").strip()[:90]
+  if not employer or employer.lower()=="employer not specified":
+   employer=derive_listing_employer(str(item.get("source_name") or ""),page_text) or employer
   job_title=clean_job_title(j.get("title") or title,employer)
   if not is_real_job_title(job_title,page_text):
    print("SKIP NON-JOB OR UNCLEAR TITLE",market["code"],title,"=>",job_title)
@@ -1008,6 +1054,10 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   if source_date and source_date not in company_info:
    company_info+=" Original source publication date: "+source_date+"."
   j["company_info"]=company_info[:2000]
+  j["advertiser"]=source_name[:160]
+  j["listing_owner_type"]="employer" if employer and employer.lower()!="employer not specified" else ("recruiter" if source_name=="Corporate Staffing Services" else "publisher")
+  j["source_verified"]=listing_source_is_verified(source_name,final,page_text)
+  j["verification_note"]=( "Original listing page was captured from "+source_name+". This verifies the source record only, not the employer’s identity or current vacancy status." if j["source_verified"] else "" )
   allowed_images={image["url"] for image in image_candidates}
   selected_image=str(j.get("image_url") or "").strip()
   if selected_image not in allowed_images:j["image_url"]=""
