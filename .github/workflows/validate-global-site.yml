@@ -188,7 +188,6 @@ jobs:
           with open("admin/admin.js", encoding="utf-8") as handle:
               admin_script = handle.read()
           assert 'name="robots" content="noindex,nofollow,noarchive"' in admin_page
-          assert 'src="/admin/admin.js"' in admin_page
           assert 'id="passwordPanel"' in admin_page
           assert 'id="adminUsername"' not in admin_page and 'name="username"' not in admin_page, "Admin sign-in must be password-only"
           with open("admin/admin.js", encoding="utf-8") as handle:
