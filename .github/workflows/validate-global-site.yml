@@ -53,7 +53,7 @@ jobs:
       - name: Validate job publisher Python syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Validate global catalogue and single hourly publisher
+      - name: Validate global catalogue and ten-minute country runners
         run: |
           python - <<'PY'
           import json
@@ -118,7 +118,7 @@ jobs:
           assert 'DAILY_TARGET_PRIORITY={"KE":10,"US":10}' in scout, "Kenya and USA must each have a ten-post daily target"
           assert "DAILY_TARGET_DEFAULT=1" in scout, "Every other configured market must have a one-post daily target"
           assert 'DAILY_TIMEZONE=ZoneInfo("Africa/Nairobi")' in scout and "def daily_country_post_counts():" in scout, "Daily quota counts must use the Nairobi calendar day"
-          assert "MAX_CANDIDATE_ATTEMPTS_PRIORITY=30" in scout and "MAX_CANDIDATE_ATTEMPTS_DEFAULT=6" in scout, "Country attempt limits must keep the hourly run bounded"
+          assert "MAX_CANDIDATE_ATTEMPTS_PRIORITY=30" in scout and "MAX_CANDIDATE_ATTEMPTS_DEFAULT=6" in scout, "Country attempt limits must keep each publishing cycle bounded"
           assert "JOBICY_PAGE_SIZE=100" in scout and "JOBICY_MAX_PAGES=3" in scout, "Jobicy scans must paginate to find enough fresh vacancies"
           assert 'cursor=str(payload.get("nextCursor") or "").strip()' in scout, "Jobicy cursor pagination is missing"
           assert 'for code in ordered_country_codes:' in scout
@@ -135,13 +135,18 @@ jobs:
           assert "All six local AI models failed" in scout
           assert "def is_real_job_title(" in scout and "SKIP NON-JOB OR UNCLEAR TITLE" in scout
           assert "medical science liaison" in scout
-          assert "USA PRIORITY SOURCE FEED START" in scout, "USA must be scanned first without bypassing daily quotas"
+          assert "def scan_country_worker():" in scout and "def load_scanned_country_candidates(" in scout, "Each country must have an isolated scanner and an artifact consolidation step"
+          assert 'mode=os.getenv("SCOUT_MODE","legacy").strip().lower()' in scout and 'if mode=="publish":' in scout and 'if mode=="scan":' in scout
+          assert 'if "KE" in source_slugs or source_catalogue.get("kenya_sources")' in scout
+          assert 'if "US" in source_slugs:ordered_country_codes.append("US")' in scout
+          assert scout.index('if "KE" in source_slugs or source_catalogue.get("kenya_sources")') < scout.index('if "US" in source_slugs:ordered_country_codes.append("US")'), "Kenya must be processed before USA"
           assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "min(5,int(source.get(\"max_links\",5)))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
           assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
           assert '"country_code":"KE"' in scout
           assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
-          assert "SCOUT_COUNTRY_CODE" not in scout, "The single publisher must not be split into country workers"
+          assert 'code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()' in scout, "Each country runner must scan only its assigned country"
+          assert 'output_path=output_dir/(code+".json")' in scout and 'load_scanned_country_candidates(ordered_country_codes)' in scout, "Country results must be consolidated before publishing"
           assert "def google_search(" not in scout and "def search(q):" not in scout
           assert 'params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug' in scout and '"geo":geo_slug' in scout, "Jobicy requests must use the 100-listing cursor-paginated country feed"
           assert "Source: Jobicy" in scout
@@ -154,21 +159,26 @@ jobs:
 
           with open(".github/workflows/hourly-job-publisher.yml", encoding="utf-8") as handle:
               workflow = handle.read()
-          assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
+          assert 'cron: "*/10 * * * *"' in workflow, "Every country must be polled every ten minutes"
           assert "python -u scripts/job_scout.py" in workflow
-          assert "Meet daily targets — 10 USA, 10 Kenya, 1 per other country" in workflow
+          assert "kenya-country-runner:" in workflow and "usa-country-runner:" in workflow and "other-country-runners:" in workflow
+          assert workflow.index("kenya-country-runner:") < workflow.index("usa-country-runner:") < workflow.index("other-country-runners:"), "Country runners must be ordered Kenya, USA, then the rest"
+          assert "needs: kenya-country-runner" in workflow and "needs: [prepare-country-matrix, usa-country-runner]" in workflow
+          assert "max-parallel: 20" in workflow and "fromJSON(needs.prepare-country-matrix.outputs.countries)" in workflow
+          assert "SCOUT_MODE: scan" in workflow and "SCOUT_COUNTRY_CODE:" in workflow
+          assert "actions/upload-artifact@v4" in workflow and "actions/download-artifact@v4" in workflow
+          assert "publish-new-vacancies:" in workflow and "SCOUT_MODE: publish" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
-          assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
-          assert "SCOUT_COUNTRY_CODE:" not in workflow, "The publisher must scan every configured source country in one run"
-          assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active hourly scans"
+          assert "has_candidates" in workflow and "if: steps.candidates.outputs.has_candidates == 'true'" in workflow, "Install local AI only when scan results contain candidates"
+          assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active ten-minute scans"
           assert "GROQ" not in workflow and "GEMINI" not in workflow, "Workflow must not use hosted AI"
           assert "GROQ_API_KEY" not in workflow and "GEMINI_API_KEY" not in workflow
           assert "google-genai" not in workflow
           assert "job-scout-local-ai-models-v3" in workflow
           assert "job-scout-local-ai-models-v2" in workflow
           assert "restore-keys:" in workflow and "qwen25-3b-instruct-q4km-v1" in workflow
-          assert "Restore local AI backup model cache" in workflow
+          assert "Restore local AI model cache" in workflow
           assert "LOCAL_MODEL_PATH:" in workflow
           assert "google-genai" not in workflow
           assert "llama-cpp-python" in workflow
@@ -238,7 +248,7 @@ jobs:
               app = handle.read()
           assert "window.location.pathname.match" in app and "[a-z]{2}" in app
           assert "profile.preferred_country_code" not in app
-          print(f"Validated {len(countries)} source-covered country records, 50 Jobicy feeds, 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan local sources, and hourly-only source polling.")
+          print(f"Validated {len(countries)} source-covered country records, 50 Jobicy feeds, 10/day Kenya and USA targets plus 1/day elsewhere, {len(kenya_sources)} Kenyan local sources, and ten-minute country-runner polling.")
           PY
 
       - name: Build Cloudflare Pages output and verify routing assets
