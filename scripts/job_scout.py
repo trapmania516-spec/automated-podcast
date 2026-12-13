@@ -90,6 +90,20 @@ def load_job_sources():
  source_path=pathlib.Path(__file__).resolve().parents[1]/"job-source-catalog.json"
  with source_path.open(encoding="utf-8") as handle:
   catalogue=json.load(handle)
+ # Extend title recognition with the site owner's Kenya casual-role targets.
+ # A target title is accepted only when the same role is evidenced in a source advert.
+ global JOB_TITLE_ROLE_TERMS
+ target_roles=catalogue.get("kenya_casual_role_targets",[])
+ if isinstance(target_roles,list):
+  normalized_roles=[
+   re.sub(r"[^a-z0-9+#]+"," ",str(title).lower()).strip()
+   for title in target_roles if str(title).strip()
+  ]
+  JOB_TITLE_ROLE_TERMS=tuple(dict.fromkeys(
+   tuple(JOB_TITLE_ROLE_TERMS)+tuple(term for term in normalized_roles if term)
+  ))
+  print("KENYA CASUAL ROLE TARGETS LOADED",len(normalized_roles),
+        "| source attribution:",(catalogue.get("kenya_casual_role_source") or {}).get("name","not specified"))
  if catalogue.get("provider")!="Jobicy":
   raise RuntimeError("Unsupported country job-source provider.")
  sources=catalogue.get("country_geo_slugs")
@@ -754,7 +768,7 @@ def is_real_job_title(title,source_text):
  title_terms=[term for term in JOB_TITLE_ROLE_TERMS if _contains_role_term(normalized,term)]
  if not title_terms:
   return False
- evidence=str(source_text or "").lower()
+ evidence=re.sub(r"[^a-z0-9+#]+"," ",str(source_text or "").lower()).strip()
  return any(_contains_role_term(evidence,term) for term in title_terms)
 
 def fallback_category(title):
