@@ -1097,6 +1097,16 @@ def load_scanned_country_candidates(country_codes):
 
 
 
+def sanitize_staging_json(value):
+ if isinstance(value,str):
+  return value.replace("\\x00","")
+ if isinstance(value,list):
+  return [sanitize_staging_json(item) for item in value]
+ if isinstance(value,dict):
+  return {str(key).replace("\\x00",""):sanitize_staging_json(item) for key,item in value.items()}
+ return value
+
+
 def upsert_kenya_queue_candidates(candidates):
  if not BASE or not KEY:
   raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for the Kenya staging queue.")
@@ -1112,12 +1122,12 @@ def upsert_kenya_queue_candidates(candidates):
   for item in items[offset:offset+30]:
    rows.append({
     "country_code":"KE",
-    "source_name":str(item.get("source_name") or "Kenya job source")[:160],
+    "source_name":sanitize_staging_json(str(item.get("source_name") or "Kenya job source")[:160]),
     "source_url":str(item.get("final") or item.get("url")),
-    "discovered_title":str(item.get("title") or "Job vacancy")[:180],
+    "discovered_title":sanitize_staging_json(str(item.get("title") or "Job vacancy")[:180]),
     "source_published_date":item.get("source_published_date") or None,
     "source_deadline":item.get("source_deadline") or None,
-    "payload":item,
+    "payload":sanitize_staging_json(item),
     "last_seen_at":datetime.now(timezone.utc).isoformat()
    })
   request=urllib.request.Request(QUEUE_TABLE+"?on_conflict=source_url",data=json.dumps(rows,ensure_ascii=False).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},method="POST")
