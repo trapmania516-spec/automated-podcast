@@ -174,35 +174,45 @@ async function authenticate(req: Request, origin: string) {
   return { credential: data };
 }
 
+async function recordVisitorHeartbeat(body: any, origin: string) {
+  const visitorId = String(body.visitorId || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+    return json({ error: "Invalid visitor identifier." }, 400, origin);
+  }
+  const rawPath = String(body.pagePath || "/");
+  const pagePath = rawPath.startsWith("/") ? rawPath.split("?")[0].slice(0, 240) : "/";
+  const { error } = await adminDb.from("visitor_presence").upsert({
+    visitor_id: visitorId,
+    last_seen_at: new Date().toISOString(),
+    last_path: pagePath
+  }, { onConflict: "visitor_id" });
+  if (error) {
+    console.error("Visitor heartbeat write failed:", error.message || error.code || "unknown");
+    throw new Error("VISITOR_HEARTBEAT_FAILED");
+  }
+  return json({ success: true }, 200, origin);
+}
+
 async function metrics(origin: string) {
   const today = nairobiMidnightIso();
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
-  // Run these sequentially rather than opening nine simultaneous PostgREST
-  // requests from the edge function. This keeps the dashboard within the
-  // project's shared connection pool and identifies the exact failing query.
   async function run(label: string, request: Promise<any>) {
     try {
       const result = await request;
       if (result.error) {
         const error = result.error;
-        const detail = {
-          message: error.message || "",
-          code: error.code || "",
-          details: error.details || "",
-          hint: error.hint || ""
-        };
-        console.error("Admin metrics query failed:", label, JSON.stringify(detail));
+        console.error("Admin metrics query failed:", label, JSON.stringify({
+          message: error.message || "", code: error.code || "",
+          details: error.details || "", hint: error.hint || ""
+        }));
         throw new Error("METRICS_QUERY_FAILED: " + label);
       }
       return result;
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("METRICS_QUERY_FAILED:")) throw error;
-      const detail = error && typeof error === "object"
-        ? { name: (error as any).name || "", message: (error as any).message || "", cause: String((error as any).cause || "") }
-        : String(error);
-      console.error("Admin metrics request threw:", label, JSON.stringify(detail));
+      console.error("Admin metrics request threw:", label, error instanceof Error ? error.message : String(error));
       throw new Error("METRICS_QUERY_FAILED: " + label);
     }
   }
@@ -211,26 +221,74 @@ async function metrics(origin: string) {
   const applications = await run("total applications", adminDb.from("applications").select("id", { count: "exact", head: true }));
   const accountsToday = await run("accounts created today", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", today));
   const applicationsToday = await run("applications created today", adminDb.from("applications").select("id", { count: "exact", head: true }).gte("created_at", today));
-  const active = await run("active users", adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
+  const activeVisitors = await run("active visitors", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
+  const totalVisitors = await run("total unique visitors", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }));
+  const visitorsToday = await run("visitors today", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }).gte("last_seen_at", today));
+  const activeSignedIn = await run("active signed-in users", adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
   const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_name,status,created_at,jobs(title)")
     .order("created_at", { ascending: false }).limit(10));
   const recentUsers = await run("recent accounts", adminDb.from("profiles").select("id,full_name,role,created_at")
     .order("created_at", { ascending: false }).limit(10));
+  const activePresence = await run("active signed-in accounts", adminDb.from("user_presence").select("user_id,last_seen_at")
+    .gte("last_seen_at", activeSince).order("last_seen_at", { ascending: false }).limit(20));
   const pending = await run("pending applications", adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"));
   const weekly = await run("accounts in past seven days", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week));
 
+  const activeRows = activePresence.data ?? [];
+  const activeIds = activeRows.map((item: any) => item.user_id).filter(Boolean);
+  const activeProfiles = activeIds.length
+    ? await run("active user profiles", adminDb.from("profiles").select("id,full_name,role").in("id", activeIds))
+    : { data: [] as any[] };
+  const emailIds = Array.from(new Set([
+    ...(recentUsers.data ?? []).map((item: any) => item.id),
+    ...activeIds
+  ]));
+  const emailById = new Map<string, string>();
+  await Promise.all(emailIds.map(async (userId) => {
+    try {
+      const { data, error } = await adminDb.auth.admin.getUserById(userId);
+      if (error) {
+        console.error("Could not retrieve account email for admin display:", userId, error.message || "Auth lookup failed");
+        return;
+      }
+      if (data.user?.email) emailById.set(userId, data.user.email);
+    } catch (error) {
+      console.error("Account email lookup failed:", userId, error instanceof Error ? error.message : String(error));
+    }
+  }));
+
+  const recentAccounts = (recentUsers.data ?? []).map((item: any) => ({
+    ...item,
+    email: emailById.get(item.id) ?? null
+  }));
+  const profileById = new Map((activeProfiles.data ?? []).map((item: any) => [item.id, item]));
+  const activeUsers = activeRows.map((item: any) => {
+    const profile = profileById.get(item.user_id) ?? {};
+    return {
+      user_id: item.user_id,
+      full_name: (profile as any).full_name ?? null,
+      role: (profile as any).role ?? null,
+      email: emailById.get(item.user_id) ?? null,
+      last_seen_at: item.last_seen_at
+    };
+  });
+
   return json({
     metrics: {
+      activeVisitors: activeVisitors.count ?? 0,
+      activeSignedInUsers: activeSignedIn.count ?? 0,
+      totalVisitors: totalVisitors.count ?? 0,
+      visitorsToday: visitorsToday.count ?? 0,
       totalAccounts: accounts.count ?? 0,
       totalApplications: applications.count ?? 0,
       accountsToday: accountsToday.count ?? 0,
       applicationsToday: applicationsToday.count ?? 0,
-      activeUsers: active.count ?? 0,
       pendingApplications: pending.count ?? 0,
       accountsLast7Days: weekly.count ?? 0
     },
     recentApplications: recentApps.data ?? [],
-    recentAccounts: recentUsers.data ?? [],
+    recentAccounts,
+    activeUsers,
     refreshedAt: new Date().toISOString()
   }, 200, origin);
 }
@@ -247,6 +305,10 @@ Deno.serve(async (req: Request) => {
     if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
+
+    if (action === "visitor-heartbeat") {
+      return await recordVisitorHeartbeat(body, origin);
+    }
 
     if (action === "login") {
       const password = String(body.password || "");
