@@ -251,8 +251,8 @@ repair-existing-job-details:
       - name: Enrich existing Kenyan job details from saved original adverts
         env:
           SCOUT_MODE: enrich_existing
-          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          LOCAL_MODEL_PATH: \${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
 
