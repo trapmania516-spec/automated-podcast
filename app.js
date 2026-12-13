@@ -23,6 +23,7 @@ let jobs=configured?[]:readStore(STORAGE_JOBS,demoJobs);
 let localApplications=readStore(STORAGE_APPLICATIONS,[]);
 let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null;
 let presenceHeartbeatTimer=null;
+let visitorHeartbeatTimer=null,visitorIdCache=null;
 let aiHasAccess=false,aiSessionId=null,aiMatches=[],aiMasterCv=null;
 const $=id=>document.getElementById(id);
 const detailModal=$("detailModal"),postModal=$("postModal"),authModal=$("authModal"),dashboardModal=$("dashboardModal"),aiCareerModal=$("aiCareerModal");
@@ -57,6 +58,39 @@ function startPresenceHeartbeat(){
 function stopPresenceHeartbeat(){
  if(presenceHeartbeatTimer)window.clearInterval(presenceHeartbeatTimer);
  presenceHeartbeatTimer=null;
+}
+function getVisitorId(){
+ if(visitorIdCache)return visitorIdCache;
+ const key="casualJobsVisitorId.v1";
+ try{
+  const saved=localStorage.getItem(key);
+  if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)){visitorIdCache=saved;return visitorIdCache;}
+ }catch(error){}
+ if(!window.crypto||typeof window.crypto.randomUUID!=="function")return null;
+ visitorIdCache=window.crypto.randomUUID();
+ try{localStorage.setItem(key,visitorIdCache);}catch(error){}
+ return visitorIdCache;
+}
+async function recordVisitorHeartbeat(){
+ if(!db||document.visibilityState==="hidden")return;
+ const visitorId=getVisitorId();
+ if(!visitorId)return;
+ try{
+  const response=await fetch(cfg.SUPABASE_URL+"/functions/v1/admin-console",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":cfg.SUPABASE_ANON_KEY},
+   body:JSON.stringify({action:"visitor-heartbeat",visitorId,pagePath:window.location.pathname}),
+   cache:"no-store"
+  });
+  if(!response.ok){const detail=await response.json().catch(()=>({}));console.warn("Could not record visitor activity",detail.error||response.status);}
+ }catch(error){console.warn("Could not record visitor activity",error);}
+}
+function startVisitorHeartbeat(){
+ if(visitorHeartbeatTimer)window.clearInterval(visitorHeartbeatTimer);
+ visitorHeartbeatTimer=null;
+ if(!db)return;
+ recordVisitorHeartbeat();
+ visitorHeartbeatTimer=window.setInterval(recordVisitorHeartbeat,60000);
 }
 async function loadJobs(){if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
 function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(),location:$("locationInput").value.trim().toLowerCase(),category:$("categoryFilter").value,types:Array.from(document.querySelectorAll('input[name="jobType"]:checked')).map(n=>n.value),remote:$("remoteFilter").checked,sort:$("sortFilter").value};}
@@ -426,8 +460,9 @@ async function initCountrySelector(){
 }
 async function init(){
  $("currentYear").textContent=String(new Date().getFullYear());updateModeUI();accountUI();await initCountrySelector();bindEvents();renderJobs();
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")recordPresenceHeartbeat();});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){recordPresenceHeartbeat();recordVisitorHeartbeat();}});
  if(db){
+  startVisitorHeartbeat();
   db.auth.onAuthStateChange((_event,next)=>{session=next;profile=null;accountUI();setTimeout(async()=>{if(session)await loadProfile();if(session)startPresenceHeartbeat();else stopPresenceHeartbeat();await loadJobs();const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);},0);});
   const{data,error}=await db.auth.getSession();if(error)console.error(error);session=data?.session||null;if(session){await loadProfile();startPresenceHeartbeat();}await loadJobs();accountUI();
  }
