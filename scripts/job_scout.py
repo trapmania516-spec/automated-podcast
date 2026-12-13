@@ -236,15 +236,20 @@ def parse_source_publication_date(value):
  raw=str(value or "").strip()
  if not raw:return ""
  try:
+  if re.fullmatch(r"\d{4}-\d{2}-\d{2}",raw):return raw
   parsed=datetime.fromisoformat(raw.replace("Z","+00:00"))
   if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=timezone.utc)
-  return parsed.date().isoformat()
+  return parsed.astimezone(DAILY_TIMEZONE).date().isoformat()
  except (TypeError,ValueError):
   pass
  for fmt in ("%B %d, %Y","%b %d, %Y","%B %d %Y","%b %d %Y","%d %B %Y","%d %b %Y","%Y-%m-%d"):
   try:return datetime.strptime(raw,fmt).date().isoformat()
   except ValueError:continue
  return ""
+
+def source_was_published_today(publication_date):
+ today=datetime.now(DAILY_TIMEZONE).date().isoformat()
+ return bool(publication_date and publication_date==today)
 
 def extract_kenya_source_publication_date(document,parser):
  for key in ("article:published_time","datepublished","date_published","published_time"):
@@ -271,6 +276,9 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    return None
   meta=parser.meta
   source_published_date=extract_kenya_source_publication_date(document,parser)
+  if not source_was_published_today(source_published_date):
+   print("KENYA SOURCE SKIPPED: missing or not published today",source["name"],source_published_date or "date unavailable",job_url)
+   return None
   title=(meta.get("og:title") or meta.get("twitter:title") or title_hint or "").strip()
   if not title or title.lower() in {"advert details","apply now","download","read more"}:
    title=meta.get("og:title") or meta.get("twitter:title") or ""
@@ -355,6 +363,9 @@ def prepare_jobicy_candidate(job,market):
  publication_date=parse_source_publication_date(raw_pub_date)
  if not publication_date:
   print("SKIP JOBICY LISTING WITHOUT ORIGINAL PUBLICATION DATE",market["code"],url)
+  return None
+ if not source_was_published_today(publication_date):
+  print("SKIP JOBICY LISTING NOT ORIGINALLY POSTED TODAY",market["code"],publication_date,url)
   return None
  source_text="Job title: "+title+"\nEmployer: "+company+"\nRemote eligibility/location: "+location+"\nOriginal source publication date: "+publication_date+"\nJob excerpt: "+excerpt+"\nFull job description: "+description
  industries=job.get("jobIndustry") if isinstance(job.get("jobIndustry"),list) else []
@@ -835,7 +846,7 @@ def daily_country_post_counts():
  start_local=now_local.replace(hour=0,minute=0,second=0,microsecond=0)
  start_utc=start_local.astimezone(timezone.utc)
  params=urllib.parse.urlencode({
-  "select":"country_code",
+  "select":"country_code,company_info",
   "source_type":"eq.ai_assisted",
   "status":"eq.published",
   "created_at":"gte."+start_utc.isoformat()
@@ -864,7 +875,10 @@ def daily_country_post_counts():
   for row in rows:
    if not isinstance(row,dict):continue
    code=str(row.get("country_code") or "").strip().upper()
-   if code:counts[code]=counts.get(code,0)+1
+   company_info=str(row.get("company_info") or "")
+   match=re.search(r"Original source publication date:\s*(\d{4}-\d{2}-\d{2})",company_info,re.I)
+   if code and match and match.group(1)==start_local.date().isoformat():
+    counts[code]=counts.get(code,0)+1
   if len(rows)<page_size:break
   offset+=page_size
  print("DAILY AUTOMATED POSTS ALREADY PUBLISHED",start_local.date().isoformat(),counts)
