@@ -1,17 +1,9 @@
 name: Hourly Global Job Publisher
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/job_scout.py'
-      - '.github/workflows/hourly-job-publisher.yml'
-      - 'country-catalog.json'
-      - 'job-source-catalog.json'
   schedule:
     # Run once every hour, at five minutes past the hour (UTC).
     - cron: "5 * * * *"
-  workflow_dispatch:
 
 # One workflow run owns the entire scan; never run duplicate publishers together.
 concurrency:
