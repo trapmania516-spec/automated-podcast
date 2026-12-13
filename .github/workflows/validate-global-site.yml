@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'admin/**'
       - 'index.html'
       - 'styles.css'
       - 'country-catalog.json'
@@ -41,6 +42,7 @@ jobs:
             node --check --input-type=module < "$file"
           done < <(find functions -type f -name '*.js' -print0)
           node --check --input-type=module < app.js
+          node --check --input-type=module < admin/admin.js
 
       - name: Validate job publisher Python syntax
         run: python -m py_compile scripts/job_scout.py
@@ -161,7 +163,7 @@ jobs:
               routes = json.load(handle)
           assert routes.get("version") == 1
           assert routes.get("include", []) == ["/*"]
-          required_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html"]
+          required_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html", "/admin/*"]
           assert all(rule in routes.get("exclude", []) for rule in required_exclusions)
           assert "/*.txt" not in routes.get("exclude", [])
 
@@ -171,6 +173,19 @@ jobs:
           for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
+
+          with open("robots.txt", encoding="utf-8") as handle:
+              robots = handle.read()
+          assert "Disallow: /admin/" in robots, "Private admin path must be excluded from crawling"
+
+          with open("admin/index.html", encoding="utf-8") as handle:
+              admin_page = handle.read()
+          assert 'name="robots" content="noindex,nofollow,noarchive"' in admin_page
+          assert 'src="/admin/admin.js"' in admin_page
+          with open("admin/admin.js", encoding="utf-8") as handle:
+              admin_script = handle.read()
+          assert "app_metadata?.admin" in admin_script, "Admin UI must require an app_metadata admin claim"
+          assert 'from("user_presence")' in admin_script and 'from("applications")' in admin_script and 'from("profiles")' in admin_script
 
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
@@ -203,7 +218,8 @@ jobs:
 
           for filename in (
               "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
-              "1886391a268c413a8ed70ee647da0932.txt"
+              "1886391a268c413a8ed70ee647da0932.txt",
+              "admin/index.html", "admin/admin.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
           print(f"Build verified with {len(countries)} country entries and country-aware routing.")
