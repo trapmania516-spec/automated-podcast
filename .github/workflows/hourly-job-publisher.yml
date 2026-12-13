@@ -16,7 +16,7 @@ on:
 # compete to publish the same source listing.
 concurrency:
   group: global-casual-job-scout
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
