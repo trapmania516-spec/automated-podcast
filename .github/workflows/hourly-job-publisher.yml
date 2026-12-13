@@ -52,7 +52,7 @@ jobs:
       - name: Validate job publisher syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Meet daily targets: 10 USA, 10 Kenya, 1 per other country
+      - name: Meet daily targets — 10 USA, 10 Kenya, 1 per other country
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
