@@ -294,7 +294,7 @@ async function metrics(origin: string) {
   const totalVisitors = await run("total unique visitors", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }));
   const visitorsToday = await run("visitors today", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }).gte("last_seen_at", today));
   const activeSignedIn = await run("active signed-in users", adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
-  const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_name,applicant_email,applicant_phone,status,created_at,jobs(title,company,location)")
+  const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_id,applicant_name,applicant_email,applicant_phone,status,created_at,jobs(title,company,location)")
     .order("created_at", { ascending: false }).limit(50));
   const recentUsers = await run("recent accounts", adminDb.from("profiles").select("id,full_name,role,phone,created_at")
     .order("created_at", { ascending: false }).limit(10));
@@ -302,6 +302,20 @@ async function metrics(origin: string) {
     .gte("last_seen_at", activeSince).order("last_seen_at", { ascending: false }).limit(20));
   const pending = await run("pending applications", adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"));
   const weekly = await run("accounts in past seven days", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week));
+
+  const recentApplicantIds = Array.from(new Set((recentApps.data ?? []).map((item: any) => item.applicant_id).filter(Boolean)));
+  const applicationProfiles = recentApplicantIds.length
+    ? await run("recent application applicant profiles", adminDb.from("profiles").select("id,phone").in("id", recentApplicantIds))
+    : { data: [] as any[] };
+  const applicationPhoneById = new Map((applicationProfiles.data ?? []).map((item: any) => [item.id, item.phone]));
+
+  const recentApplications = (recentApps.data ?? []).map((item: any) => {
+    const { applicant_id, ...application } = item;
+    return {
+      ...application,
+      applicant_phone: application.applicant_phone || applicationPhoneById.get(applicant_id) || null
+    };
+  });
 
   const activeRows = activePresence.data ?? [];
   const activeIds = activeRows.map((item: any) => item.user_id).filter(Boolean);
@@ -356,7 +370,7 @@ async function metrics(origin: string) {
       pendingApplications: pending.count ?? 0,
       accountsLast7Days: weekly.count ?? 0
     },
-    recentApplications: recentApps.data ?? [],
+    recentApplications,
     recentAccounts,
     activeUsers,
     refreshedAt: new Date().toISOString()
