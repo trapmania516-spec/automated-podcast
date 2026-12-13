@@ -78,7 +78,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
   <script src="/ai-model.js" defer></script>
-  <script src="/app.js?v=phone-documents-20261213" defer></script>
+  <script src="/app.js?v=phone-documents-20261213b" defer></script>
 </head>
 <body>
   <div class="announcement"><span class="announcement-dot"></span>FREE TO APPLY · NO RECRUITMENT FEES<span class="announcement-note">Never pay to secure a job or interview.</span></div>
@@ -219,6 +219,16 @@
       <button class="button button-dark form-submit" id="authSubmit" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
     <p class="auth-footnote" id="authFootnote">Your account stays yours. We never display your password.</p>
+    <section class="signup-verification" id="existingPhoneSetupPanel" aria-live="polite" hidden>
+      <div class="verification-icon" aria-hidden="true">☎</div>
+      <div class="verification-kicker">ACCOUNT CONTACT DETAILS</div>
+      <h3>Add your mobile number</h3>
+      <p class="verification-copy">Your account was created before mobile numbers were collected. Add your number once so our recruitment team can contact you about your applications.</p>
+      <form id="existingPhoneForm" class="stacked-form">
+        <label class="form-field"><span>Mobile number *</span><input id="existingPhoneInput" name="phone" type="tel" required minlength="7" maxlength="25" pattern="[+0-9(). \\-]{7,25}" autocomplete="tel" placeholder="+254 7XX XXX XXX"></label>
+        <button id="saveExistingPhoneButton" class="button button-dark form-submit" type="submit">Save mobile number <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
     <section class="signup-verification" id="signupVerificationPanel" aria-live="polite" hidden>
       <div class="verification-icon" aria-hidden="true">✉</div>
       <div class="verification-kicker">ONE LAST STEP</div>
