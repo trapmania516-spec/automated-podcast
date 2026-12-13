@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kenya-vacancy-collector
+  group: kenya-vacancy-collector-v2
   cancel-in-progress: false
 
 jobs:

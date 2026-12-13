@@ -177,13 +177,22 @@ def robots_allows(url):
    parser=ROBOTS_CACHE[origin]
   else:
    parser=RobotFileParser()
-   parser.set_url(origin+"/robots.txt")
+   robots_request=urllib.request.Request(origin+"/robots.txt",headers=HEAD)
    try:
-    parser.read()
+    with urllib.request.urlopen(robots_request,timeout=8) as response:
+     robots_text=response.read(512000).decode("utf-8",errors="replace")
+   except urllib.error.HTTPError as error:
+    if error.code==404:
+     robots_text=""
+    else:
+     print("ROBOTS CHECK ERROR",origin,str(error.code))
+     ROBOTS_CACHE[origin]=False
+     return False
    except Exception as error:
     print("ROBOTS CHECK ERROR",origin,str(error)[:120])
     ROBOTS_CACHE[origin]=False
     return False
+   parser.parse(robots_text.splitlines())
    ROBOTS_CACHE[origin]=parser
   if parser is False:return False
  return parser.can_fetch(HEAD["User-Agent"].split()[0],url)
