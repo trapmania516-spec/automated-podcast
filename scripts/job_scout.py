@@ -776,6 +776,54 @@ def fallback_category(title):
   if any(word in text for word in words): return category
  return "General"
 
+
+def role_overview_summary(title,category,location):
+ """Provide honest role context when a source omits a usable description."""
+ name=str(title or "This position").strip()
+ kind=str(category or "").lower()
+ role=name.lower()
+ details=[
+  (("nurse","nursing","midwife"),"This healthcare role centres on supporting patients, monitoring their condition and contributing to safe care alongside the clinical team."),
+  (("doctor","physician","medical officer","clinician"),"This clinical role focuses on assessing patients, making care decisions, coordinating treatment and maintaining accurate patient records."),
+  (("accountant","accounts","finance","auditor","bookkeeper"),"This finance role typically supports accurate financial records, transaction processing, reconciliations, controls and reporting."),
+  (("driver","rider","delivery"),"This transport role involves moving people or goods safely, following assigned routes and schedules, and looking after the vehicle or delivery while on duty."),
+  (("cleaner","housekeeper","janitor"),"This role focuses on keeping assigned rooms or work areas clean, orderly and hygienic, and using cleaning materials safely."),
+  (("security","guard"),"This role focuses on helping protect people and property, monitoring assigned areas, managing access and reporting incidents."),
+  (("cashier","till operator"),"This customer-facing role involves processing payments, handling transactions accurately, issuing receipts and assisting customers at checkout."),
+  (("warehouse","storekeeper","stock controller","inventory"),"This role supports receiving, storing, tracking, picking and dispatching goods while keeping stock records accurate."),
+  (("teacher","lecturer","tutor","trainer","instructor"),"This education role involves preparing and delivering learning activities, supporting learners and assessing progress."),
+  (("receptionist","front desk"),"This front-office role involves welcoming visitors, answering calls and enquiries, directing people and supporting day-to-day administration."),
+  (("customer service","customer experience","client services","call centre","contact centre"),"This service role involves responding to customer enquiries, resolving issues, recording interactions and providing clear support."),
+  (("sales","business development","trade developer"),"This commercial role focuses on finding and supporting customers, explaining products or services, building relationships and contributing to sales growth."),
+  (("human resource","hr officer","recruitment"),"This people-operations role supports recruitment, employee records, onboarding and day-to-day staff administration."),
+  (("software","developer","ict","it support","systems administrator","application support","cyber","technology"),"This technology role supports digital systems, applications or infrastructure through implementation, maintenance, troubleshooting and user support."),
+  (("engineer","technician","mechanic","electrician","plumber","welder","maintenance"),"This technical role involves inspecting, maintaining, installing or repairing equipment and systems, following relevant safety and quality procedures."),
+  (("marketing","digital marketing","communications"),"This communications role helps plan and deliver campaigns, create or coordinate content, engage audiences and monitor results."),
+  (("administrator","administrative","office assistant","personal assistant","secretary"),"This administrative role supports office operations through organising information, handling correspondence, coordinating schedules and keeping records."),
+  (("chef","cook","waiter","barista","hospitality"),"This hospitality role supports food, beverage or guest services while maintaining service, cleanliness and safety standards."),
+  (("farm","agricultural","livestock","shamba"),"This agriculture role supports day-to-day farm activities such as crop, animal, grounds or general farm operations, depending on the employer.")
+ ]
+ for terms,description in details:
+  if any(term in role for term in terms):
+   return (name+" role. "+description+" Check the employer's advert for the exact duties and entry criteria.")[:220]
+ if kind=="finance":
+  description="This role supports financial administration, accounting records, controls or reporting."
+ elif kind=="education":
+  description="This role supports teaching, learner services or education operations."
+ elif kind=="healthcare":
+  description="This role supports healthcare delivery, patient services or clinical operations."
+ elif kind in ("transport and logistics","logistics"):
+  description="This role supports transport, stock handling, logistics coordination or delivery operations."
+ elif kind in ("sales and customer service","sales"):
+  description="This role supports customer engagement, sales activity or service delivery."
+ elif kind=="technology":
+  description="This role supports technology systems, digital services or technical operations."
+ elif kind=="security":
+  description="This role supports safety, access control or protection of people and property."
+ else:
+  description="This position involves the core work associated with the stated job title. The exact duties and entry criteria depend on the employer's advert."
+ return (name+" role in "+str(location or "the stated location")+". "+description+" Check the original advert for the full role details.")[:220]
+
 def fallback_listing(title,url,market,page_text=""):
  clean=html.unescape(re.sub(r"\\s+"," ",str(title or "")).strip())
  clean=clean or "Job opening"
@@ -922,7 +970,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    print("SKIP duplicate source",final)
    return "skipped"
   j=dict(item.get("source_fields") or fallback_listing(title,final,market,page_text))
-  if len(page_text)>80 and os.getenv("SCOUT_MODE","").strip().lower()!="publish_kenya":
+  if len(page_text)>80:
    try:
     extracted=ai_extract(title,final,page_text,market,image_candidates)
     if isinstance(extracted,dict):
@@ -937,8 +985,8 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   employer=employer or "Employer not specified"
   location=str(j.get("location") or "").strip()[:120] or "Location not specified"
   summary=str(j.get("summary") or "").strip()
-  if len(summary)<10:
-   summary="Job listing for "+job_title+". Review the original source for full details and application instructions."
+  if len(summary)<10 or "review the original posting" in summary.lower() or "review the original source" in summary.lower():
+   summary=role_overview_summary(job_title,category,location)
   summary=summary[:220]
   employment_type=str(j.get("employment_type") or "To be confirmed")
   if employment_type not in ("Full-time","Part-time","Contract","To be confirmed"):
