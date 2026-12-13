@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -197,9 +197,15 @@ function renderJobPage(job, relatedJobs) {
   const category = job.category ? '<span class="tag">' + escapeHtml(job.category) + "</span>" : "";
   const employment = job.employment_type ? '<span class="tag">' + escapeHtml(job.employment_type) + "</span>" : "";
   const remote = job.is_remote ? '<span class="tag">Remote friendly</span>' : "";
-  const companyInfo = job.company_info
-    ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(job.company_info) + "</p></section>"
+  const companyInfoText = String(job.company_info || "").replace(/Source:\\s*[^.]+\\.\\s*/ig, "").trim();
+  const companyInfo = companyInfoText
+    ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
+  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
+  const verifiedBadge = (job.source_verified || namedEmployer)
+    ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>'
+    : "";
+  const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
@@ -240,9 +246,10 @@ function renderJobPage(job, relatedJobs) {
     "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
-    "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + "</p>" +
+    "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + " " + verifiedBadge + premiumBadge + "</p>" +
     '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
-    (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") + "</div>" +
+    (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
+    (postedDateLabel(job.last_refreshed_at) ? '<span>Updated: ' + escapeHtml(postedDateLabel(job.last_refreshed_at)) + "</span>" : "") + "</div>" +
     '<div class="tags">' + category + employment + remote + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
     '<p class="summary">' + escapeHtml(description) + "</p>" +
@@ -276,6 +283,7 @@ export async function onRequest(context) {
     select: JOB_FIELDS,
     id: "eq." + id,
     status: "eq.published",
+    expires_at: "gt." + new Date().toISOString(),
     limit: "1"
   }).toString();
 
