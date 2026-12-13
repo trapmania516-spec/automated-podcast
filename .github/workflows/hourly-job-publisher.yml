@@ -30,15 +30,17 @@ jobs:
         id: matrix
         shell: bash
         run: |
-          python - <<'PY' >> "$GITHUB_OUTPUT"
+          python - <<'PY'
           import json
+          import os
           with open("job-source-catalog.json", encoding="utf-8") as handle:
               catalogue = json.load(handle)
           slugs = catalogue.get("country_geo_slugs", {})
           assert "US" in slugs, "USA feed is missing"
           countries = sorted(code for code in slugs if code not in {"KE", "US"})
           assert len(countries) == len(set(countries)), "Duplicate country runner codes"
-          print("countries=" + json.dumps(countries))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("countries=" + json.dumps(countries) + "\\n")
           print("Prepared " + str(len(countries)) + " independent non-Kenya/non-USA country runners.")
           PY
 
