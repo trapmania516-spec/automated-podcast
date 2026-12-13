@@ -210,3 +210,42 @@ grant update (full_name, company_name) on public.profiles to authenticated;
 grant select on public.jobs to anon, authenticated;
 grant insert, update, delete on public.jobs to authenticated;
 grant select, insert on public.applications to authenticated;
+
+-- Enforce a maximum of two submitted applications per authenticated job seeker.
+-- The per-user transaction lock also prevents two simultaneous submits bypassing the limit.
+create index if not exists applications_applicant_id_limit_idx
+  on public.applications (applicant_id);
+
+create or replace function public.enforce_two_applications_per_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  existing_application_count integer;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.applicant_id::text, 0));
+
+  select count(*)
+    into existing_application_count
+  from public.applications
+  where applicant_id = new.applicant_id;
+
+  if existing_application_count >= 2 then
+    raise exception using
+      errcode = 'P0001',
+      message = 'application_limit_reached',
+      detail = 'Each job seeker account may submit a maximum of two applications.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists applications_two_per_user_limit on public.applications;
+
+create trigger applications_two_per_user_limit
+before insert on public.applications
+for each row
+execute function public.enforce_two_applications_per_user();
