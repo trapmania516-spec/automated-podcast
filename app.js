@@ -97,69 +97,84 @@ function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
 
 function jobImage(job,className){
- // Role-matched Pexels photos are used as illustrative images. A unique listing image_url
- // remains preferred; repeated image URLs are treated as generic and replaced by role photos.
+ // Use unique listing photos where available; treat common source banners and logos as placeholders.
  const photos={
-  cashier:"https://images.pexels.com/photos/36772947/pexels-photo-36772947.jpeg?cs=srgb&dl=pexels-radik-2707-170977881-36772947.jpg&fm=jpg",
-  shop:"https://images.pexels.com/photos/7679782/pexels-photo-7679782.jpeg?cs=srgb&dl=pexels-mart-production-7679782.jpg&fm=jpg",
-  warehouse:"https://images.pexels.com/photos/36697940/pexels-photo-36697940.jpeg?cs=srgb&dl=pexels-silverkblack-36697940.jpg&fm=jpg",
-  parcels:"https://images.pexels.com/photos/6170405/pexels-photo-6170405.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6170405.jpg&fm=jpg",
-  motorbike:"https://images.pexels.com/photos/30661401/pexels-photo-30661401.jpeg?cs=srgb&dl=pexels-mcgzay-30661401.jpg&fm=jpg",
-  nails:"https://images.pexels.com/photos/34930140/pexels-photo-34930140.jpeg?cs=srgb&dl=pexels-jose-antonio-otegui-auzmendi-2150489988-34930140.jpg&fm=jpg",
-  nailsAlt:"https://images.pexels.com/photos/6135681/pexels-photo-6135681.jpeg?cs=srgb&dl=pexels-gabrielpuyen-6135681.jpg&fm=jpg",
-  cleaner:"https://images.pexels.com/photos/9462157/pexels-photo-9462157.jpeg?cs=srgb&dl=pexels-liliana-drew-9462157.jpg&fm=jpg",
-  childcare:"https://images.pexels.com/photos/6986440/pexels-photo-6986440.jpeg?cs=srgb&dl=pexels-cottonbro-6986440.jpg&fm=jpg",
-  waiter:"https://images.pexels.com/photos/4921512/pexels-photo-4921512.jpeg?cs=srgb&dl=pexels-rdne-4921512.jpg&fm=jpg",
-  guard:"https://images.pexels.com/photos/13051291/pexels-photo-13051291.jpeg?cs=srgb&dl=pexels-quyn-ph-m-255082234-13051291.jpg&fm=jpg",
-  barista:"https://images.pexels.com/photos/36729726/pexels-photo-36729726.jpeg?cs=srgb&dl=pexels-silverkblack-36729726.jpg&fm=jpg",
-  gardener:"https://images.pexels.com/photos/37187508/pexels-photo-37187508.jpeg?cs=srgb&dl=pexels-jahratreza-37187508.jpg&fm=jpg"
+  cashier:"https://images.pexels.com/photos/36772947/pexels-photo-36772947.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  shop:"https://images.pexels.com/photos/7679782/pexels-photo-7679782.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  warehouse:"https://images.pexels.com/photos/6170405/pexels-photo-6170405.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  parcels:"https://images.pexels.com/photos/4487383/pexels-photo-4487383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  motorbike:"https://images.pexels.com/photos/30661400/pexels-photo-30661400.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  nails:"https://images.pexels.com/photos/34930151/pexels-photo-34930151.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  nailsAlt:"https://images.pexels.com/photos/6135681/pexels-photo-6135681.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  cleaner:"https://images.pexels.com/photos/9462157/pexels-photo-9462157.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  childcare:"https://images.pexels.com/photos/6986440/pexels-photo-6986440.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  waiter:"https://images.pexels.com/photos/19408369/pexels-photo-19408369.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  barista:"https://images.pexels.com/photos/4921512/pexels-photo-4921512.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  guard:"https://images.pexels.com/photos/35562107/pexels-photo-35562107.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  gardener:"https://images.pexels.com/photos/36567301/pexels-photo-36567301.jpeg?auto=compress&cs=tinysrgb&w=1400"
  };
+ const officeImages=[
+  "https://images.pexels.com/photos/36765719/pexels-photo-36765719.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/29267514/pexels-photo-29267514.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/7652046/pexels-photo-7652046.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/6914343/pexels-photo-6914343.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/4344116/pexels-photo-4344116.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/4342129/pexels-photo-4342129.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/8837557/pexels-photo-8837557.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/8069749/pexels-photo-8069749.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/7792868/pexels-photo-7792868.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/7653465/pexels-photo-7653465.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/7710140/pexels-photo-7710140.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/34086079/pexels-photo-34086079.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/15141483/pexels-photo-15141483.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  "https://images.pexels.com/photos/8463145/pexels-photo-8463145.jpeg?auto=compress&cs=tinysrgb&w=1400"
+ ];
  const categoryImages={
-  "Retail & Supermarket":[photos.cashier,photos.shop,"https://images.pexels.com/photos/5380920/pexels-photo-5380920.jpeg?cs=srgb&dl=pexels-tangjingao-5380920.jpg&fm=jpg"],
-  "Logistics & Warehouse":[photos.warehouse,photos.parcels,"https://images.pexels.com/photos/4487383/pexels-photo-4487383.jpeg?cs=srgb&dl=pexels-tiger-lily-4487383.jpg&fm=jpg"],
-  "General Labour":["https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6169670.jpg&fm=jpg","https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400"],
-  "Facilities & Cleaning":[photos.cleaner,"https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=jpg&q=80&w=1400"],
-  "Food Service":[photos.waiter,photos.barista,"https://images.pexels.com/photos/19408369/pexels-photo-19408369.jpeg?cs=srgb&dl=pexels-tkirkgoz-19408369.jpg&fm=jpg"],
-  "Marketing & Promotions":[photos.shop,"https://brandwise.nl/static/b06ebb026e2b9f42044f12cabfb0acec/2e889/Brandwise_JumboVeenendaal-4024-scaled.jpg"],
-  "Security & Site Services":[photos.guard,"https://images.pexels.com/photos/33797919/pexels-photo-33797919.jpeg?cs=srgb&dl=pexels-olaseni-omoare-2148436008-33797919.jpg&fm=jpg"],
-  "Logistics & Administration":[photos.parcels,"https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
-  "Maintenance & Repair":["https://images.pexels.com/photos/5768217/pexels-photo-5768217.jpeg?cs=srgb&dl=pexels-kseniachernaya-5768217.jpg&fm=jpg"],
-  "Transport & Delivery":[photos.motorbike,"https://images.pexels.com/photos/30661400/pexels-photo-30661400.jpeg?cs=srgb&dl=pexels-mcgzay-30661400.jpg&fm=jpg"],
-  "Financial Services":["https://images.computerhistory.org/makesoftware/20926907309_40076a20ac_o.jpg","https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
-  "Construction":["https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6169670.jpg&fm=jpg"],
+  "Retail & Supermarket":[photos.cashier,photos.shop],
+  "Logistics & Warehouse":[photos.warehouse,photos.parcels],
+  "General Labour":["https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400"],
+  "Facilities & Cleaning":[photos.cleaner],
+  "Food Service":[photos.waiter,photos.barista],
+  "Security & Site Services":[photos.guard],
+  "Maintenance & Repair":["https://images.pexels.com/photos/5768217/pexels-photo-5768217.jpeg?auto=compress&cs=tinysrgb&w=1400"],
+  "Transport & Delivery":[photos.motorbike],
   "Beauty & Personal Care":[photos.nails,photos.nailsAlt],
-  "Customer Service":["https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?cs=srgb&dl=pexels-mikhail-nilov-7682353.jpg&fm=jpg","https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
-  "Household & Childcare":[photos.childcare,"https://www.bakicibak.com.tr/Data/img/blog-post/9/tr_img_1_479.png"],
-  "Agriculture & Groundskeeping":[photos.gardener,"https://samigreenmaxlandscape.com/images/services/garden-maintenance.jpg"]
+  "Customer Service":["https://images.pexels.com/photos/8867427/pexels-photo-8867427.jpeg?auto=compress&cs=tinysrgb&w=1400"],
+  "Household & Childcare":[photos.childcare],
+  "Agriculture & Groundskeeping":[photos.gardener]
  };
  const roleRules=[
-  {test:/\b(cashier|checkout|teller|supermarket attendant|shop assistant|sales assistant|retail assistant|store assistant)\b/i,images:[photos.cashier,photos.shop]},
-  {test:/\b(merchandiser|brand ambassador|sales promoter|promotions assistant)\b/i,images:[photos.shop,"https://brandwise.nl/static/b06ebb026e2b9f42044f12cabfb0acec/2e889/Brandwise_JumboVeenendaal-4024-scaled.jpg"]},
-  {test:/\b(warehouse|loader|offloader|packer|packing|bagger|picker|dispatch|stock controller|inventory clerk|order fulfilment)\b/i,images:[photos.warehouse,photos.parcels]},
-  {test:/\b(motorbike|motorcycle|boda|delivery rider|courier|parcel delivery|rider|motorcycle taxi)\b/i,images:[photos.motorbike]},
-  {test:/\b(nail technician|nail tech|manicurist|beautician|beauty therapist)\b/i,images:[photos.nails,photos.nailsAlt]},
-  {test:/\b(cleaner|cleaning|housekeeper|janitor|custodian|maid)\b/i,images:[photos.cleaner]},
-  {test:/\b(nanny|babysitter|childcare|child care|au pair)\b/i,images:[photos.childcare]},
-  {test:/\b(security|watchman|watch woman|guard|day watch|parking attendant)\b/i,images:[photos.guard]},
-  {test:/\b(waiter|waitress|steward|server|restaurant|food service|barista|cafe|kitchen assistant|cook|chef)\b/i,images:[photos.waiter,photos.barista]},
-  {test:/\b(gardener|farm|agriculture|shamba|groundskeeper|landscap)\b/i,images:[photos.gardener]},
-  {test:/\b(construction|mason|carpenter|painter|labourer|general labour|site worker)\b/i,images:categoryImages["Construction"]},
-  {test:/\b(locksmith|maintenance|repair|technician|mechanic|electrician|plumber)\b/i,images:categoryImages["Maintenance & Repair"]},
-  {test:/\b(customer service|call centre|call center|support agent|customer experience|receptionist)\b/i,images:categoryImages["Customer Service"]},
-  {test:/\b(driver|chauffeur|taxi|transport)\b/i,images:categoryImages["Transport & Delivery"]},
-  {test:/\b(personal assistant|office assistant|administrative assistant|administrator|secretary|accountant|finance|bookkeeper)\b/i,images:categoryImages["Logistics & Administration"]}
+  {test:/\\b(cashier|checkout|teller|supermarket|shop assistant|retail assistant|store assistant|store clerk|merchandis|line attendant|packer.?bagger)\\b/i,images:[photos.cashier,photos.shop]},
+  {test:/\\b(warehouse|loader|offloader|packer|packing|bagger|picker|dispatch|stock controller|inventory|supply chain|procurement|logistics|clearing|forwarding)\\b/i,images:[photos.warehouse,photos.parcels]},
+  {test:/\\b(motorbike|motorcycle|boda|delivery rider|courier|parcel delivery|driver|chauffeur|taxi|messenger|fleet)\\b/i,images:[photos.motorbike]},
+  {test:/\\b(nail technician|nail tech|manicurist|beautician|beauty therapist|salon|hair stylist)\\b/i,images:[photos.nails,photos.nailsAlt]},
+  {test:/\\b(cleaner|cleaning|housekeeper|janitor|custodian|maid|sanitation)\\b/i,images:[photos.cleaner]},
+  {test:/\\b(nanny|babysitter|childcare|child care|au pair|early childhood)\\b/i,images:[photos.childcare]},
+  {test:/\\b(security guard|watchman|watch woman|security officer|day watch|parking attendant|site security)\\b/i,images:[photos.guard]},
+  {test:/\\b(waiter|waitress|steward|server|restaurant|food service|barista|cafe|kitchen assistant|cook|chef|catering|hotel)\\b/i,images:[photos.waiter,photos.barista]},
+  {test:/\\b(gardener|farm|agriculture|shamba|groundskeeper|landscap|horticulture|animal health)\\b/i,images:[photos.gardener]},
+  {test:/\\b(customer service|customer care|customer support|customer success|call centre|call center|support agent|client services|client success|receptionist)\\b/i,images:["https://images.pexels.com/photos/8867427/pexels-photo-8867427.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7709185/pexels-photo-7709185.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(recruit|human resources|\\bhr\\b|talent acquisition|people operations|resourcing|employee relations)\\b/i,images:["https://images.pexels.com/photos/5439143/pexels-photo-5439143.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/36733328/pexels-photo-36733328.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5439152/pexels-photo-5439152.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5668858/pexels-photo-5668858.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(accountant|accounting|finance|financial|auditor|audit|bank|banking|treasury|tax assistant|credit manager|capital markets|investment|bookkeeper)\\b/i,images:["https://images.pexels.com/photos/6694492/pexels-photo-6694492.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/8297220/pexels-photo-8297220.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/33175669/pexels-photo-33175669.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/35029019/pexels-photo-35029019.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7651738/pexels-photo-7651738.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(software|developer|programmer|programming|data scientist|data analyst|data engineer|artificial intelligence|\\bai\\b|machine learning|devops|site reliability|systems administrator|ict|information technology|technical support|it support|network engineer|qa engineer|quality assurance engineer|cybersecurity|information security|product designer|game designer|unity developer|prompt engineer|application support)\\b/i,images:["https://images.pexels.com/photos/7988086/pexels-photo-7988086.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7988114/pexels-photo-7988114.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5926382/pexels-photo-5926382.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5926393/pexels-photo-5926393.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5483075/pexels-photo-5483075.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/9553905/pexels-photo-9553905.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(construction|mason|carpenter|painter|labourer|general labour|site worker|engineer|technician|mechanic|automotive|vehicle|electrician|plumber|locksmith|maintenance|repair|civil|structural)\\b/i,images:["https://images.pexels.com/photos/28663713/pexels-photo-28663713.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/5768217/pexels-photo-5768217.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/15489247/pexels-photo-15489247.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/33814735/pexels-photo-33814735.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(marketing|advertising|public relations|communications|content writer|copywriter|brand ambassador|creative director|graphic designer|visual designer|design|seo content|growth manager)\\b/i,images:["https://images.pexels.com/photos/41282169/pexels-photo-41282169.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/9414330/pexels-photo-9414330.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7147708/pexels-photo-7147708.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7015107/pexels-photo-7015107.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(sales|business development|account executive|account manager|sales associate|partnership|commercial|revenue|distribution executive|sales director|client director)\\b/i,images:["https://images.pexels.com/photos/8068833/pexels-photo-8068833.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7988219/pexels-photo-7988219.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7526590/pexels-photo-7526590.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/7433859/pexels-photo-7433859.jpeg?auto=compress&cs=tinysrgb&w=1400"]},
+  {test:/\\b(teacher|teaching|school|education|instructor|lecturer|trainer|tutor|vocational|professor|curriculum|ecde|internship|graduate trainee)\\b/i,images:["https://images.pexels.com/photos/8617967/pexels-photo-8617967.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/8419196/pexels-photo-8419196.jpeg?auto=compress&cs=tinysrgb&w=1400"]}
  ];
- const textToMatch=[job.title,job.category,job.summary].filter(Boolean).join(" ");
+ const textToMatch=[job.title,job.category].filter(Boolean).join(" ");
  const rule=roleRules.find(item=>item.test.test(textToMatch));
  const seedText=String(job.id||job.title||"job");
  const seed=Array.from(seedText).reduce((sum,char)=>sum+char.charCodeAt(0),0);
  const rotate=items=>{const list=Array.isArray(items)?items.slice():[];if(!list.length)return[];const offset=seed%list.length;return list.slice(offset).concat(list.slice(0,offset));};
  const storedImage=safeHref(job.imageUrl);
  const sameImageCount=storedImage&&Array.isArray(jobs)?jobs.filter(item=>safeHref(item.imageUrl)===storedImage).length:0;
- const uniqueListingImage=storedImage&&sameImageCount<=1?storedImage:"";
+ const knownPlaceholder=/(\\/6169670\\/|open-graph-image|og-default|\\/logo(?:[_\\/-]|$)|plain-header|public-service-board|og-careers)/i.test(storedImage||"");
+ const uniqueListingImage=storedImage&&!knownPlaceholder&&sameImageCount<=1?storedImage:"";
  const roleCandidates=rotate(rule?rule.images:[]);
  const categoryCandidates=rotate(categoryImages[job.category]||[]);
- const candidates=Array.from(new Set([uniqueListingImage,...roleCandidates,...categoryCandidates].map(safeHref).filter(Boolean)));
+ const defaultCandidates=rotate(officeImages);
+ const candidates=Array.from(new Set([uniqueListingImage,...roleCandidates,...categoryCandidates,...defaultCandidates].map(safeHref).filter(Boolean)));
  const primary=candidates.shift()||"";
  const fallbackChain=esc(candidates.join("|"));
  const alt=esc(job.title||"Job")+" — illustrative workplace photo";
