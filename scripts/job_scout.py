@@ -1230,7 +1230,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
    document,parser=fetch_kenya_source_page(url)
    if not document or not parser:
     return row,"unverified","source page unavailable at freshness check",{
-     "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+     "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
     }
    available,note,deadline=kenya_job_availability(document,parser)
    if not available:
@@ -1245,7 +1245,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
     patch["status"]="published"
    current_title=str(row.get("title") or "").strip()
    raw_title=(parser.meta.get("og:title") or parser.meta.get("twitter:title") or "").strip()
-   raw_title=re.sub(r"\\s*[|–-]\\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
+   raw_title=re.sub(r"\s*[|–-]\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
    new_title=clean_job_title(raw_title,row.get("company") or "") if raw_title else ""
    source_text=" ".join(parser.text)
    if new_title and new_title.lower()!=current_title.lower() and is_real_job_title(new_title,source_text):
@@ -1267,9 +1267,9 @@ def refresh_published_kenya_jobs(country_code="KE"):
   try:
    patch_kenya_job_row(row,patch)
    if patch.get("status")=="published":
-    if row.get("status")=="expired":reactivated+=1
+    if row.get("status")=="closed":reactivated+=1
     active+=1
-   elif patch.get("status")=="expired":
+   elif patch.get("status")=="closed":
     closed+=1
     if state=="unverified":unverified+=1
    if patch.get("title"):title_updated+=1
