@@ -151,7 +151,7 @@ jobs:
           assert 'QUEUE_TABLE=BASE+"/rest/v1/job_discovery_queue"' in scout
           assert '"count":"40"' not in scout and "JOBICY_PAGE_SIZE=100" in scout and "candidate_limit=max(1,min(500,int(source.get(\"max_links\",120))))" in scout and "page_limit=max(1,min(20,int(source.get(\"max_pages\",10))))" in scout
           assert "from urllib.robotparser import RobotFileParser" in scout and "parser.can_fetch" in scout, "Kenya sources must obey robots.txt"
-          assert 'kenya_sources=source_catalogue.get("kenya_sources",[])' in scout
+          assert 'sources=source_catalogue.get("kenya_sources",[])' in scout, "Kenya collector must read every configured local source"
           assert '"country_code":"KE"' in scout
           assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
           assert 'code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()' in scout, "Each country runner must scan only its assigned country"
