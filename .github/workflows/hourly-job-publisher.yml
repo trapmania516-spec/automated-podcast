@@ -218,41 +218,41 @@ jobs:
         run: python -u scripts/job_scout.py
 
   repair-existing-job-details:
-      name: One-time source-based repair of existing Kenya vacancy details
-      if: github.event_name == 'push' && contains(github.event.head_commit.message, 'repair existing job details')
-      runs-on: ubuntu-latest
-      timeout-minutes: 180
-      steps:
-        - name: Check out website
-          uses: actions/checkout@v4
+    name: One-time source-based repair of existing Kenya vacancy details
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'repair existing job details')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
 
-        - name: Set up Python
-          uses: actions/setup-python@v5
-          with:
-            python-version: '3.12'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-        - name: Restore the free local AI model cache
-          uses: actions/cache@v4
-          with:
-            path: .model-cache
-            key: job-scout-local-ai-models-v3
-            restore-keys: |
-              job-scout-local-ai-models-v2
-              qwen25-3b-instruct-q4km-v1
+      - name: Restore the free local AI model cache
+        uses: actions/cache@v4
+        with:
+          path: .model-cache
+          key: job-scout-local-ai-models-v3
+          restore-keys: |
+            job-scout-local-ai-models-v2
+            qwen25-3b-instruct-q4km-v1
 
-        - name: Install CPU inference runtime
-          run: |
-            python -m pip install --upgrade pip
-            python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-        - name: Validate detail repair script
-          run: python -m py_compile scripts/job_scout.py
+      - name: Validate detail repair script
+        run: python -m py_compile scripts/job_scout.py
 
-        - name: Enrich existing Kenyan job details from saved original adverts
-          env:
-            SCOUT_MODE: enrich_existing
-            SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-            SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-            LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
-          run: python -u scripts/job_scout.py
+      - name: Enrich existing Kenyan job details from saved original adverts
+        env:
+          SCOUT_MODE: enrich_existing
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+        run: python -u scripts/job_scout.py
 
