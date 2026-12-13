@@ -98,6 +98,8 @@ jobs:
           SCOUT_MODE: scan
           SCOUT_COUNTRY_CODE: US
           SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python -u scripts/job_scout.py
 
       - name: Save USA scan results
@@ -132,6 +134,8 @@ jobs:
           SCOUT_MODE: scan
           SCOUT_COUNTRY_CODE: ${{ matrix.country }}
           SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python -u scripts/job_scout.py
 
       - name: Save this country's scan results
