@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import html, json, os, re, time, pathlib, urllib.parse, urllib.request, threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -54,8 +56,11 @@ LOCAL_MODEL_CONFIGS={
  },
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
-MIN_JOBS_PER_COUNTRY=5
-MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY=12
+DAILY_TARGET_PRIORITY={"KE":10,"US":10}
+DAILY_TARGET_DEFAULT=1
+MAX_CANDIDATE_ATTEMPTS_PRIORITY=30
+MAX_CANDIDATE_ATTEMPTS_DEFAULT=6
+DAILY_TIMEZONE=ZoneInfo("Africa/Nairobi")
 JOBICY_PAGE_SIZE=100
 JOBICY_MAX_PAGES=3
 # All six models perform inference inside this runner; no hosted AI inference APIs are used.
@@ -227,6 +232,37 @@ def kenya_link_is_job(source,link):
   return "/job/" in path
  return "/job/" in path or "/jobs/" in path
 
+def parse_source_publication_date(value):
+ raw=str(value or "").strip()
+ if not raw:return ""
+ try:
+  parsed=datetime.fromisoformat(raw.replace("Z","+00:00"))
+  if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=timezone.utc)
+  return parsed.date().isoformat()
+ except (TypeError,ValueError):
+  pass
+ for fmt in ("%B %d, %Y","%b %d, %Y","%B %d %Y","%b %d %Y","%d %B %Y","%d %b %Y","%Y-%m-%d"):
+  try:return datetime.strptime(raw,fmt).date().isoformat()
+  except ValueError:continue
+ return ""
+
+def extract_kenya_source_publication_date(document,parser):
+ for key in ("article:published_time","datepublished","date_published","published_time"):
+  value=parse_source_publication_date(parser.meta.get(key))
+  if value:return value
+ for pattern in (
+  r'"datePosted"\s*:\s*"([^"]+)"',
+  r'"datePublished"\s*:\s*"([^"]+)"',
+  r'\b(?:Posted|Published)\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})',
+  r'\b(?:Posted|Published)\s*(?:on|:)?\s*([A-Za-z]+\s+\d{1,2},?\s+20\d{2})',
+  r'\b(?:Posted|Published)\s*(?:on|:)?\s*(\d{1,2}\s+[A-Za-z]+\s+20\d{2})'
+ ):
+  match=re.search(pattern,document or "",re.I)
+  if match:
+   value=parse_source_publication_date(match.group(1))
+   if value:return value
+ return ""
+
 def prepare_kenya_source_candidate(source,job_url,title_hint,market):
  try:
   document,parser=fetch_kenya_source_page(job_url)
@@ -234,6 +270,7 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    print("KENYA SOURCE SKIPPED NON-HTML",source["name"],job_url)
    return None
   meta=parser.meta
+  source_published_date=extract_kenya_source_publication_date(document,parser)
   title=(meta.get("og:title") or meta.get("twitter:title") or title_hint or "").strip()
   if not title or title.lower() in {"advert details","apply now","download","read more"}:
    title=meta.get("og:title") or meta.get("twitter:title") or ""
@@ -247,6 +284,7 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    print("KENYA SOURCE SKIPPED NO TITLE",source["name"],job_url)
    return None
   page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url+"\n"+" ".join(parser.text)
+  if source_published_date:page_text+="\nOriginal source publication date: "+source_published_date
   page_text=page_text[:18000]
   if len(page_text)<45:
    page_text="Source: "+source["name"]+"\nCountry: Kenya\nJob title: "+title+"\nOriginal listing: "+job_url
@@ -258,7 +296,7 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    "title":title,"url":job_url,"market":market,"final":job_url,
    "page_text":page_text,"image_candidates":image_candidates,
    "already_exists":False,"exists_error":None,
-   "source_name":source["name"],
+   "source_name":source["name"],"source_published_date":source_published_date,
    "source_fields":{
     "title":title,"employer":"","country_code":"KE","location":"Kenya",
     "is_remote":False,"employment_type":"To be confirmed",
@@ -293,7 +331,7 @@ def fetch_kenya_source_jobs(source,market):
   hint=str(link.get("text") or link.get("title") or "").strip()
   candidates.append((absolute,hint))
   # Inspect only the newest few links on each site per hourly cycle.
-  if len(candidates)>=min(3,int(source.get("max_links",3))):break
+  if len(candidates)>=min(5,int(source.get("max_links",5))):break
  if not candidates:
   print("KENYA SOURCE NO LISTINGS",source["name"],source["url"])
   return []
@@ -313,7 +351,12 @@ def prepare_jobicy_candidate(job,market):
  excerpt=html.unescape(re.sub(r"<[^>]*>"," ",str(job.get("jobExcerpt") or "")))
  description=re.sub(r"\s+"," ",description).strip()
  excerpt=re.sub(r"\s+"," ",excerpt).strip()
- source_text="Job title: "+title+"\nEmployer: "+company+"\nRemote eligibility/location: "+location+"\nJob excerpt: "+excerpt+"\nFull job description: "+description
+ raw_pub_date=str(job.get("pubDate") or "").strip()
+ publication_date=parse_source_publication_date(raw_pub_date)
+ if not publication_date:
+  print("SKIP JOBICY LISTING WITHOUT ORIGINAL PUBLICATION DATE",market["code"],url)
+  return None
+ source_text="Job title: "+title+"\nEmployer: "+company+"\nRemote eligibility/location: "+location+"\nOriginal source publication date: "+publication_date+"\nJob excerpt: "+excerpt+"\nFull job description: "+description
  industries=job.get("jobIndustry") if isinstance(job.get("jobIndustry"),list) else []
  job_types=job.get("jobType") if isinstance(job.get("jobType"),list) else []
  raw_type=" ".join(str(value) for value in job_types).lower()
@@ -339,11 +382,11 @@ def prepare_jobicy_candidate(job,market):
   "currency_evidence":salary_evidence,
   "salary_min":job.get("salaryMin") if isinstance(job.get("salaryMin"),(int,float)) else None,
   "salary_max":job.get("salaryMax") if isinstance(job.get("salaryMax"),(int,float)) else None,
-  "company_info":"Source: Jobicy. Open the original Jobicy listing for the complete vacancy and application instructions."
+  "company_info":"Source: Jobicy. Original source publication date: "+publication_date+". Open the original Jobicy listing for the complete vacancy and application instructions."
  }
  return {"title":title,"url":url,"market":market,"final":url,
          "page_text":source_text,"image_candidates":[],"already_exists":False,
-         "exists_error":None,"source_name":"Jobicy","source_fields":source_fields}
+         "exists_error":None,"source_name":"Jobicy","source_published_date":publication_date,"source_fields":source_fields}
 
 def load_markets():
  catalogue_path=pathlib.Path(__file__).resolve().parents[1]/"country-catalog.json"
@@ -741,6 +784,9 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   source_name=str(item.get("source_name") or "Jobicy")
   source_credit="Source: "+source_name+". Original listing: "+final
   if source_credit not in company_info:company_info=source_credit+". "+company_info
+  source_date=str(item.get("source_published_date") or "").strip()
+  if source_date and source_date not in company_info:
+   company_info+=" Original source publication date: "+source_date+"."
   j["company_info"]=company_info[:2000]
   allowed_images={image["url"] for image in image_candidates}
   selected_image=str(j.get("image_url") or "").strip()
@@ -784,6 +830,52 @@ def select_round_robin(groups,limit,label):
  print("BATCH SELECTION",label,"selected",len(selected),"duplicates",duplicates,"duplicate_check_errors",errors,"limit",limit)
  return selected
 
+def daily_country_post_counts():
+ now_local=datetime.now(DAILY_TIMEZONE)
+ start_local=now_local.replace(hour=0,minute=0,second=0,microsecond=0)
+ start_utc=start_local.astimezone(timezone.utc)
+ params=urllib.parse.urlencode({
+  "select":"country_code",
+  "source_type":"eq.ai_assisted",
+  "status":"eq.published",
+  "created_at":"gte."+start_utc.isoformat()
+ })
+ counts={}
+ page_size=1000
+ offset=0
+ while True:
+  request=urllib.request.Request(
+   TABLE+"?"+params,
+   headers={
+    "apikey":KEY,
+    "Authorization":"Bearer "+KEY,
+    "Range":str(offset)+"-"+str(offset+page_size-1),
+    "Range-Unit":"items"
+   }
+  )
+  try:
+   with urllib.request.urlopen(request,timeout=30) as response:
+    rows=json.loads(response.read())
+  except urllib.error.HTTPError as error:
+   if error.code==416:break
+   raise
+  if not isinstance(rows,list):
+   raise RuntimeError("Daily publication count query returned an unexpected response.")
+  for row in rows:
+   if not isinstance(row,dict):continue
+   code=str(row.get("country_code") or "").strip().upper()
+   if code:counts[code]=counts.get(code,0)+1
+  if len(rows)<page_size:break
+  offset+=page_size
+ print("DAILY AUTOMATED POSTS ALREADY PUBLISHED",start_local.date().isoformat(),counts)
+ return counts,start_local.date().isoformat()
+
+def daily_target_for(code):
+ return DAILY_TARGET_PRIORITY.get(code,DAILY_TARGET_DEFAULT)
+
+def candidate_attempt_limit_for(code):
+ return MAX_CANDIDATE_ATTEMPTS_PRIORITY if code in DAILY_TARGET_PRIORITY else MAX_CANDIDATE_ATTEMPTS_DEFAULT
+
 def main():
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
@@ -792,34 +884,51 @@ def main():
   raise RuntimeError("No searchable countries have a configured public job source.")
  valid_codes={market["code"] for market in all_markets}
  market_by_code={market["code"]:market for market in all_markets}
- print("HOURLY SOURCE-FIRST PUBLISHER",
-       "| USA processed first",
-       "| Kenya local sources included",
-       "| five-job target per configured source country",
-       "| maximum",JOBICY_PAGE_SIZE*JOBICY_MAX_PAGES,"Jobicy listings scanned per country feed",
-       "| Local model order:",",".join(LOCAL_MODEL_ORDER))
+ ordered_country_codes=[]
+ if "US" in source_slugs:ordered_country_codes.append("US")
+ if "KE" in source_slugs:ordered_country_codes.append("KE")
+ ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))
+ today_counts,nairobi_date=daily_country_post_counts()
+ daily_targets={code:daily_target_for(code) for code in ordered_country_codes}
+ active_codes={code for code in ordered_country_codes if today_counts.get(code,0)<daily_targets[code]}
+ remaining_total=sum(max(0,daily_targets[code]-today_counts.get(code,0)) for code in ordered_country_codes)
+ print("DAILY COUNTRY TARGET PLAN",
+       "| Nairobi date:",nairobi_date,
+       "| Kenya target: 10",
+       "| USA target: 10",
+       "| every other configured country target: 1",
+       "| countries configured:",len(ordered_country_codes),
+       "| posts already published today:",sum(today_counts.get(code,0) for code in ordered_country_codes),
+       "| remaining target:",remaining_total,
+       "| never invent or recycle vacancies to fill a target")
+ if not active_codes:
+  print("ALL CONFIGURED COUNTRY DAILY TARGETS ALREADY MET.")
+  return
 
  country_groups={market["code"]:[] for market in markets}
 
- # Keep the USA scan first, but do not give it a larger publishing allocation.
+ # Higher-priority markets are scanned first. Their daily quotas are larger,
+ # but every post must still be a unique, source-backed vacancy.
  usa_market=market_by_code.get("US")
- if usa_market and "US" in source_slugs:
-  print("USA FIRST SOURCE FEED START",source_slugs["US"])
+ if usa_market and "US" in active_codes:
+  print("USA PRIORITY SOURCE FEED START",source_slugs["US"])
   try:
    usa_jobs=fetch_jobicy_jobs(usa_market,source_slugs["US"],source_catalogue)
-   country_groups["US"]=[prepare_jobicy_candidate(job,usa_market) for job in usa_jobs]
+   country_groups["US"]=[item for item in (prepare_jobicy_candidate(job,usa_market) for job in usa_jobs) if item]
   except Exception as error:
    print("USA SOURCE FEED ERROR",str(error)[:220])
   print("USA CANDIDATES DISCOVERED",len(country_groups.get("US",[])))
+ elif usa_market:
+  print("USA DAILY TARGET ALREADY MET",today_counts.get("US",0),"/10")
  else:
   print("USA SOURCE FEED CONFIGURATION MISSING")
 
- other_markets=[market for market in markets if market["code"] not in ("US","KE")]
+ other_markets=[market for market in markets if market["code"] not in ("US","KE") and market["code"] in active_codes]
  print("OTHER COUNTRY JOBICY SOURCE SCAN START",len(other_markets),"markets")
  def collect_market(market):
   try:
    source_jobs=fetch_jobicy_jobs(market,source_slugs[market["code"]],source_catalogue)
-   candidates=[prepare_jobicy_candidate(job,market) for job in source_jobs]
+   candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in source_jobs) if item]
    return market["code"],candidates,None
   except Exception as error:
    return market["code"],[],error
@@ -833,29 +942,22 @@ def main():
 
  kenya_market=market_by_code.get("KE")
  kenya_sources=source_catalogue.get("kenya_sources",[])
- if kenya_market and kenya_sources:
-  print("KENYA LOCAL SOURCES START",len(kenya_sources))
+ if kenya_market and "KE" in active_codes and kenya_sources:
+  print("KENYA PRIORITY LOCAL SOURCES START",len(kenya_sources))
   with ThreadPoolExecutor(max_workers=8) as source_pool:
    source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
   kenya_candidates=[item for source_items in source_results for item in source_items]
   country_groups["KE"]=kenya_candidates
-  print("KENYA LOCAL CANDIDATES DISCOVERED",len(kenya_candidates))
+  print("KENYA CANDIDATES DISCOVERED",len(kenya_candidates))
+ elif kenya_market and "KE" not in active_codes:
+  print("KENYA DAILY TARGET ALREADY MET",today_counts.get("KE",0),"/10")
  else:
   country_groups["KE"]=[]
   print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
 
- # Check all discovered source URLs once, then assign any cross-feed worldwide vacancy
- # to its first country only. Never duplicate the same source listing across countries.
  all_candidates=[item for group in country_groups.values() for item in group]
  print("TOTAL SOURCE CANDIDATES BEFORE DUPLICATE CHECK",len(all_candidates))
  mark_existing_sources(all_candidates)
-
- ordered_country_codes=[]
- if "US" in country_groups:
-  ordered_country_codes.append("US")
- if "KE" in country_groups:
-  ordered_country_codes.append("KE")
- ordered_country_codes.extend(sorted(code for code in country_groups if code not in ("US","KE")))
 
  queues={}
  claimed_source_urls=set()
@@ -866,8 +968,7 @@ def main():
   queue=[]
   for item in country_groups.get(code,[]):
    source_url=str(item.get("final") or item.get("url") or "").strip()
-   if not source_url:
-    continue
+   if not source_url:continue
    if source_url in claimed_source_urls:
     cross_country_duplicates+=1
     print("SKIP CROSS-COUNTRY DUPLICATE SOURCE",code,source_url)
@@ -883,39 +984,34 @@ def main():
    queue.append(item)
   queues[code]=queue
 
- published_by_country={code:0 for code in ordered_country_codes}
+ published_by_country={code:today_counts.get(code,0) for code in ordered_country_codes}
  attempted_by_country={code:0 for code in ordered_country_codes}
  skipped_by_country={code:0 for code in ordered_country_codes}
  failed_by_country={code:0 for code in ordered_country_codes}
  candidate_count_by_country={code:len(queues.get(code,[])) for code in ordered_country_codes}
  total_candidates=sum(candidate_count_by_country.values())
- quota_target=len(ordered_country_codes)*MIN_JOBS_PER_COUNTRY
- print("COUNTRY QUOTA PLAN",
-       "| configured country sources:",len(ordered_country_codes),
-       "| target per country:",MIN_JOBS_PER_COUNTRY,
-       "| target new posts when sources permit:",quota_target,
+ print("DAILY QUOTA AVAILABILITY",
        "| fresh unique candidates:",total_candidates,
        "| existing duplicates:",duplicate_count,
        "| cross-country duplicate URLs:",cross_country_duplicates,
        "| duplicate-check errors:",duplicate_check_errors)
 
- # Process one candidate per under-quota country per round. If a candidate is
- # rejected or fails, try the next source listing until the country reaches five
- # successful inserts or its available unique source queue is exhausted.
+ # Continue scanning hourly, but stop each country once it reaches its daily
+ # target. Kenya and USA may publish up to ten; all other countries up to one.
  with ThreadPoolExecutor(max_workers=2) as ai_pool:
   while True:
    round_items=[]
    for code in ordered_country_codes:
-    if published_by_country[code]>=MIN_JOBS_PER_COUNTRY:
+    if published_by_country[code]>=daily_targets[code]:
      continue
-    if attempted_by_country[code]>=MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY:
+    if attempted_by_country[code]>=candidate_attempt_limit_for(code):
      continue
     queue=queues.get(code,[])
     if queue:
      round_items.append((code,queue.pop(0)))
    if not round_items:
     break
-   print("COUNTRY QUOTA ROUND",[(code,item["title"]) for code,item in round_items])
+   print("DAILY QUOTA ROUND",[(code,item["title"]) for code,item in round_items])
    outcomes=list(ai_pool.map(
     lambda pair:process_prepared_candidate(pair[1],all_markets,valid_codes),
     round_items
@@ -928,43 +1024,42 @@ def main():
      skipped_by_country[code]+=1
     else:
      failed_by_country[code]+=1
-   print("COUNTRY QUOTA PROGRESS",
-         "published",sum(published_by_country.values()),
-         "target",quota_target,
-         "countries meeting target",sum(1 for code in ordered_country_codes if published_by_country[code]>=MIN_JOBS_PER_COUNTRY),
+   print("DAILY QUOTA PROGRESS",
+         "posts today",sum(published_by_country.values()),
+         "target",sum(daily_targets.values()),
+         "countries meeting target",sum(1 for code in ordered_country_codes if published_by_country[code]>=daily_targets[code]),
          "of",len(ordered_country_codes))
 
- total_published=sum(published_by_country.values())
  total_attempted=sum(attempted_by_country.values())
  total_skipped=sum(skipped_by_country.values())
  total_failed=sum(failed_by_country.values())
  shortfalls=[]
  for code in ordered_country_codes:
   posted=published_by_country[code]
+  target=daily_targets[code]
   remaining=len(queues.get(code,[]))
-  print("COUNTRY QUOTA",code,"published",str(posted)+"/"+str(MIN_JOBS_PER_COUNTRY),
-        "attempted",attempted_by_country[code],
+  print("DAILY COUNTRY QUOTA",code,"published",str(posted)+"/"+str(target),
+        "new_attempts",attempted_by_country[code],
         "skipped",skipped_by_country[code],
         "failed",failed_by_country[code],
         "fresh_candidates_left",remaining)
-  if posted<MIN_JOBS_PER_COUNTRY:
-   reason="attempt limit reached" if attempted_by_country[code]>=MAX_CANDIDATE_ATTEMPTS_PER_COUNTRY else "source queue exhausted"
-   shortfalls.append((code,posted,remaining,reason))
- print("RESULT published="+str(total_published),
+  if posted<target:
+   reason="attempt limit reached" if attempted_by_country[code]>=candidate_attempt_limit_for(code) else "source queue exhausted or no valid vacancy found"
+   shortfalls.append((code,posted,target,remaining,reason))
+ total_today=sum(published_by_country.values())
+ print("DAILY RESULT date="+nairobi_date,
+       "posts_today="+str(total_today),
+       "attempted="+str(total_attempted),
        "skipped="+str(total_skipped),
        "failed="+str(total_failed),
-       "attempted="+str(total_attempted),
        "countries="+str(len(ordered_country_codes)),
-       "target_per_country="+str(MIN_JOBS_PER_COUNTRY),
-       "target_total="+str(quota_target))
+       "daily_target="+str(sum(daily_targets.values())))
  if shortfalls:
-  print("COUNTRY QUOTA SHORTFALL: five new posts were not possible within the per-country attempt limit or the distinct valid source listings available:",
-        shortfalls)
+  print("DAILY TARGET SHORTFALL: the publisher will not invent jobs or republish duplicates to fill the gap:",shortfalls)
  else:
-  print("ALL CONFIGURED COUNTRY SOURCES REACHED THE FIVE-JOB TARGET.")
+  print("ALL CONFIGURED COUNTRY DAILY TARGETS REACHED.")
  if total_attempted and total_failed>max(8,total_attempted//2):
   raise SystemExit("High publish error rate: review the six local models, Supabase and source response details.")
-
 
 
 
