@@ -58,7 +58,7 @@ LOCAL_MODEL_CONFIGS={
  },
 }
 LOCAL_MODEL_ORDER=("Qwen2.5-3B","Llama-3.2-3B","Phi-3.5-mini","Qwen2.5-1.5B","SmolLM2-1.7B","TinyLlama-1.1B")
-DAILY_TARGET_PRIORITY={"US":10}
+DAILY_TARGET_PRIORITY={"KE":10,"US":10}
 DAILY_TARGET_DEFAULT=1
 MAX_CANDIDATE_ATTEMPTS_PRIORITY=30
 MAX_CANDIDATE_ATTEMPTS_DEFAULT=6
@@ -1038,6 +1038,93 @@ def daily_target_for(code):
 def candidate_attempt_limit_for(code):
  return MAX_CANDIDATE_ATTEMPTS_PRIORITY if code in DAILY_TARGET_PRIORITY else MAX_CANDIDATE_ATTEMPTS_DEFAULT
 
+def patch_kenya_job_row(row,fields):
+ params=urllib.parse.urlencode({"id":"eq."+str(row["id"])})
+ request=urllib.request.Request(
+  TABLE+"?"+params,
+  data=json.dumps(fields).encode(),
+  headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+  method="PATCH"
+ )
+ with urllib.request.urlopen(request,timeout=30) as response:
+  response.read()
+
+
+def refresh_published_kenya_jobs():
+ if not BASE or not KEY:
+  print("KENYA EXISTING JOB REFRESH SKIPPED: Supabase secrets unavailable")
+  return
+ params=urllib.parse.urlencode({
+  "select":"id,source_url,title,status",
+  "country_code":"eq.KE",
+  "status":"in.(published,expired)",
+  "source_url":"not.is.null",
+  "order":"created_at.asc"
+ })
+ request=urllib.request.Request(
+  TABLE+"?"+params,
+  headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"}
+ )
+ with urllib.request.urlopen(request,timeout=45) as response:
+  rows=json.loads(response.read())
+ if not isinstance(rows,list):
+  raise RuntimeError("Kenya published-job refresh returned an unexpected response.")
+ if not rows:
+  print("KENYA EXISTING JOB REFRESH: no source-backed jobs to check")
+  return
+ def inspect(row):
+  url=str(row.get("source_url") or "").strip()
+  if not url.startswith("https://"):
+   return row,"unverified","missing HTTPS source URL",{}
+  try:
+   document,parser=fetch_kenya_source_page(url)
+   if not document or not parser:
+    return row,"unverified","source page unavailable or disallowed by robots.txt",{}
+   available,note,deadline=kenya_job_availability(document,parser)
+   if not available:
+    return row,"closed",note,{}
+   patch={}
+   if row.get("status")=="expired":
+    patch["status"]="published"
+   current_title=str(row.get("title") or "").strip()
+   raw_title=(parser.meta.get("og:title") or parser.meta.get("twitter:title") or "").strip()
+   raw_title=re.sub(r"\s*[|–-]\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
+   new_title=clean_job_title(raw_title) if raw_title else ""
+   source_text=" ".join(parser.text)
+   if new_title and new_title.lower()!=current_title.lower() and is_real_job_title(new_title,source_text):
+    patch["title"]=new_title[:180]
+   return row,"active","source page remains open; deadline="+(deadline or "not stated"),patch
+  except Exception as error:
+   return row,"unverified","source recheck failed: "+str(error)[:180],{}
+ with ThreadPoolExecutor(max_workers=16) as pool:
+  results=list(pool.map(inspect,rows))
+ active=closed=reactivated=title_updated=unverified=0
+ for row,state,note,patch in results:
+  if state=="closed":
+   try:
+    patch_kenya_job_row(row,{"status":"expired"})
+    closed+=1
+    print("KENYA JOB EXPIRED",row.get("title"),note,row.get("source_url"))
+   except Exception as error:
+    unverified+=1
+    print("KENYA JOB STATUS UPDATE ERROR",row.get("source_url"),str(error)[:180])
+  elif state=="unverified":
+   unverified+=1
+  else:
+   if patch:
+    try:
+     patch_kenya_job_row(row,patch)
+     if patch.get("status")=="published":reactivated+=1
+     if patch.get("title"):title_updated+=1
+    except Exception as error:
+     print("KENYA JOB DETAIL UPDATE ERROR",row.get("source_url"),str(error)[:180])
+   active+=1
+ print("KENYA EXISTING JOB REFRESH | checked="+str(len(rows))+
+       " | still_open="+str(active)+" | newly_closed="+str(closed)+
+       " | reactivated="+str(reactivated)+" | title_updates="+str(title_updated)+
+       " | could_not_verify="+str(unverified))
+
+
 def scan_country_worker():
  code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()
  if not re.fullmatch(r"[A-Z]{2}",code):
@@ -1055,6 +1142,10 @@ def scan_country_worker():
    if not sources:
     raise RuntimeError("Kenya local job sources are not configured.")
    print("KENYA COUNTRY RUNNER START",len(sources),"local sources")
+   try:
+    refresh_published_kenya_jobs()
+   except Exception as refresh_error:
+    print("KENYA EXISTING JOB REFRESH ERROR",str(refresh_error)[:250])
    with ThreadPoolExecutor(max_workers=8) as source_pool:
     source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,market),sources))
    candidates=[item for source_items in source_results for item in source_items]
@@ -1068,7 +1159,7 @@ def scan_country_worker():
  except Exception as error:
   scan_error=str(error)[:500]
   candidates=[]
-  print("COUNTRY SCAN ERROR — this country will retry on the next ten-minute cycle",code,scan_error)
+  print("COUNTRY SCAN ERROR — this country will retry on the next hourly cycle",code,scan_error)
  output_dir=pathlib.Path(os.getenv("SCOUT_OUTPUT_DIR","scout-output"))
  output_dir.mkdir(parents=True,exist_ok=True)
  output_path=output_dir/(code+".json")
@@ -1308,6 +1399,7 @@ def main():
  valid_codes={market["code"] for market in all_markets}
  market_by_code={market["code"]:market for market in all_markets}
  ordered_country_codes=[]
+ if source_catalogue.get("kenya_sources"):ordered_country_codes.append("KE")
  if "US" in source_slugs:ordered_country_codes.append("US")
  ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))
  today_counts,nairobi_date=daily_country_post_counts()
@@ -1316,7 +1408,7 @@ def main():
  remaining_total=sum(max(0,daily_targets[code]-today_counts.get(code,0)) for code in ordered_country_codes)
  print("DAILY COUNTRY TARGET PLAN",
        "| Nairobi date:",nairobi_date,
-       "| Kenya: separate staged collector and publisher",
+       "| Kenya target: 10, checked hourly with existing-job status refresh",
        "| USA target: 10",
        "| every other configured country target: 1",
        "| countries configured:",len(ordered_country_codes),
@@ -1365,7 +1457,7 @@ def main():
    country_groups[code]=candidates
    print("COUNTRY CANDIDATES",code,len(candidates))
  
-  print("Kenya local-source discovery is handled by the separate staged collector workflow.")
+  print("Kenya local-source discovery is handled by the regular hourly country runner.")
 
  else:
   raise RuntimeError("Unsupported publisher mode: "+mode)

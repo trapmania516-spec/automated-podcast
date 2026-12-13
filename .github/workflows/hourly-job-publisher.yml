@@ -1,4 +1,4 @@
-name: Ten-Minute Global Job Scout (Kenya separate)
+name: Hourly Global Job Scout
 
 on:
   push:
@@ -6,8 +6,8 @@ on:
     paths:
       - ".github/workflows/hourly-job-publisher.yml"
   schedule:
-    # Check every configured country feed every ten minutes (UTC).
-    - cron: "*/10 * * * *"
+    # Check every configured country feed once per hour (UTC).
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 # Keep scan + publish cycles serialized so separate scheduled cycles cannot
@@ -47,6 +47,37 @@ jobs:
               print("countries=" + json.dumps(countries), file=output)
           print("Prepared " + str(len(countries)) + " independent non-Kenya/non-USA country runners.")
           PY
+
+  kenya-country-runner:
+    name: "Country runner — Kenya (priority 1)"
+    needs: prepare-country-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan new Kenyan vacancies and refresh published listings
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: KE
+          SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py
+
+      - name: Save Kenya scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: country-scan-KE
+          path: scout-output/KE.json
+          if-no-files-found: error
+          retention-days: 1
 
   usa-country-runner:
     name: "Country runner — USA (priority 2)"
@@ -113,7 +144,7 @@ jobs:
 
   publish-new-vacancies:
     name: Deduplicate and publish fresh vacancies
-    needs: [usa-country-runner, other-country-runners]
+    needs: [kenya-country-runner, usa-country-runner, other-country-runners]
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -141,8 +172,8 @@ jobs:
           from pathlib import Path
 
           files = sorted(Path("scout-output").glob("*.json"))
-          if len(files) != 50:
-              raise SystemExit(f"Expected 50 non-Kenya country scan files, found {len(files)}")
+          if len(files) != 51:
+              raise SystemExit(f"Expected 51 Kenya, USA and other-country scan files, found {len(files)}")
           total = 0
           for path in files:
               with path.open(encoding="utf-8") as handle:
