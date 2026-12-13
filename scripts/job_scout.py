@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import html, json, os, re, time, pathlib, urllib.parse, urllib.request, threading
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
@@ -242,7 +244,13 @@ def parse_source_publication_date(value):
   return parsed.astimezone(DAILY_TIMEZONE).date().isoformat()
  except (TypeError,ValueError):
   pass
- for fmt in ("%B %d, %Y","%b %d, %Y","%B %d %Y","%b %d %Y","%d %B %Y","%d %b %Y","%Y-%m-%d"):
+ try:
+  parsed=parsedate_to_datetime(raw)
+  if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=timezone.utc)
+  return parsed.astimezone(DAILY_TIMEZONE).date().isoformat()
+ except (TypeError,ValueError,OverflowError):
+  pass
+ for fmt in ("%B %d, %Y","%b %d, %Y","%B %d %Y","%b %d %Y","%d %B %Y","%d %b %Y","%Y-%m-%d","%d-%m-%Y","%d/%m/%Y","%d.%m.%Y"):
   try:return datetime.strptime(raw,fmt).date().isoformat()
   except ValueError:continue
  return ""
@@ -258,9 +266,11 @@ def extract_kenya_source_publication_date(document,parser):
  for pattern in (
   r'"datePosted"\s*:\s*"([^"]+)"',
   r'"datePublished"\s*:\s*"([^"]+)"',
-  r'\b(?:Posted|Published)\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})',
-  r'\b(?:Posted|Published)\s*(?:on|:)?\s*([A-Za-z]+\s+\d{1,2},?\s+20\d{2})',
-  r'\b(?:Posted|Published)\s*(?:on|:)?\s*(\d{1,2}\s+[A-Za-z]+\s+20\d{2})'
+  r'\bAdvert(?:isement)?\s*Date\s*:?\s*(\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})',
+  r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})',
+  r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*(\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})',
+  r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*([A-Za-z]+\s+\d{1,2},?\s+20\d{2})',
+  r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*(\d{1,2}\s+[A-Za-z]+\s+20\d{2})'
  ):
   match=re.search(pattern,document or "",re.I)
   if match:
@@ -268,7 +278,7 @@ def extract_kenya_source_publication_date(document,parser):
    if value:return value
  return ""
 
-def prepare_kenya_source_candidate(source,job_url,title_hint,market):
+def prepare_kenya_source_candidate(source,job_url,title_hint,market,feed_published_date=""):
  try:
   document,parser=fetch_kenya_source_page(job_url)
   if not document or not parser:
@@ -276,6 +286,8 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
    return None
   meta=parser.meta
   source_published_date=extract_kenya_source_publication_date(document,parser)
+  if not source_published_date and feed_published_date:
+   source_published_date=parse_source_publication_date(feed_published_date)
   if not source_was_published_today(source_published_date):
    print("KENYA SOURCE SKIPPED: missing or not published today",source["name"],source_published_date or "date unavailable",job_url)
    return None
@@ -322,7 +334,67 @@ def prepare_kenya_source_candidate(source,job_url,title_hint,market):
 
 
 
+def _feed_local_name(tag):
+ return str(tag or "").rsplit("}",1)[-1].lower()
+
+def _feed_child_value(node,names):
+ wanted=set(names)
+ for child in list(node):
+  if _feed_local_name(child.tag) not in wanted:continue
+  href=str(child.attrib.get("href") or "").strip()
+  value=href or "".join(child.itertext()).strip()
+  if value:return html.unescape(value)
+ return ""
+
+def fetch_kenya_rss_source_jobs(source,market):
+ url=str(source.get("url") or "").strip()
+ if not url or not robots_allows(url):
+  print("KENYA RSS SOURCE BLOCKED BY ROBOTS.TXT",source.get("name"),url)
+  return []
+ try:
+  request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/rss+xml,application/atom+xml,application/xml,text/xml"})
+  with urllib.request.urlopen(request,timeout=25) as response:
+   raw=response.read(8000000)
+  root=ET.fromstring(raw)
+ except Exception as error:
+  print("KENYA RSS SOURCE ERROR",source.get("name"),url,str(error)[:180])
+  return []
+ entries=[node for node in root.iter() if _feed_local_name(node.tag) in ("item","entry","job")]
+ candidates=[]
+ seen=set()
+ source_host=(urlsplit(url).hostname or "").lower()
+ for entry in entries:
+  title=_feed_child_value(entry,("title","jobtitle","name"))
+  job_url=_feed_child_value(entry,("link","url","joburl","job_url","guid"))
+  if not job_url:
+   continue
+  job_url=urljoin(url,job_url)
+  parsed=urlsplit(job_url)
+  job_host=(parsed.hostname or "").lower()
+  if parsed.scheme!="https" or not job_host or not (job_host==source_host or job_host.endswith("."+source_host)):
+   continue
+  if not title or job_url in seen:
+   continue
+  seen.add(job_url)
+  published=_feed_child_value(entry,("pubdate","published","updated","date","dateposted","date_published","created"))
+  candidates.append((job_url,title,published))
+  if len(candidates)>=min(25,int(source.get("max_links",25))):
+   break
+ if not candidates:
+  print("KENYA RSS SOURCE NO LISTINGS",source.get("name"),url)
+  return []
+ print("KENYA RSS SOURCE ITEMS",source.get("name"),len(candidates))
+ with ThreadPoolExecutor(max_workers=min(3,len(candidates))) as pool:
+  prepared=list(pool.map(
+   lambda item:prepare_kenya_source_candidate(source,item[0],item[1],market,item[2]),
+   candidates
+  ))
+ return [item for item in prepared if item]
+
+
 def fetch_kenya_source_jobs(source,market):
+ if source.get("kind")=="rss":
+  return fetch_kenya_rss_source_jobs(source,market)
  try:
   _,parser=fetch_kenya_source_page(source["url"])
  except Exception as error:
