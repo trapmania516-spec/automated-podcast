@@ -85,9 +85,18 @@
   function renderAccounts(rows) {
     $("recentAccounts").innerHTML = rows.length ? rows.map((item) =>
       "<tr><td><strong>" + safe(item.full_name || "New account") + "</strong></td>" +
+      "<td>" + safe(item.email || "—") + "</td>" +
       "<td>" + safe(item.role || "Member").replace(/_/g, " ") + "</td>" +
       "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>"
-    ).join("") : '<tr><td colspan="3" class="empty">No accounts have been created yet.</td></tr>';
+    ).join("") : '<tr><td colspan="4" class="empty">No accounts have been created yet.</td></tr>';
+  }
+
+  function renderActiveUsers(rows) {
+    $("activeUsersList").innerHTML = rows.length ? rows.map((item) =>
+      "<tr><td><strong>" + safe(item.full_name || "Signed-in user") + "</strong></td>" +
+      "<td>" + safe(item.email || "—") + "</td>" +
+      "<td><small>" + safe(formatDate(item.last_seen_at)) + "</small></td></tr>"
+    ).join("") : '<tr><td colspan="3" class="empty">No signed-in users active in the last 5 minutes.</td></tr>';
   }
 
   async function loadDashboard() {
@@ -98,7 +107,10 @@
     try {
       const data = await api("metrics");
       const m = data.metrics || {};
-      $("activeUsers").textContent = String(m.activeUsers ?? 0);
+      $("activeVisitors").textContent = String(m.activeVisitors ?? 0);
+      $("activeSignedInUsers").textContent = String(m.activeSignedInUsers ?? 0);
+      $("totalVisitors").textContent = String(m.totalVisitors ?? 0);
+      $("visitorsToday").textContent = String(m.visitorsToday ?? 0);
       $("totalApplications").textContent = String(m.totalApplications ?? 0);
       $("todayApplications").textContent = String(m.applicationsToday ?? 0) + " submitted today";
       $("totalAccounts").textContent = String(m.totalAccounts ?? 0);
@@ -107,6 +119,7 @@
       $("weekAccounts").textContent = String(m.accountsLast7Days ?? 0);
       renderApplications(data.recentApplications || []);
       renderAccounts(data.recentAccounts || []);
+      renderActiveUsers(data.activeUsers || []);
       $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
       $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
