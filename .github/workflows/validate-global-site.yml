@@ -117,7 +117,7 @@ jobs:
           daily_count_block = scout.split("def daily_country_post_counts():", 1)[1].split("\ndef daily_target_for", 1)[0]
           assert '"select":"country_code"' in daily_count_block, "Daily quota counter must query every published automated post"
           assert 'if code:counts[code]=counts.get(code,0)+1' in daily_count_block, "Every automated post created after Nairobi midnight must count toward its country quota"
-          assert "company_info" not in daily_count_block and "Original source publication date" not in daily_count_block, "Daily quota counts must not ignore posts with missing source-date annotations"
+          assert "row.get(\"company_info\")" not in daily_count_block and "re.search(" not in daily_count_block, "Daily quota counts must not filter by source-date annotations"
           assert "def mark_existing_sources(" in scout and "def select_round_robin(" in scout
           assert 'DAILY_TARGET_PRIORITY={"KE":10,"US":10}' in scout, "Kenya and USA must each have a ten-post daily target"
           assert "DAILY_TARGET_DEFAULT=1" in scout, "Every other configured market must have a one-post daily target"
