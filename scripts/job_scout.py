@@ -729,13 +729,14 @@ def _contains_role_term(value,term):
 def clean_job_title(value,employer=""):
  title=html.unescape(re.sub(r"\s+"," ",str(value or "")).strip())
  title=re.sub(r"^(?:job vacancy|vacancy for|job opening|position)\s*[:\-–]?\s*","",title,flags=re.I)
- # Remove the employer only when the title explicitly appends that same employer.
+ # Remove a trailing employer only when the extracted employer matches it.
  employer_name=str(employer or "").strip()
  if employer_name and employer_name.lower()!="employer not specified":
-  title=re.sub(r"\s*(?:at|\||–|—|-)\s*"+re.escape(employer_name)+r"\s*$","",title,flags=re.I)
- # Source feeds commonly append "Job <employer>" or "at <employer>" to the role.
- title=re.sub(r"\s+Job(?:\s+.*)?$","",title,flags=re.I)
- title=re.sub(r"\s+at\s+.+$","",title,flags=re.I)
+  title=re.sub(r"\s*(?:at|job|\||–|—|-)\s*"+re.escape(employer_name)+r"\s*$","",title,flags=re.I)
+ # Handle unmistakable source suffixes and salary-only "Job (100-120K)" decorations.
+ title=re.sub(r"\s+Job\s+[A-Z0-9&.-]{2,12}$","",title)
+ title=re.sub(r"\s+Job\s+\([^)]*\d[^)]*\)$","",title,flags=re.I)
+ title=re.sub(r"\s+Job$","",title,flags=re.I)
  title=re.sub(r"\s*(?:\||–|—|-)\s*(?:jobs?|vacancies|job details|job description|career point kenya|myjobmag kenya|corporate staffing services).*$","",title,flags=re.I)
  title=re.sub(r"\s+(?:jobs?|vacancies|job openings?)$","",title,flags=re.I)
  return title.strip(" \t-–—|:")[:90]
@@ -1063,7 +1064,7 @@ def refresh_published_kenya_jobs():
   print("KENYA EXISTING JOB REFRESH SKIPPED: Supabase secrets unavailable")
   return
  params=urllib.parse.urlencode({
-  "select":"id,source_url,title,status",
+  "select":"id,source_url,title,status,company",
   "country_code":"eq.KE",
   "status":"in.(published,expired)",
   "source_url":"not.is.null",
@@ -1097,7 +1098,7 @@ def refresh_published_kenya_jobs():
    current_title=str(row.get("title") or "").strip()
    raw_title=(parser.meta.get("og:title") or parser.meta.get("twitter:title") or "").strip()
    raw_title=re.sub(r"\s*[|–-]\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
-   new_title=clean_job_title(raw_title) if raw_title else ""
+   new_title=clean_job_title(raw_title,row.get("company") or "") if raw_title else ""
    source_text=" ".join(parser.text)
    if new_title and new_title.lower()!=current_title.lower() and is_real_job_title(new_title,source_text):
     patch["title"]=new_title[:180]
