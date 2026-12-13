@@ -22,6 +22,7 @@ function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value
 let jobs=configured?[]:readStore(STORAGE_JOBS,demoJobs);
 let localApplications=readStore(STORAGE_APPLICATIONS,[]);
 let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null;
+let presenceHeartbeatTimer=null;
 let aiHasAccess=false,aiSessionId=null,aiMatches=[],aiMasterCv=null;
 const $=id=>document.getElementById(id);
 const detailModal=$("detailModal"),postModal=$("postModal"),authModal=$("authModal"),dashboardModal=$("dashboardModal"),aiCareerModal=$("aiCareerModal");
@@ -41,6 +42,22 @@ function accountUI(){const button=$("accountAction");const hint=$("accountHint")
 function updateModeUI(){ $("demoNotice").hidden=configured;$("dataModeLabel").textContent=configured?"Opportunities listed on Casual Jobs · Updated daily":"Sample opportunities · Preview mode";$("postFormNote").textContent="Job listings are managed by Casual Jobs. Job seekers cannot post listings.";}
 
 async function loadProfile(){if(!db||!session){profile=null;accountUI();return;}const{data,error}=await db.from("profiles").select("id,full_name,role,company_name,preferred_country_code").eq("id",session.user.id).maybeSingle();if(error){console.error(error);toast("Could not load your account profile.");profile=null;}else profile=data;accountUI();}
+async function recordPresenceHeartbeat(){
+ if(!db||!session?.user?.id||document.visibilityState==="hidden")return;
+ const{error}=await db.from("user_presence").upsert({user_id:session.user.id},{onConflict:"user_id"});
+ if(error)console.warn("Could not record active user presence",error);
+}
+function startPresenceHeartbeat(){
+ if(presenceHeartbeatTimer)window.clearInterval(presenceHeartbeatTimer);
+ presenceHeartbeatTimer=null;
+ if(!db||!session?.user?.id)return;
+ recordPresenceHeartbeat();
+ presenceHeartbeatTimer=window.setInterval(recordPresenceHeartbeat,60000);
+}
+function stopPresenceHeartbeat(){
+ if(presenceHeartbeatTimer)window.clearInterval(presenceHeartbeatTimer);
+ presenceHeartbeatTimer=null;
+}
 async function loadJobs(){if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
 function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(),location:$("locationInput").value.trim().toLowerCase(),category:$("categoryFilter").value,types:Array.from(document.querySelectorAll('input[name="jobType"]:checked')).map(n=>n.value),remote:$("remoteFilter").checked,sort:$("sortFilter").value};}
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
@@ -409,9 +426,10 @@ async function initCountrySelector(){
 }
 async function init(){
  $("currentYear").textContent=String(new Date().getFullYear());updateModeUI();accountUI();await initCountrySelector();bindEvents();renderJobs();
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")recordPresenceHeartbeat();});
  if(db){
-  db.auth.onAuthStateChange((_event,next)=>{session=next;profile=null;accountUI();setTimeout(async()=>{if(session)await loadProfile();await loadJobs();const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);},0);});
-  const{data,error}=await db.auth.getSession();if(error)console.error(error);session=data?.session||null;if(session)await loadProfile();await loadJobs();accountUI();
+  db.auth.onAuthStateChange((_event,next)=>{session=next;profile=null;accountUI();setTimeout(async()=>{if(session)await loadProfile();if(session)startPresenceHeartbeat();else stopPresenceHeartbeat();await loadJobs();const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);},0);});
+  const{data,error}=await db.auth.getSession();if(error)console.error(error);session=data?.session||null;if(session){await loadProfile();startPresenceHeartbeat();}await loadJobs();accountUI();
  }
  const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);
  window.addEventListener("popstate",()=>{const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}else if(!$("applicationPage").hidden)closeApplicationPage(false);});
