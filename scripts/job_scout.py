@@ -972,21 +972,27 @@ def scan_country_worker():
  market=market_by_code.get(code)
  if not market:
   raise RuntimeError("Country is not present in country-catalog.json: "+code)
- if code=="KE":
-  sources=source_catalogue.get("kenya_sources",[])
-  if not sources:
-   raise RuntimeError("Kenya local job sources are not configured.")
-  print("KENYA COUNTRY RUNNER START",len(sources),"local sources")
-  with ThreadPoolExecutor(max_workers=8) as source_pool:
-   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,market),sources))
-  candidates=[item for source_items in source_results for item in source_items]
- else:
-  geo_slug=source_slugs.get(code)
-  if not geo_slug:
-   raise RuntimeError("No Jobicy country feed is configured for "+code)
-  print("COUNTRY RUNNER START",code,market["name"],"feed",geo_slug)
-  jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
-  candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in jobs) if item]
+ scan_error=""
+ try:
+  if code=="KE":
+   sources=source_catalogue.get("kenya_sources",[])
+   if not sources:
+    raise RuntimeError("Kenya local job sources are not configured.")
+   print("KENYA COUNTRY RUNNER START",len(sources),"local sources")
+   with ThreadPoolExecutor(max_workers=8) as source_pool:
+    source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,market),sources))
+   candidates=[item for source_items in source_results for item in source_items]
+  else:
+   geo_slug=source_slugs.get(code)
+   if not geo_slug:
+    raise RuntimeError("No Jobicy country feed is configured for "+code)
+   print("COUNTRY RUNNER START",code,market["name"],"feed",geo_slug)
+   jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
+   candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in jobs) if item]
+ except Exception as error:
+  scan_error=str(error)[:500]
+  candidates=[]
+  print("COUNTRY SCAN ERROR — this country will retry on the next ten-minute cycle",code,scan_error)
  output_dir=pathlib.Path(os.getenv("SCOUT_OUTPUT_DIR","scout-output"))
  output_dir.mkdir(parents=True,exist_ok=True)
  output_path=output_dir/(code+".json")
@@ -994,6 +1000,7 @@ def scan_country_worker():
   "country_code":code,
   "scanned_at":datetime.now(timezone.utc).isoformat(),
   "candidate_count":len(candidates),
+  "scan_error":scan_error,
   "candidates":candidates
  }
  temporary=output_path.with_suffix(".json.part")
