@@ -118,6 +118,8 @@ jobs:
           assert 'params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug' in scout and '"geo":geo_slug' in scout, "Jobicy requests must use the 100-listing cursor-paginated country feed"
           assert "Source: Jobicy" in scout
           assert 'job.get("pubDate")' in scout and "Original source publication date" in scout, "Original job publication dates must be retained from sources"
+          assert "def source_was_published_today(" in scout and "SKIP JOBICY LISTING NOT ORIGINALLY POSTED TODAY" in scout, "Only genuinely new source advertisements may count toward daily targets"
+          assert "Original source publication date:" in scout and "company_info" in scout, "Daily counters must retain and check the original source date"
           assert source_catalogue.get("api_base") == "https://jobicy.com/api/v2/remote-jobs", "Use the documented current Jobicy API endpoint"
           assert "def fallback_listing(" in scout
           assert "Employer not specified" in scout and "Location not specified" in scout
