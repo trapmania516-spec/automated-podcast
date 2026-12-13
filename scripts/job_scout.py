@@ -1182,7 +1182,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
  params=urllib.parse.urlencode({
   "select":"id,source_url,title,status,company,is_premium,last_refreshed_at,created_at",
   "country_code":"eq."+code,
-  "status":"in.(published,expired)",
+  "status":"in.(published,closed)",
   "order":"last_refreshed_at.asc"
  })
  request=urllib.request.Request(
@@ -1215,6 +1215,8 @@ def refresh_published_kenya_jobs(country_code="KE"):
    return row,"not_due","freshness window has not elapsed",{}
   url=str(row.get("source_url") or "").strip()
   if premium and not url.startswith("https://"):
+   if row.get("status")=="closed":
+    return row,"not_due","premium listing was manually closed; it will remain closed",{}
    return row,"active","premium owner-managed listing refreshed",{
     "status":"published",
     "last_refreshed_at":now.isoformat(),
@@ -1222,7 +1224,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
    }
   if not url.startswith("https://"):
    return row,"closed","listing reached its seven-day freshness limit without a source URL",{
-    "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+    "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
    }
   try:
    document,parser=fetch_kenya_source_page(url)
@@ -1239,7 +1241,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
     "last_refreshed_at":now.isoformat(),
     "expires_at":(now+timedelta(days=freshness_days)).isoformat()
    }
-   if row.get("status")=="expired":
+   if row.get("status")=="closed":
     patch["status"]="published"
    current_title=str(row.get("title") or "").strip()
    raw_title=(parser.meta.get("og:title") or parser.meta.get("twitter:title") or "").strip()
