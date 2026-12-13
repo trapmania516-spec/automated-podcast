@@ -196,8 +196,15 @@ jobs:
           assert "needs: prepare-country-matrix" in workflow and "needs: [kenya-country-runner, usa-country-runner, other-country-runners]" in workflow
           assert "Expected 51 Kenya, USA and other-country scan files" in workflow
           assert "max-parallel: 20" in workflow and "fromJSON(needs.prepare-country-matrix.outputs.countries)" in workflow
-          assert "SCOUT_MODE: scan" in workflow and "SCOUT_COUNTRY_CODE:" in workflow
-          assert workflow.count("SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}") >= 3, "All country scanners must run the listing freshness checks"
+          kenya_runner = workflow.split("kenya-country-runner:", 1)[1].split("usa-country-runner:", 1)[0]
+          usa_runner = workflow.split("usa-country-runner:", 1)[1].split("other-country-runners:", 1)[0]
+          other_runners = workflow.split("other-country-runners:", 1)[1].split("publish-new-vacancies:", 1)[0]
+          assert "SCOUT_MODE: scan" in kenya_runner and "SCOUT_COUNTRY_CODE: KE" in kenya_runner
+          assert "SUPABASE_SERVICE_ROLE_KEY:" in kenya_runner
+          assert "SCOUT_MODE: scan" in usa_runner and "SCOUT_COUNTRY_CODE: US" in usa_runner
+          assert "SUPABASE_SERVICE_ROLE_KEY:" in usa_runner
+          assert "SCOUT_MODE: scan" in other_runners and "SCOUT_COUNTRY_CODE:" in other_runners
+          assert "SUPABASE_SERVICE_ROLE_KEY:" in other_runners
           assert "actions/upload-artifact@v4" in workflow and "actions/download-artifact@v4" in workflow
           assert "publish-new-vacancies:" in workflow and "SCOUT_MODE: publish" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
