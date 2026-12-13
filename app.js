@@ -21,7 +21,7 @@ function readStore(key,fallback){try{const value=localStorage.getItem(key);retur
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(error){toast("This browser could not save that change.");return false;}}
 let jobs=configured?[]:readStore(STORAGE_JOBS,demoJobs);
 let localApplications=readStore(STORAGE_APPLICATIONS,[]);
-let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null;
+let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null,pendingPhoneSetupReturnJobId=null;
 let presenceHeartbeatTimer=null;
 let visitorHeartbeatTimer=null,visitorIdCache=null;
 let aiHasAccess=false,aiSessionId=null,aiMatches=[],aiMasterCv=null;
@@ -201,6 +201,7 @@ function aiDownloadClick(event){if(event.target.closest("#aiDownloadMaster")){do
 function renderAuthMode(){
  const signup=authMode==="signup";
  $("signupVerificationPanel").hidden=true;
+ $("existingPhoneSetupPanel").hidden=true;
  $("authTabs").hidden=false;
  $("authForm").hidden=false;
  $("authFootnote").hidden=false;
@@ -241,7 +242,16 @@ async function submitAuth(form){
    }
   }else{
    const{data:result,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-   session=result.session;await loadProfile();closeModal(authModal);if(returnJobId)openApplicationPage(returnJobId,true);else toast("You are signed in.");
+   session=result.session;await loadProfile();
+   if(!profile?.phone){
+    pendingPhoneSetupReturnJobId=returnJobId||null;
+    $("authTitle").textContent="Add your mobile number.";
+    $("authIntro").textContent="One quick step before continuing. We only need to collect this once for your account.";
+    $("authTabs").hidden=true;$("authForm").hidden=true;$("authFootnote").hidden=true;
+    $("existingPhoneSetupPanel").hidden=false;$("existingPhoneInput").value="";$("existingPhoneInput").focus();
+    return;
+   }
+   closeModal(authModal);if(returnJobId)openApplicationPage(returnJobId,true);else toast("You are signed in.");
   }
  }catch(error){toast(error.message||"We could not complete sign-in.");}
  finally{$("authSubmit").disabled=false;}
@@ -351,6 +361,20 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();await submi
 $("signupRole").addEventListener("change",()=>{ $("companyNameField").hidden=$("signupRole").value!=="employer";$("authForm").elements.companyName.required=$("signupRole").value==="employer";});
 document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authMode;renderAuthMode();}));
 $("verificationBackToSignIn").addEventListener("click",()=>{authMode="signin";$("authForm").reset();renderAuthMode();});
+$("existingPhoneForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const phone=String(new FormData(e.currentTarget).get("phone")||"").trim();
+ if(!/^[+0-9().\s-]{7,25}$/.test(phone)||phone.replace(/\D/g,"").length<7){$("existingPhoneInput").setCustomValidity("Enter a valid mobile number, including your country code.");$("existingPhoneInput").reportValidity();$("existingPhoneInput").setCustomValidity("");return;}
+ const button=$("saveExistingPhoneButton");button.disabled=true;button.textContent="Saving…";
+ try{
+  if(!session?.user?.id)throw new Error("Your sign-in session has expired. Please sign in again.");
+  const{error}=await db.from("profiles").update({phone}).eq("id",session.user.id);if(error)throw error;
+  await loadProfile();const returnJobId=pendingPhoneSetupReturnJobId;pendingPhoneSetupReturnJobId=null;
+  closeModal(authModal);
+  if(returnJobId)openApplicationPage(returnJobId,true);else toast("Your mobile number has been saved.");
+ }catch(error){toast(error.message||"Could not save your mobile number.");}
+ finally{button.disabled=false;button.innerHTML='Save mobile number <span aria-hidden="true">→</span>';}
+});
 $("openAiCareer").onclick=openAiCareer;
 $("aiPromoForm").onsubmit=redeemAiPromo;
 $("aiProfileForm").onsubmit=submitAiProfile;
