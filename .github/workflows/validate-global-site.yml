@@ -172,6 +172,9 @@ jobs:
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "has_candidates" in workflow and "if: steps.candidates.outputs.has_candidates == 'true'" in workflow, "Install local AI only when scan results contain candidates"
           assert "cancel-in-progress: false" in workflow, "Routine commits must not cancel active ten-minute scans"
+          assert 'with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:' in workflow, "Publisher outputs must use the GitHub output file API"
+          assert '>> "$GITHUB_OUTPUT"' not in workflow, "Human-readable diagnostics must not be appended to the GitHub output command file"
+          assert 'Country scan files: {len(files)}; source-backed candidates: {total}' in workflow, "Publisher must retain a human-readable scan summary"
           assert "GROQ" not in workflow and "GEMINI" not in workflow, "Workflow must not use hosted AI"
           assert "GROQ_API_KEY" not in workflow and "GEMINI_API_KEY" not in workflow
           assert "google-genai" not in workflow
