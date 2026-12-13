@@ -127,7 +127,8 @@
     $("signInButton").disabled = true;
     setMessage("authMessage", "");
     try {
-      const form = new FormData(event.currentTarget);
+      const formElement = event.currentTarget;
+      const form = new FormData(formElement);
       const data = await api("login", {
         username: String(form.get("username") || "").trim(),
         password: String(form.get("password") || "")
@@ -136,7 +137,7 @@
       mustChangePassword = data.mustChangePassword === true;
       sessionStorage.setItem("casualJobsAdminToken", token);
       sessionStorage.setItem("casualJobsAdminMustChange", mustChangePassword ? "true" : "false");
-      event.currentTarget.reset();
+      formElement.reset();
       show("dashboard");
       $("passwordPanel").classList.toggle("hidden", false);
       setMessage("passwordMessage", mustChangePassword
