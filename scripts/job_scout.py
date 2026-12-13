@@ -635,15 +635,18 @@ def build_rewrite_prompt(title,url,page_text,market,image_candidates=None):
  The source must describe a vacancy for the named role, not a course, service, event, directory, recruitment
  advert without an identifiable position, or generic work-from-home opportunity.
  A real vacancy may still have missing salary, employer details, closing date, or application status.
- Use only details actually stated in the source. Never invent an employer, salary, address, deadline,
- qualification, duty, benefit, or application link. If a field is absent, leave it empty so the website can
- show "Not specified". Rewrite the summary, responsibilities and requirements in fresh, clear wording based
- only on source facts. Do not copy long passages verbatim.
+ Use source facts first. Never invent an employer, salary, address, deadline, qualification, licence,
+ experience level, or application link. Rewrite the summary, responsibilities and requirements in fresh,
+ clear wording based on the advert, and extract every relevant duty and criterion that appears anywhere in
+ the source text. For familiar, self-explanatory job titles, the summary may explain the ordinary purpose
+ of the occupation, but do not present typical tasks as employer-confirmed duties. Do not invent employer-
+ specific details or copy long passages verbatim. If the advert does not state formal qualifications or
+ duties, leave the respective array empty so the website can explain that clearly.
  Return JSON keys:
  title, job_title_confirmed(boolean), employer, country_code(ISO alpha-2 only when explicit, otherwise empty),
  location, region, is_remote(boolean only when explicit),
  employment_type(Full-time/Part-time/Contract/To be confirmed), category,
- summary(10-220 chars; a neutral fallback is allowed when source has no details),
+ summary(40-220 chars; make it specific to the role and use the advert details),
  responsibilities(array), requirements(array),
  currency(ISO 4217 only when explicit), currency_evidence(exact quote if salary currency is explicit),
  salary_min(number/null), salary_max(number/null),
@@ -655,7 +658,7 @@ def build_rewrite_prompt(title,url,page_text,market,image_candidates=None):
  aliases=", ".join(COUNTRY_ALIASES.get(market["code"],[])) or "none"
  expected="SEARCH MARKET: "+market["name"]+" ("+market["code"]+"). ACCEPTED ALIASES: "+aliases+". DEFAULT CURRENCY: "+market["currency"]+"."
  image_text=json.dumps(image_candidates or [],ensure_ascii=False)[:5000]
- return prompt+"\n"+expected+"\nSEARCH RESULT TITLE: "+title+"\nSOURCE URL: "+url+"\nIMAGE CANDIDATES: "+image_text+"\nSOURCE PAGE:\n"+page_text[:6500]
+ return prompt+"\n"+expected+"\nSEARCH RESULT TITLE: "+title+"\nSOURCE URL: "+url+"\nIMAGE CANDIDATES: "+image_text+"\nSOURCE PAGE:\n"+page_text[-12000:]
 
 def local_model_extract(model_key,title,url,page_text,market,image_candidates=None):
  prompt=build_rewrite_prompt(title,url,page_text,market,image_candidates)
@@ -1387,8 +1390,96 @@ def publish_kenya_staged_queue():
  print("KENYA PUBLISH STAGE COMPLETE | no daily cap; only verified active unique source URLs were published")
 
 
+
+def enrich_existing_kenya_job_details():
+ """One-off, source-grounded repair of already published Kenya listings."""
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for detail enrichment.")
+ params=urllib.parse.urlencode({
+  "select":"id,title,company,location,category,source_url,summary,responsibilities,requirements",
+  "country_code":"eq.KE",
+  "status":"eq.published",
+  "summary":"ilike.*review the original posting*",
+  "order":"created_at.asc"
+ })
+ request=urllib.request.Request(TABLE+"?"+params,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"})
+ with urllib.request.urlopen(request,timeout=60) as response:
+  jobs=json.loads(response.read())
+ if not isinstance(jobs,list):
+  raise RuntimeError("Existing-job detail query returned an unexpected response.")
+ if not jobs:
+  print("DETAIL ENRICHMENT COMPLETE | no generic Kenya summaries remain")
+  return
+ queue_by_url={}
+ urls=[str(row.get("source_url") or "").strip() for row in jobs]
+ urls=[url for url in dict.fromkeys(urls) if url.startswith("https://")]
+ for offset in range(0,len(urls),30):
+  batch=urls[offset:offset+30]
+  filter_value="("+",".join(json.dumps(url,ensure_ascii=False) for url in batch)+")"
+  query=urllib.parse.urlencode({"select":"source_url,source_name,payload","source_url":"in."+filter_value})
+  queue_request=urllib.request.Request(QUEUE_TABLE+"?"+query,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"})
+  with urllib.request.urlopen(queue_request,timeout=60) as response:
+   queue_rows=json.loads(response.read())
+  if not isinstance(queue_rows,list):
+   raise RuntimeError("Stored source-text query returned an unexpected response.")
+  for item in queue_rows:
+   queue_by_url[str(item.get("source_url") or "")]=item
+ market=next((item for item in load_markets() if item["code"]=="KE"),None)
+ if not market:
+  raise RuntimeError("Kenya is missing from country-catalog.json.")
+ repaired=skipped=failed=0
+ print("DETAIL ENRICHMENT START | published Kenya vacancies needing source-based summaries:",len(jobs))
+ for index,row in enumerate(jobs,1):
+  source_url=str(row.get("source_url") or "").strip()
+  queue_row=queue_by_url.get(source_url,{})
+  payload=queue_row.get("payload") if isinstance(queue_row.get("payload"),dict) else {}
+  page_text=str(payload.get("page_text") or "").strip()
+  if len(page_text)<120:
+   print("DETAIL ENRICHMENT SKIP | source text unavailable |",row.get("title"),source_url)
+   skipped+=1
+   continue
+  try:
+   extracted=ai_extract(str(row.get("title") or ""),source_url,page_text,market,[])
+   if not isinstance(extracted,dict):
+    raise RuntimeError("AI extraction returned an invalid object.")
+   summary=re.sub(r"\s+"," ",str(extracted.get("summary") or "")).strip()
+   if len(summary)<35 or "review the original posting for the complete role details" in summary.lower():
+    raise RuntimeError("AI did not produce a role-specific summary.")
+   summary=summary[:220]
+   def clean_items(value):
+    if not isinstance(value,list):
+     return []
+    cleaned=[]
+    seen=set()
+    for item in value:
+     item=re.sub(r"\s+"," ",str(item or "")).strip(" \t\r\n-•")
+     if len(item)<12:
+      continue
+     item=item[:420]
+     key=item.casefold()
+     if key not in seen:
+      seen.add(key)
+      cleaned.append(item)
+     if len(cleaned)>=8:
+      break
+    return cleaned
+   responsibilities=clean_items(extracted.get("responsibilities"))
+   requirements=clean_items(extracted.get("requirements"))
+   patch={"summary":summary,"responsibilities":responsibilities,"requirements":requirements}
+   patch_kenya_job_row(row,patch)
+   repaired+=1
+   print("DETAIL ENRICHED",index,"/",len(jobs),"|",row.get("title"),"| duties",len(responsibilities),"| requirements",len(requirements))
+  except Exception as error:
+   failed+=1
+   print("DETAIL ENRICHMENT FAILED",row.get("title"),str(error)[:200])
+ print("DETAIL ENRICHMENT COMPLETE | repaired="+str(repaired)+" | skipped="+str(skipped)+" | failed="+str(failed))
+
+
 def main():
  mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
+ if mode=="enrich_existing":
+  enrich_existing_kenya_job_details()
+  return
  if mode=="collect_kenya":
   collect_kenya_staging()
   return
