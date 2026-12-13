@@ -1,0 +1,5 @@
+/admin/*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  Pragma: no-cache
+/config.js
+  Cache-Control: no-store, max-age=0
