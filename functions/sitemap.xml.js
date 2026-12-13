@@ -15,7 +15,7 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,created_at,country_code",
+    select: "id,created_at,country_code,location",
     status: "eq.published",
     order: "created_at.desc",
     limit: "1000"
@@ -52,6 +52,15 @@ export async function onRequest(context) {
         if (!validCodes.has(code) || !/^[A-Z]{2}$/.test(code)) continue;
         entries.push('<url><loc>' + SITE_URL + '/' + code.toLowerCase() + '/</loc></url>');
       }
+    }
+
+    const nairobiJobs = (Array.isArray(jobs) ? jobs : []).filter(job =>
+      String(job.country_code || "").toUpperCase() === "KE" && /nairobi/i.test(String(job.location || ""))
+    );
+    if (nairobiJobs.length >= 3) {
+      const latestNairobiDate = nairobiJobs.map(job => new Date(job.created_at)).filter(date => !Number.isNaN(date.getTime())).sort((a,b) => b - a)[0];
+      const lastmod = latestNairobiDate ? "<lastmod>" + latestNairobiDate.toISOString() + "</lastmod>" : "";
+      entries.push("<url><loc>" + SITE_URL + "/jobs-in-nairobi/</loc>" + lastmod + "</url>");
     }
 
     for (const job of (Array.isArray(jobs) ? jobs : [])) {

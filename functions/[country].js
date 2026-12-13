@@ -111,21 +111,31 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   const flag = country.flag || "";
   const hue = (code.charCodeAt(0) * 37 + code.charCodeAt(1) * 17) % 360;
   const categories = uniqueValues(data.map(job=>job.category),3).map(item=>item.label);
-  const title = name + " Jobs & Vacancies | Casual, Part-time and Full-time Roles";
+  const isKenya = code === "KE";
+  const title = isKenya ? "Jobs in Kenya Today | Latest Vacancies | Casual Jobs" : name + " Jobs | Latest Vacancies | Casual Jobs";
   const categoryText = categories.length ? " Categories include " + categories.join(", ") + "." : "";
-  const description = (data.length
-    ? "Explore " + data.length + " local job vacancies in " + name + "." + categoryText + " Applying is free."
-    : "Find local job vacancies in " + name + ". Browse casual, part-time and full-time opportunities as employers publish new roles. Applying is free.").slice(0,155);
+  const nairobiJobs = isKenya ? data.filter(job => /nairobi/i.test(String(job.location || ""))) : [];
+  const description = (isKenya
+    ? "Find jobs in Kenya today. Browse latest vacancies in Nairobi and across the counties. Explore current openings and apply free."
+    : data.length
+      ? "Explore " + data.length + " local job vacancies in " + name + "." + categoryText + " Applying is free."
+      : "Find local job vacancies in " + name + ". Browse current opportunities as employers publish new roles. Applying is free.").slice(0,155);
   const canonical = SITE_URL + "/" + code.toLowerCase() + "/";
-  const localIntro = data.length
-    ? "Casual Jobs displays " + data.length + " published " + (data.length===1?"vacancy":"vacancies") + " assigned to " + name + "." + categoryText + " Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing."
-    : "This is the dedicated Casual Jobs homepage for " + name + ". It displays only vacancies assigned to " + name + ", with local job locations and salary details supplied by employers. New roles will appear here when published.";
-  const heroHeading = data.length
-    ? "Find work in " + esc(name) + "<br><span>Explore " + data.length + " local " + (data.length===1?"vacancy.":"vacancies.") + "</span>"
-    : "Your next opportunity in " + esc(name) + "<br><span>starts with one search.</span>";
-  const heroCopy = data.length
-    ? "Explore " + data.length + " published job " + (data.length===1?"vacancy":"vacancies") + " in " + esc(name) + (categories.length ? ", including " + esc(categories.join(", ")) : "") + ". Search by city, region or job title. Applying through Casual Jobs is free."
-    : "Search the dedicated job board for " + esc(name) + ". Only vacancies published for " + esc(name) + " appear here. Search by city, region or role, and apply without recruitment fees.";
+  const localIntro = isKenya
+    ? "Browse the latest jobs in Kenya, including casual, part-time and full-time opportunities published for this market. Find jobs in Nairobi and across the counties, then review each employer’s requirements and salary details before applying."
+    : data.length
+      ? "Casual Jobs displays " + data.length + " published " + (data.length===1?"vacancy":"vacancies") + " assigned to " + name + "." + categoryText + " Search the locations shown by employers, review each role’s requirements and check the salary currency on the listing."
+      : "This is the dedicated Casual Jobs homepage for " + name + ". It displays only vacancies assigned to " + name + ", with local job locations and salary details supplied by employers. New roles will appear here when published.";
+  const heroHeading = isKenya
+    ? "Find jobs in Kenya today<br><span>Explore " + data.length + " latest local " + (data.length===1?"vacancy.":"vacancies.") + "</span>"
+    : data.length
+      ? "Find work in " + esc(name) + "<br><span>Explore " + data.length + " local " + (data.length===1?"vacancy.":"vacancies.") + "</span>"
+      : "Your next opportunity in " + esc(name) + "<br><span>starts with one search.</span>";
+  const heroCopy = isKenya
+    ? "Explore the latest jobs in Kenya, with current Nairobi vacancies and opportunities across the counties. Browse by role or location, check the details and apply through Casual Jobs for free."
+    : data.length
+      ? "Explore " + data.length + " published job " + (data.length===1?"vacancy":"vacancies") + " in " + esc(name) + (categories.length ? ", including " + esc(categories.join(", ")) : "") + ". Search by city, region or job title. Applying through Casual Jobs is free."
+      : "Search the dedicated job board for " + esc(name) + ". Only vacancies published for " + esc(name) + " appear here. Search by city, region or role, and apply without recruitment fees.";
   html = html.replace('<div id="countryMarketPanel" hidden aria-hidden="true"></div>', countryMarketPanel(country,data));
   html = html.replace('<section class="hero">', '<section class="hero country-hero" style="--country-hue:'+hue+'">');
   html = html.replace('YOUR NEXT CHAPTER STARTS HERE', esc(flag) + ' ' + esc(name.toUpperCase()) + ' JOB MARKET');
@@ -147,7 +157,8 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   html = html.replace('<div class="section-kicker">YOUR WORLDWIDE JOB SEARCH</div>', '<div class="section-kicker">LOCAL JOB SEARCH · '+esc(name.toUpperCase())+'</div>');
   html = html.replace('<h2 id="seo-content-title">Find job vacancies around the world</h2>', '<h2 id="seo-content-title">Find current jobs in '+esc(name)+'</h2>');
   html = html.replace(/<p class="seo-intro">[\s\S]*?<\/p>/, '<p class="seo-intro">'+esc(localIntro)+'</p>');
-  const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+'</div></div>\n        ';
+  const categoryLink = isKenya && nairobiJobs.length >= 3 ? '<a class="seo-country-category" href="/jobs-in-nairobi/">Jobs in Nairobi (' + nairobiJobs.length + ')</a>' : "";
+  const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+categoryLink+'</div></div>\n        ';
   html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
   html = html.replace('Browse all current jobs worldwide →', 'Browse jobs in '+esc(name)+' →');
   html = html.replace(/href="\/jobs\/"/g, 'href="/'+code.toLowerCase()+'/#jobs"');

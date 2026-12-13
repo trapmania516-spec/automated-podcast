@@ -52,6 +52,18 @@ function salaryText(job) {
   return "Up to " + currency + " " + format(job.salary_max);
 }
 
+function seoJobTitle(job, countryName) {
+  const suffix = " | Casual Jobs";
+  const rawTitle = String(job.title || "Job opportunity").replace(/\s+at\s+[^|]+$/i, "").trim();
+  const location = String(job.location || "").split(",")[0].trim() || countryName;
+  const preferred = rawTitle + " in " + location + suffix;
+  if (preferred.length <= 60) return preferred;
+  const locationFallback = "Jobs in " + location + " | Casual Jobs";
+  if (locationFallback.length <= 60) return locationFallback;
+  const available = Math.max(8, 60 - suffix.length);
+  return rawTitle.slice(0, available).trimEnd() + suffix;
+}
+
 function employmentSchema(value) {
   const types = {
     "Full-time": "FULL_TIME",
@@ -175,6 +187,7 @@ function renderJobPage(job, relatedJobs) {
   const countryCode = String(job.country_code || "KE").toUpperCase();
   const countryName = String(job.country_name || (countryCode === "KE" ? "Kenya" : countryCode));
   const description = String(job.summary || "View this job opportunity in " + countryName + ".");
+  const seoTitle = seoJobTitle(job, countryName);
   const metaDescription = (title + " in " + location + ", " + countryName + ". " + description + " Applying through Casual Jobs is free.").slice(0, 155);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
@@ -198,12 +211,12 @@ function renderJobPage(job, relatedJobs) {
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs"><meta property="og:locale" content="en_' + escapeHtml(countryCode) + '">' +
     '<meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">' +
-    '<meta name="twitter:title" content="' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + '">' +
+    '<meta name="twitter:title" content="' + escapeHtml(seoTitle) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">' +
-    '<meta property="og:title" content="' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + '">' +
+    '<meta property="og:title" content="' + escapeHtml(seoTitle) + '">' +
     '<meta property="og:description" content="' + escapeHtml(description) + '">' +
     (image ? '<meta property="og:image" content="' + escapeHtml(image) + '"><meta property="og:image:alt" content="' + escapeHtml(title + " — illustrative workplace image") + '"><meta name="twitter:image" content="' + escapeHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : "") +
-    '<title>' + escapeHtml(title + " Job in " + location + ", " + countryName + " | Casual Jobs") + "</title>" +
+    '<title>' + escapeHtml(seoTitle) + "</title>" +
     '<script type="application/ld+json">' + pageJsonLd(job) + "</script>" +
     '<style>' +
     '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.65}' +

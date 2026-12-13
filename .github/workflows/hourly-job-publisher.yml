@@ -1,6 +1,12 @@
 name: Ten-Minute Global Job Scout
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hourly-job-publisher.yml"
+      - "scripts/job_scout.py"
+      - "job-source-catalog.json"
   schedule:
     # Check every configured country feed every ten minutes (UTC).
     - cron: "*/10 * * * *"
@@ -40,7 +46,7 @@ jobs:
           countries = sorted(code for code in slugs if code not in {"KE", "US"})
           assert len(countries) == len(set(countries)), "Duplicate country runner codes"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("countries=" + json.dumps(countries) + "\\n")
+              print("countries=" + json.dumps(countries), file=output)
           print("Prepared " + str(len(countries)) + " independent non-Kenya/non-USA country runners.")
           PY
 

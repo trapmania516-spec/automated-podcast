@@ -62,9 +62,9 @@ function itemListSchema(jobs) {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Current jobs worldwide",
+    "name": "Latest jobs in Kenya and worldwide",
     "url": SITE_URL + "/jobs/",
-    "description": "Browse published job opportunities in countries around the world.",
+    "description": "Browse latest jobs in Kenya today, including Nairobi and county vacancies, plus international opportunities.",
     "mainEntity": {
       "@type": "ItemList",
       "numberOfItems": jobs.length,
@@ -101,20 +101,25 @@ function renderPage(jobs) {
   }).join("");
 
   const schema = itemListSchema(jobs);
+  const kenyaJobs = jobs.filter(job => String(job.country_code || "").toUpperCase() === "KE");
+  const nairobiJobs = kenyaJobs.filter(job => /nairobi/i.test(String(job.location || "")));
+  const keywordLinks = kenyaJobs.length
+    ? '<nav class="browse" aria-label="Popular Kenya job searches"><strong>Popular job searches in Kenya</strong><div class="category-links"><a href="/ke/">Latest jobs in Kenya (' + kenyaJobs.length + ')</a>' + (nairobiJobs.length >= 3 ? '<a href="/jobs-in-nairobi/">Jobs in Nairobi (' + nairobiJobs.length + ')</a>' : "") + '</div></nav>'
+    : "";
   return '<!doctype html><html lang="en-KE"><head>' +
     '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M9G26CH7"></script>' +
     '<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag(\'js\', new Date());</script>' +
     '<meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
-    '<meta name="description" content="Browse current job vacancies worldwide. Choose your country to find relevant supermarket, warehouse, cleaning, delivery, childcare, retail and other opportunities. Applying is free.">' +
+    '<meta name="description" content="Browse jobs in Kenya today, including the latest Nairobi and county vacancies, plus selected international roles. Applying is free.">' +
     '<link rel="canonical" href="' + SITE_URL + '/jobs/">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs">' +
     '<meta property="og:locale" content="en_KE">' +
-    '<meta property="og:title" content="Jobs Around the World | Current Vacancies">' +
-    '<meta property="og:description" content="Browse current vacancies around the world in retail, warehouse, delivery, cleaning, childcare and more.">' +
+    '<meta property="og:title" content="Latest Jobs in Kenya and Worldwide | Casual Jobs">' +
+    '<meta property="og:description" content="Find the latest jobs in Kenya today, including Nairobi and county vacancies, plus international jobs.">' +
     '<meta name="twitter:card" content="summary">' +
-    '<title>Jobs Around the World | Casual Jobs</title>' +
+    '<title>Latest Jobs in Kenya and Worldwide | Casual Jobs</title>' +
     '<script type="application/ld+json">' + schema + '</script>' +
     '<style>' +
     '*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#172d22;font-family:Arial,Helvetica,sans-serif;line-height:1.6}' +
@@ -124,9 +129,10 @@ function renderPage(jobs) {
     '@media(max-width:900px){.job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.header-inner{padding:14px 16px}main{padding:25px 13px 50px}.hero{padding:25px 20px}.job-grid{grid-template-columns:1fr}.job-image-link{height:180px}.hero h1{font-size:34px}.category-section>h2{font-size:21px}}' +
     '</style></head><body><header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="nav-link" href="/#jobs">Homepage →</a></div></header>' +
     '<main><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Jobs around the world</nav>' +
-    '<section class="hero"><div class="eyebrow">AFRICA AND INTERNATIONAL MARKETS · CURRENT VACANCIES</div><h1>Jobs around the world</h1>' +
-    '<p>Browse current vacancies across Africa and international markets. Every listing shows its actual job location and country. Select a country page to see opportunities relevant to that market.</p>' +
+    '<section class="hero"><div class="eyebrow">KENYA-FIRST · CURRENT VACANCIES ACROSS MARKETS</div><h1>Latest jobs in Kenya and worldwide</h1>' +
+    '<p>Browse jobs in Kenya today, including the latest vacancies in Nairobi and across the counties. Every listing shows its actual location and country, with international opportunities kept in their own market feeds.</p>' +
     '<span class="count">' + jobs.length + ' published ' + (jobs.length === 1 ? 'opportunity' : 'opportunities') + '</span></section>' +
+    keywordLinks +
     (jobs.length ? '<nav class="browse" aria-label="Browse jobs by category"><strong>Browse by job category</strong><div class="category-links">' + categoryLinks + '</div></nav>' +
       categorySections +
       '<div class="note"><strong>Before you apply:</strong> Review the full job details and confirm any information shown as not yet supplied by the employer. Applying through Casual Jobs is free. Never pay a recruitment fee, interview fee or job-placement fee.</div>'
