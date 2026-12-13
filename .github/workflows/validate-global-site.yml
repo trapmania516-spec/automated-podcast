@@ -107,6 +107,15 @@ jobs:
               job_detail = handle.read()
           assert 'if (jobPostingReady) graph.unshift(jobPosting);' in job_detail, "JobPosting markup must be gated to complete individual job pages"
 
+          with open("functions/jobs/index.js", encoding="utf-8") as handle:
+              public_jobs_index = handle.read()
+          assert 'expires_at: "gt." + new Date().toISOString()' in public_jobs_index
+          assert "const verifiedBadge" in public_jobs_index and "const premiumBadge" in public_jobs_index
+          with open("functions/jobs/[id].js", encoding="utf-8") as handle:
+              public_job_detail = handle.read()
+          assert 'expires_at: "gt." + new Date().toISOString()' in public_job_detail
+          assert "const verifiedBadge" in public_job_detail and "const premiumBadge" in public_job_detail
+
           with open("scripts/job_scout.py", encoding="utf-8") as handle:
               scout = handle.read()
           assert "def load_job_sources():" in scout
@@ -148,7 +157,9 @@ jobs:
           assert 'if source_catalogue.get("kenya_sources"):ordered_country_codes.append("KE")' in scout, "Kenya must be included in the regular publisher cycle"
           assert 'if "US" in source_slugs:ordered_country_codes.append("US")' in scout
           assert 'ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))' in scout
-          assert "def refresh_published_kenya_jobs():" in scout and "KENYA EXISTING JOB REFRESH" in scout, "Existing Kenyan vacancies must be refreshed each hour"
+          refresh_block = scout.split("def refresh_published_kenya_jobs(", 1)[1].split("\ndef scan_country_worker", 1)[0]
+          assert "country_code=\"KE\"" in refresh_block and "freshness_days=2 if premium else 7" in refresh_block, "Premium listings must refresh every two days and ordinary listings every seven days"
+          assert '"status":"closed"' in refresh_block and "refresh_published_kenya_jobs(code)" in scout, "Expired listings must be closed by every country runner"
           assert 'if "US" in source_slugs:ordered_country_codes.append("US")' in scout
           assert 'ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))' in scout
           kenya_prepare = scout.split("def prepare_kenya_source_candidate(", 1)[1].split("\ndef _feed_local_name", 1)[0]
@@ -186,6 +197,7 @@ jobs:
           assert "Expected 51 Kenya, USA and other-country scan files" in workflow
           assert "max-parallel: 20" in workflow and "fromJSON(needs.prepare-country-matrix.outputs.countries)" in workflow
           assert "SCOUT_MODE: scan" in workflow and "SCOUT_COUNTRY_CODE:" in workflow
+          assert workflow.count("SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}") >= 3, "All country scanners must run the listing freshness checks"
           assert "actions/upload-artifact@v4" in workflow and "actions/download-artifact@v4" in workflow
           assert "publish-new-vacancies:" in workflow and "SCOUT_MODE: publish" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
@@ -219,7 +231,7 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=verified-source-badge-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=casual-role-targets-verified-20261213"']:
+          for asset in ['href="/styles.css?v=employer-badge-premium-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=employer-premium-freshness-20261213"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
 
@@ -261,10 +273,14 @@ jobs:
           with open("app.js", encoding="utf-8") as handle:
               app_tracking = handle.read()
           assert "function recordVisitorHeartbeat()" in app_tracking and "casualJobsVisitorId.v1" in app_tracking
-          assert 'class="verified-badge"' in app_tracking, "Verified-source badge must be displayed on checked job listings"
+          assert 'class="verified-badge"' in app_tracking, "Verified badge must be displayed on employer listings"
+          assert "function premiumBadge(job)" in app_tracking and "isPremium:row.is_premium===true" in app_tracking
+          assert "last_refreshed_at,expires_at" in app_tracking and "Updated today" in app_tracking
+          assert "Advertised by" not in app_tracking and "job.advertiser" not in app_tracking, "Source-site advertiser names must not appear in public UI"
           with open("styles.css", encoding="utf-8") as handle:
               badge_styles = handle.read()
-          assert ".verified-badge{" in badge_styles and ".verified-badge-check{" in badge_styles, "Verified-source badge must have visible blue styling"
+          assert ".verified-badge{" in badge_styles and ".verified-badge-check{" in badge_styles, "Verified badge must have visible blue styling"
+          assert ".premium-badge{" in badge_styles, "Paid listings must have a visible Premium label"
           assert 'name="applicantPhone"' in app_tracking and 'name="documents"' in app_tracking, "Job application form must collect a mobile number and allow document uploads"
           assert 'applicant_phone:phone' in app_tracking and 'application-documents' in app_tracking, "Application contact details and private document upload support are required"
           assert 'name="phone"' in homepage and "Mobile number" in homepage, "New accounts must supply a phone number"
