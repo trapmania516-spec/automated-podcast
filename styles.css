@@ -298,3 +298,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .hero.country-hero{background:linear-gradient(112deg,hsl(var(--country-hue) 30% 17%) 0%,#172d22 74%)}
 .hero.country-hero .eyebrow{color:hsl(var(--country-hue) 68% 82%)}
 .hero.country-hero .eyebrow-line{background:hsl(var(--country-hue) 68% 82%)}
+
+.premium-badge{display:inline-flex;align-items:center;white-space:nowrap;margin-left:5px;padding:3px 7px;border-radius:999px;border:1px solid #d8e6bd;background:#f2f8e8;color:#496c25;font:800 9px/1.2 "DM Sans",Arial,sans-serif;vertical-align:middle}
+.detail-company .premium-badge{font-size:9px}
