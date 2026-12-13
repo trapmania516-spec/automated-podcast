@@ -91,7 +91,7 @@
         client.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince),
         client.from("applications").select("id,applicant_name,status,created_at,jobs(title)").order("created_at", { ascending: false }).limit(10),
         client.from("profiles").select("id,full_name,role,created_at").order("created_at", { ascending: false }).limit(10),
-        client.from("applications").select("id", { count: "exact", head: true }).in("status", ["pending", "submitted"]),
+        client.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
         client.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", lastWeek)
       ]);
       const failed = results.find((result) => result.error);
