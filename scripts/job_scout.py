@@ -917,8 +917,10 @@ def daily_country_post_counts():
  now_local=datetime.now(DAILY_TIMEZONE)
  start_local=now_local.replace(hour=0,minute=0,second=0,microsecond=0)
  start_utc=start_local.astimezone(timezone.utc)
+ # Count every AI-assisted post created since Nairobi midnight. Do not rely on
+ # source-date text in company_info: older automated rows may not carry that annotation.
  params=urllib.parse.urlencode({
-  "select":"country_code,company_info",
+  "select":"country_code",
   "source_type":"eq.ai_assisted",
   "status":"eq.published",
   "created_at":"gte."+start_utc.isoformat()
@@ -947,10 +949,7 @@ def daily_country_post_counts():
   for row in rows:
    if not isinstance(row,dict):continue
    code=str(row.get("country_code") or "").strip().upper()
-   company_info=str(row.get("company_info") or "")
-   match=re.search(r"Original source publication date:\s*(\d{4}-\d{2}-\d{2})",company_info,re.I)
-   if code and match and match.group(1)==start_local.date().isoformat():
-    counts[code]=counts.get(code,0)+1
+   if code:counts[code]=counts.get(code,0)+1
   if len(rows)<page_size:break
   offset+=page_size
  print("DAILY AUTOMATED POSTS ALREADY PUBLISHED",start_local.date().isoformat(),counts)
