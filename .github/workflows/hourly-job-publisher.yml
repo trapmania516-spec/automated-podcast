@@ -1,21 +1,142 @@
-name: Hourly Global Job Publisher
+name: Ten-Minute Global Job Scout
 
 on:
   schedule:
-    # Run once every hour, at five minutes past the hour (UTC).
-    - cron: "5 * * * *"
+    # Check every configured country feed every ten minutes (UTC).
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
 
-# One workflow run owns the entire scan; never run duplicate publishers together.
+# Keep scan + publish cycles serialized so separate scheduled cycles cannot
+# compete to publish the same source listing.
 concurrency:
   group: global-casual-job-scout
   cancel-in-progress: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  publish-jobs:
-    name: Scan all configured country feeds and publish new jobs
+  prepare-country-matrix:
+    name: Prepare independent country runners
+    runs-on: ubuntu-latest
+    outputs:
+      countries: ${{ steps.matrix.outputs.countries }}
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Build the other-country matrix
+        id: matrix
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          with open("job-source-catalog.json", encoding="utf-8") as handle:
+              catalogue = json.load(handle)
+          slugs = catalogue.get("country_geo_slugs", {})
+          assert "US" in slugs, "USA feed is missing"
+          countries = sorted(code for code in slugs if code not in {"KE", "US"})
+          assert len(countries) == len(set(countries)), "Duplicate country runner codes"
+          print("countries=" + json.dumps(countries))
+          print("Prepared " + str(len(countries)) + " independent non-Kenya/non-USA country runners.")
+          PY
+
+  kenya-country-runner:
+    name: "Country runner — Kenya (priority 1)"
+    needs: prepare-country-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan Kenya sources for genuinely new vacancies
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: KE
+          SCOUT_OUTPUT_DIR: scout-output
+        run: python -u scripts/job_scout.py
+
+      - name: Save Kenya scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: country-scan-KE
+          path: scout-output/KE.json
+          if-no-files-found: error
+          retention-days: 1
+
+  usa-country-runner:
+    name: "Country runner — USA (priority 2)"
+    needs: kenya-country-runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan USA feed for genuinely new vacancies
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: US
+          SCOUT_OUTPUT_DIR: scout-output
+        run: python -u scripts/job_scout.py
+
+      - name: Save USA scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: country-scan-US
+          path: scout-output/US.json
+          if-no-files-found: error
+          retention-days: 1
+
+  other-country-runners:
+    name: "Country runner — ${{ matrix.country }}"
+    needs: [prepare-country-matrix, usa-country-runner]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        country: ${{ fromJSON(needs.prepare-country-matrix.outputs.countries) }}
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan this country's feed for genuinely new vacancies
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: ${{ matrix.country }}
+          SCOUT_OUTPUT_DIR: scout-output
+        run: python -u scripts/job_scout.py
+
+      - name: Save this country's scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: country-scan-${{ matrix.country }}
+          path: scout-output/${{ matrix.country }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-new-vacancies:
+    name: Deduplicate and publish fresh vacancies
+    needs: [kenya-country-runner, usa-country-runner, other-country-runners]
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -27,7 +148,39 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Restore local AI backup model cache
+      - name: Download all country scan results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: country-scan-*
+          path: scout-output
+          merge-multiple: true
+
+      - name: Validate country scan artifacts and detect candidates
+        id: candidates
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          files = sorted(Path("scout-output").glob("*.json"))
+          if len(files) != 51:
+              raise SystemExit(f"Expected 51 country scan files, found {len(files)}")
+          total = 0
+          for path in files:
+              with path.open(encoding="utf-8") as handle:
+                  payload = json.load(handle)
+              if payload.get("country_code") != path.stem:
+                  raise SystemExit(f"Country scan code mismatch in {path}")
+              candidates = payload.get("candidates")
+              if not isinstance(candidates, list):
+                  raise SystemExit(f"Invalid candidate list in {path}")
+              total += len(candidates)
+          print(f"candidate_count={total}")
+          print(f"has_candidates={'true' if total else 'false'}")
+          print(f"Country scan files: {len(files)}; source-backed candidates: {total}")
+          PY
+
+      - name: Restore local AI model cache
         uses: actions/cache@v4
         with:
           path: .model-cache
@@ -36,7 +189,8 @@ jobs:
             job-scout-local-ai-models-v2
             qwen25-3b-instruct-q4km-v1
 
-      - name: Install CPU inference runtime
+      - name: Install CPU inference runtime only when fresh candidates exist
+        if: steps.candidates.outputs.has_candidates == 'true'
         run: |
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
@@ -44,8 +198,10 @@ jobs:
       - name: Validate job publisher syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Meet daily targets — 10 USA, 10 Kenya, 1 per other country
+      - name: Deduplicate and publish only new vacancies
         env:
+          SCOUT_MODE: publish
+          SCOUT_OUTPUT_DIR: scout-output
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
