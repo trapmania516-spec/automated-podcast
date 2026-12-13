@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -37,6 +37,11 @@ function renderListing(job) {
   const detail = job.summary || "Read the job responsibilities and requirements.";
   const countryCode = String(job.country_code || "KE").toLowerCase();
   const countryName = job.country_name || countryCode.toUpperCase();
+  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
+  const verified = Boolean(job.source_verified || namedEmployer);
+  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>' : "";
+  const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
+  const updated = formatDate(job.last_refreshed_at || job.created_at);
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
     try {
@@ -49,11 +54,11 @@ function renderListing(job) {
     (image ? '<a class="job-image-link" href="' + escapeHtml(url) + '" tabindex="-1" aria-hidden="true"><img width="640" height="360" src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async"></a>' : "") +
     '<div class="job-card-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
-    '<p class="employer">' + escapeHtml(job.company) + '</p>' +
+    '<p class="employer">' + escapeHtml(job.company) + ' ' + verifiedBadge + premiumBadge + '</p>' +
     '<p class="location">' + escapeHtml(job.location || "Location to be confirmed") + ' · <a href="/' + countryCode + '/">' + escapeHtml(countryName) + '</a></p>' +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
-    '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>Posted ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
+    '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>Updated ' + escapeHtml(updated) + '</span></div>' +
     '<a class="details-link" href="' + escapeHtml(url) + '">View responsibilities, requirements and application details →</a>' +
     '</div></article>';
 }
@@ -156,7 +161,8 @@ export async function onRequest(context) {
   url.search = new URLSearchParams({
     select: JOB_FIELDS,
     status: "eq.published",
-    order: "created_at.desc",
+    expires_at: "gt." + new Date().toISOString(),
+    order: "last_refreshed_at.desc",
     limit: "500"
   }).toString();
 
