@@ -83,6 +83,10 @@ jobs:
           assert source_catalogue.get("api_base") == "https://jobicy.com/api/jobs", "Use the documented canonical Jobicy API endpoint"
           kenya_sources = source_catalogue.get("kenya_sources", [])
           assert len(kenya_sources) >= 35, f"Expected Kenyan local sources including county boards, found {len(kenya_sources)}"
+          casual_targets = source_catalogue.get("kenya_casual_role_targets", [])
+          assert len(casual_targets) == 134, f"Expected 134 Kenya casual-role targets, found {len(casual_targets)}"
+          assert (source_catalogue.get("kenya_casual_role_source") or {}).get("name") == "Pacific Overseas Recruits"
+          assert not (source_catalogue.get("kenya_casual_role_source") or {}).get("source_url"), "Do not guess the Pacific Overseas Recruits source URL"
           myjobmag = next((item for item in kenya_sources if item.get("name") == "MyJobMag Kenya"), None)
           assert myjobmag and myjobmag.get("kind") == "rss"
           assert myjobmag.get("url") == "https://www.myjobmag.co.ke/feeds/ke/jobsxml.xml"
@@ -215,7 +219,7 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=phone-documents-20261213b"']:
+          for asset in ['href="/styles.css?v=verified-source-badge-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=casual-role-targets-verified-20261213"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
 
@@ -257,6 +261,10 @@ jobs:
           with open("app.js", encoding="utf-8") as handle:
               app_tracking = handle.read()
           assert "function recordVisitorHeartbeat()" in app_tracking and "casualJobsVisitorId.v1" in app_tracking
+          assert 'class="verified-badge"' in app_tracking, "Verified-source badge must be displayed on checked job listings"
+          with open("styles.css", encoding="utf-8") as handle:
+              badge_styles = handle.read()
+          assert ".verified-badge{" in badge_styles and ".verified-badge-check{" in badge_styles, "Verified-source badge must have visible blue styling"
           assert 'name="applicantPhone"' in app_tracking and 'name="documents"' in app_tracking, "Job application form must collect a mobile number and allow document uploads"
           assert 'applicant_phone:phone' in app_tracking and 'application-documents' in app_tracking, "Application contact details and private document upload support are required"
           assert 'name="phone"' in homepage and "Mobile number" in homepage, "New accounts must supply a phone number"
