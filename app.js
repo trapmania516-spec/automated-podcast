@@ -97,29 +97,74 @@ function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
 
 function jobImage(job,className){
- const categoryImages={
-  "Retail & Supermarket":"https://images.pexels.com/photos/5380920/pexels-photo-5380920.jpeg?cs=srgb&dl=pexels-tangjingao-5380920.jpg&fm=jpg",
-  "Logistics & Warehouse":"https://images.pexels.com/photos/4487383/pexels-photo-4487383.jpeg?cs=srgb&dl=pexels-tiger-lily-4487383.jpg&fm=jpg",
-  "General Labour":"https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6169670.jpg&fm=jpg",
-  "Facilities & Cleaning":"https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=jpg&q=80&w=1400",
-  "Food Service":"https://images.pexels.com/photos/19408369/pexels-photo-19408369.jpeg?cs=srgb&dl=pexels-tkirkgoz-19408369.jpg&fm=jpg",
-  "Marketing & Promotions":"https://brandwise.nl/static/b06ebb026e2b9f42044f12cabfb0acec/2e889/Brandwise_JumboVeenendaal-4024-scaled.jpg",
-  "Security & Site Services":"https://images.pexels.com/photos/33797919/pexels-photo-33797919.jpeg?cs=srgb&dl=pexels-olaseni-omoare-2148436008-33797919.jpg&fm=jpg",
-  "Logistics & Administration":"https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg",
-  "Maintenance & Repair":"https://images.pexels.com/photos/5768217/pexels-photo-5768217.jpeg?cs=srgb&dl=pexels-kseniachernaya-5768217.jpg&fm=jpg",
-  "Transport & Delivery":"https://images.pexels.com/photos/30661400/pexels-photo-30661400.jpeg?cs=srgb&dl=pexels-mcgzay-30661400.jpg&fm=jpg",
-  "Financial Services":"https://images.computerhistory.org/makesoftware/20926907309_40076a20ac_o.jpg",
-  "Construction":"https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400",
-  "Beauty & Personal Care":"https://images.pexels.com/photos/34930151/pexels-photo-34930151.jpeg?cs=srgb&dl=pexels-jose-antonio-otegui-auzmendi-2150489988-34930151.jpg&fm=jpg",
-  "Customer Service":"https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?cs=srgb&dl=pexels-mikhail-nilov-7682353.jpg&fm=jpg",
-  "Household & Childcare":"https://www.bakicibak.com.tr/Data/img/blog-post/9/tr_img_1_479.png",
-  "Agriculture & Groundskeeping":"https://samigreenmaxlandscape.com/images/services/garden-maintenance.jpg"
+ // Role-matched Pexels photos are used as illustrative images. A unique listing image_url
+ // remains preferred; repeated image URLs are treated as generic and replaced by role photos.
+ const photos={
+  cashier:"https://images.pexels.com/photos/36772947/pexels-photo-36772947.jpeg?cs=srgb&dl=pexels-radik-2707-170977881-36772947.jpg&fm=jpg",
+  shop:"https://images.pexels.com/photos/7679782/pexels-photo-7679782.jpeg?cs=srgb&dl=pexels-mart-production-7679782.jpg&fm=jpg",
+  warehouse:"https://images.pexels.com/photos/36697940/pexels-photo-36697940.jpeg?cs=srgb&dl=pexels-silverkblack-36697940.jpg&fm=jpg",
+  parcels:"https://images.pexels.com/photos/6170405/pexels-photo-6170405.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6170405.jpg&fm=jpg",
+  motorbike:"https://images.pexels.com/photos/30661401/pexels-photo-30661401.jpeg?cs=srgb&dl=pexels-mcgzay-30661401.jpg&fm=jpg",
+  nails:"https://images.pexels.com/photos/34930140/pexels-photo-34930140.jpeg?cs=srgb&dl=pexels-jose-antonio-otegui-auzmendi-2150489988-34930140.jpg&fm=jpg",
+  nailsAlt:"https://images.pexels.com/photos/6135681/pexels-photo-6135681.jpeg?cs=srgb&dl=pexels-gabrielpuyen-6135681.jpg&fm=jpg",
+  cleaner:"https://images.pexels.com/photos/9462157/pexels-photo-9462157.jpeg?cs=srgb&dl=pexels-liliana-drew-9462157.jpg&fm=jpg",
+  childcare:"https://images.pexels.com/photos/6986440/pexels-photo-6986440.jpeg?cs=srgb&dl=pexels-cottonbro-6986440.jpg&fm=jpg",
+  waiter:"https://images.pexels.com/photos/4921512/pexels-photo-4921512.jpeg?cs=srgb&dl=pexels-rdne-4921512.jpg&fm=jpg",
+  guard:"https://images.pexels.com/photos/13051291/pexels-photo-13051291.jpeg?cs=srgb&dl=pexels-quyn-ph-m-255082234-13051291.jpg&fm=jpg",
+  barista:"https://images.pexels.com/photos/36729726/pexels-photo-36729726.jpeg?cs=srgb&dl=pexels-silverkblack-36729726.jpg&fm=jpg",
+  gardener:"https://images.pexels.com/photos/37187508/pexels-photo-37187508.jpeg?cs=srgb&dl=pexels-jahratreza-37187508.jpg&fm=jpg"
  };
- const fallback=safeHref(categoryImages[job.category])||safeHref(categoryImages["Retail & Supermarket"]);
- const primary=safeHref(job.imageUrl)||fallback;
- return '<img class="'+className+'" width="640" height="420" src="'+esc(primary)+'" data-fallback="'+esc(fallback)+'" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.onerror=null;this.classList.add(\'image-unavailable\');this.alt=\'Illustrative image unavailable\'}" alt="'+esc(job.title)+' — illustrative workplace image" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+ const categoryImages={
+  "Retail & Supermarket":[photos.cashier,photos.shop,"https://images.pexels.com/photos/5380920/pexels-photo-5380920.jpeg?cs=srgb&dl=pexels-tangjingao-5380920.jpg&fm=jpg"],
+  "Logistics & Warehouse":[photos.warehouse,photos.parcels,"https://images.pexels.com/photos/4487383/pexels-photo-4487383.jpeg?cs=srgb&dl=pexels-tiger-lily-4487383.jpg&fm=jpg"],
+  "General Labour":["https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6169670.jpg&fm=jpg","https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400"],
+  "Facilities & Cleaning":[photos.cleaner,"https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=jpg&q=80&w=1400"],
+  "Food Service":[photos.waiter,photos.barista,"https://images.pexels.com/photos/19408369/pexels-photo-19408369.jpeg?cs=srgb&dl=pexels-tkirkgoz-19408369.jpg&fm=jpg"],
+  "Marketing & Promotions":[photos.shop,"https://brandwise.nl/static/b06ebb026e2b9f42044f12cabfb0acec/2e889/Brandwise_JumboVeenendaal-4024-scaled.jpg"],
+  "Security & Site Services":[photos.guard,"https://images.pexels.com/photos/33797919/pexels-photo-33797919.jpeg?cs=srgb&dl=pexels-olaseni-omoare-2148436008-33797919.jpg&fm=jpg"],
+  "Logistics & Administration":[photos.parcels,"https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
+  "Maintenance & Repair":["https://images.pexels.com/photos/5768217/pexels-photo-5768217.jpeg?cs=srgb&dl=pexels-kseniachernaya-5768217.jpg&fm=jpg"],
+  "Transport & Delivery":[photos.motorbike,"https://images.pexels.com/photos/30661400/pexels-photo-30661400.jpeg?cs=srgb&dl=pexels-mcgzay-30661400.jpg&fm=jpg"],
+  "Financial Services":["https://images.computerhistory.org/makesoftware/20926907309_40076a20ac_o.jpg","https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
+  "Construction":["https://images.pexels.com/photos/38706754/pexels-photo-38706754.jpeg?auto=compress&cs=tinysrgb&w=1400","https://images.pexels.com/photos/6169670/pexels-photo-6169670.jpeg?cs=srgb&dl=pexels-tima-miroshnichenko-6169670.jpg&fm=jpg"],
+  "Beauty & Personal Care":[photos.nails,photos.nailsAlt],
+  "Customer Service":["https://images.pexels.com/photos/7682353/pexels-photo-7682353.jpeg?cs=srgb&dl=pexels-mikhail-nilov-7682353.jpg&fm=jpg","https://images.pexels.com/photos/12903151/pexels-photo-12903151.jpeg?cs=srgb&dl=pexels-mizunokozuki-12903151.jpg&fm=jpg"],
+  "Household & Childcare":[photos.childcare,"https://www.bakicibak.com.tr/Data/img/blog-post/9/tr_img_1_479.png"],
+  "Agriculture & Groundskeeping":[photos.gardener,"https://samigreenmaxlandscape.com/images/services/garden-maintenance.jpg"]
+ };
+ const roleRules=[
+  {test:/\b(cashier|checkout|teller|supermarket attendant|shop assistant|sales assistant|retail assistant|store assistant)\b/i,images:[photos.cashier,photos.shop]},
+  {test:/\b(merchandiser|brand ambassador|sales promoter|promotions assistant)\b/i,images:[photos.shop,"https://brandwise.nl/static/b06ebb026e2b9f42044f12cabfb0acec/2e889/Brandwise_JumboVeenendaal-4024-scaled.jpg"]},
+  {test:/\b(warehouse|loader|offloader|packer|packing|bagger|picker|dispatch|stock controller|inventory clerk|order fulfilment)\b/i,images:[photos.warehouse,photos.parcels]},
+  {test:/\b(motorbike|motorcycle|boda|delivery rider|courier|parcel delivery|rider|motorcycle taxi)\b/i,images:[photos.motorbike]},
+  {test:/\b(nail technician|nail tech|manicurist|beautician|beauty therapist)\b/i,images:[photos.nails,photos.nailsAlt]},
+  {test:/\b(cleaner|cleaning|housekeeper|janitor|custodian|maid)\b/i,images:[photos.cleaner]},
+  {test:/\b(nanny|babysitter|childcare|child care|au pair)\b/i,images:[photos.childcare]},
+  {test:/\b(security|watchman|watch woman|guard|day watch|parking attendant)\b/i,images:[photos.guard]},
+  {test:/\b(waiter|waitress|steward|server|restaurant|food service|barista|cafe|kitchen assistant|cook|chef)\b/i,images:[photos.waiter,photos.barista]},
+  {test:/\b(gardener|farm|agriculture|shamba|groundskeeper|landscap)\b/i,images:[photos.gardener]},
+  {test:/\b(construction|mason|carpenter|painter|labourer|general labour|site worker)\b/i,images:categoryImages["Construction"]},
+  {test:/\b(locksmith|maintenance|repair|technician|mechanic|electrician|plumber)\b/i,images:categoryImages["Maintenance & Repair"]},
+  {test:/\b(customer service|call centre|call center|support agent|customer experience|receptionist)\b/i,images:categoryImages["Customer Service"]},
+  {test:/\b(driver|chauffeur|taxi|transport)\b/i,images:categoryImages["Transport & Delivery"]},
+  {test:/\b(personal assistant|office assistant|administrative assistant|administrator|secretary|accountant|finance|bookkeeper)\b/i,images:categoryImages["Logistics & Administration"]}
+ ];
+ const textToMatch=[job.title,job.category,job.summary].filter(Boolean).join(" ");
+ const rule=roleRules.find(item=>item.test.test(textToMatch));
+ const seedText=String(job.id||job.title||"job");
+ const seed=Array.from(seedText).reduce((sum,char)=>sum+char.charCodeAt(0),0);
+ const rotate=items=>{const list=Array.isArray(items)?items.slice():[];if(!list.length)return[];const offset=seed%list.length;return list.slice(offset).concat(list.slice(0,offset));};
+ const storedImage=safeHref(job.imageUrl);
+ const sameImageCount=storedImage&&Array.isArray(jobs)?jobs.filter(item=>safeHref(item.imageUrl)===storedImage).length:0;
+ const uniqueListingImage=storedImage&&sameImageCount<=1?storedImage:"";
+ const roleCandidates=rotate(rule?rule.images:[]);
+ const categoryCandidates=rotate(categoryImages[job.category]||[]);
+ const candidates=Array.from(new Set([uniqueListingImage,...roleCandidates,...categoryCandidates].map(safeHref).filter(Boolean)));
+ const primary=candidates.shift()||"";
+ const fallbackChain=esc(candidates.join("|"));
+ const alt=esc(job.title||"Job")+" — illustrative workplace photo";
+ return '<img class="'+className+'" width="640" height="420" src="'+esc(primary)+'" data-fallbacks="'+fallbackChain+'" onerror="var list=(this.dataset.fallbacks||\'\').split(\'|\').filter(Boolean);var next=list.shift();this.dataset.fallbacks=list.join(\'|\');if(next){this.src=next}else{this.onerror=null;this.classList.add(\'image-unavailable\');this.alt=\'No matching illustrative photo is currently available for this role\'}" alt="'+alt+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
 }
-
 function card(job){const salary=money(job);const image=jobImage(job,"job-card-image");const countryLabel=!COUNTRY_CONTEXT?.code&&job.countryName?'<span>'+esc(job.countryName)+'</span>':"";return'<article class="job-card" data-job-card="'+esc(job.id)+'" tabindex="0" aria-label="View '+esc(job.title)+' at '+esc(job.company)+'">'+image+'<div class="card-top"><div class="company-mark '+companyClass(job.company)+'">'+esc(initials(job.company))+'</div><div class="job-headline"><h3 class="job-title"><a class="job-title-link" href="'+(configured?'/jobs/'+encodeURIComponent(job.id):'#')+'">'+esc(job.title)+'</a></h3><div class="company-line"><span>'+esc(job.company)+'</span><span class="dot-separator">·</span><span>'+esc(job.location)+'</span>'+(countryLabel?'<span class="dot-separator">·</span>'+countryLabel:"")+'</div></div><button class="save-job" type="button" data-save-job="'+esc(job.id)+'" aria-label="Save job">♡</button></div><p class="job-summary">'+esc(job.summary)+'</p><div class="job-tags"><span class="job-tag">'+esc(job.type)+'</span><span class="job-tag">'+esc(job.category)+'</span>'+(job.remote?'<span class="job-tag remote">Remote friendly</span>':'')+'</div><div class="card-bottom"><span class="salary '+(salary?"":"muted")+'">'+(salary?esc(salary):"Salary not specified")+'</span><div class="card-actions"><span class="posted-date">'+esc(posted(job.postedAt))+'</span><button class="share-job" type="button" data-share-job="'+esc(job.id)+'" aria-label="Share job">↗ <span>Share</span></button></div></div></article>';}
 function renderStats(){ $("statJobs").textContent=String(jobs.length).padStart(2,"0");$("statRemote").textContent=String(jobs.filter(j=>j.remote).length).padStart(2,"0");$("countFull").textContent=jobs.filter(j=>j.type==="Full-time").length;$("countPart").textContent=jobs.filter(j=>j.type==="Part-time").length;$("countContract").textContent=jobs.filter(j=>j.type==="Contract").length;$("countTbc").textContent=jobs.filter(j=>j.type==="To be confirmed").length;}
 function renderChips(){const f=searchFilters(),chips=[];if(f.term)chips.push(["term",f.term]);if(f.location)chips.push(["location",f.location]);if(f.category!=="all")chips.push(["category",f.category]);f.types.forEach(t=>chips.push(["type:"+t,t]));if(f.remote)chips.push(["remote","Remote only"]);$("activeFilters").innerHTML=chips.map(([k,v])=>'<span class="filter-chip">'+esc(v)+'<button type="button" data-remove-filter="'+esc(k)+'" aria-label="Remove '+esc(v)+' filter">×</button></span>').join("");}
