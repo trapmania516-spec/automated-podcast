@@ -6,6 +6,7 @@ on:
     paths:
       - 'app.js'
       - 'admin/**'
+      - 'supabase/functions/admin-console/**'
       - 'index.html'
       - 'styles.css'
       - 'country-catalog.json'
@@ -184,8 +185,21 @@ jobs:
           assert 'src="/admin/admin.js"' in admin_page
           with open("admin/admin.js", encoding="utf-8") as handle:
               admin_script = handle.read()
-          assert "app_metadata?.admin" in admin_script, "Admin UI must require an app_metadata admin claim"
-          assert 'from("user_presence")' in admin_script and 'from("applications")' in admin_script and 'from("profiles")' in admin_script
+          assert 'name="robots" content="noindex,nofollow,noarchive"' in admin_page
+          assert 'src="/admin/admin.js"' in admin_page
+          assert 'id="passwordPanel"' in admin_page
+          with open("admin/admin.js", encoding="utf-8") as handle:
+              admin_script = handle.read()
+          assert '"/functions/v1/admin-console"' in admin_script, "Admin UI must use the standalone admin API"
+          assert "casualJobsAdminToken" in admin_script and '"change-password"' in admin_script
+          assert "trapmania516@gmail.com" not in admin_script and "signInWithPassword" not in admin_script
+
+          with open("supabase/functions/admin-console/index.ts", encoding="utf-8") as handle:
+              admin_api = handle.read()
+          assert "BOOTSTRAP_HASH" in admin_api and "verifyBootstrapPassword" in admin_api
+          assert "must_change_password === true" in admin_api and "action !== \"change-password\"" in admin_api
+          assert "session_token_hash" in admin_api and "failed_attempts" in admin_api
+          assert "SESSION_HOURS = 8" in admin_api
 
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
