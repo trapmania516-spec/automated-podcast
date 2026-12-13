@@ -21,7 +21,7 @@
     .metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:24px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;min-height:135px;box-shadow:0 8px 25px #1b302008}.metric-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#738078;font-size:12px;font-weight:600}.metric-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#edf5e8;color:#355d37;font-size:16px}.metric-value{font:800 32px Manrope,sans-serif;letter-spacing:-.04em;margin:12px 0 3px}.metric-note{color:#849087;font-size:11px}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2c9b5c;margin-right:6px;box-shadow:0 0 0 4px #2c9b5c18}
     .panels{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 25px #1b302008}.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h2{font:700 16px Manrope,sans-serif;margin:0}.panel-head span{font-size:11px;color:#879188}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;min-width:430px}th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#89938b;font-weight:700;background:#fafcf9;padding:12px 17px}td{font-size:12px;padding:14px 17px;border-top:1px solid #edf0ec;vertical-align:middle}td strong{font-size:12px;display:block}td small{display:block;color:#879188;margin-top:4px;font-size:11px}.status{display:inline-block;border-radius:50px;padding:5px 8px;font-size:10px;font-weight:700;background:#edf5e8;color:#355d37}.status.pending,.status.submitted{background:#fff4da;color:#8a671c}.empty{color:#839087;text-align:center;padding:24px;font-size:13px}.dashboard-alert{margin:0 0 14px;color:#9c3c3c;font-size:12px}.foot{font-size:11px;color:#89938b;text-align:right;margin:18px 2px}.last-refresh{font-size:11px;color:#879188;text-align:right;margin-top:12px}
     @media(max-width:980px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.panels{grid-template-columns:1fr}}
-    @media(max-width:620px){.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
+    @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
@@ -36,9 +36,9 @@
     <section id="loginPanel" class="login-card">
       <div class="eyebrow">Private administration</div>
       <h1>Admin sign in</h1>
-      <p class="intro">Sign in with the account that has been granted administrator access. This dashboard is not linked from the public job board.</p>
+      <p class="intro">Use the private admin username and your account password. This dashboard is not linked from the public job board.</p>
       <form id="signInForm">
-        <label for="adminEmail">Email address</label><input id="adminEmail" name="email" type="email" autocomplete="username" required>
+        <label for="adminUsername">Username</label><input id="adminUsername" name="username" type="text" autocomplete="username" placeholder="admin" required>
         <label for="adminPassword">Password</label><input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
         <button id="signInButton" class="button submit" type="submit">Sign in securely</button>
       </form>
@@ -58,6 +58,16 @@
         <div class="head-actions"><button id="refreshButton" class="button button-primary" type="button">↻ Refresh data</button></div>
       </div>
       <div id="dashboardAlert" class="dashboard-alert" role="alert"></div>
+      <section class="login-card" style="max-width:none;margin:0 0 18px;padding:20px 22px">
+        <div class="eyebrow">Account security</div>
+        <h2 style="font:700 18px Manrope,sans-serif;margin:7px 0">Change your password</h2>
+        <p class="intro" style="margin-bottom:12px">Change the password for your administrator sign-in. Use a unique password that you do not use on other websites.</p>
+        <form id="changePasswordForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end">
+          <div><label for="newAdminPassword">New password</label><input id="newAdminPassword" name="newPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+          <div><label for="confirmAdminPassword">Confirm new password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+          <div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="changePasswordButton" class="button button-primary" type="submit">Update password</button><span id="passwordMessage" class="message" role="status" aria-live="polite"></span></div>
+        </form>
+      </section>
       <div class="metrics">
         <article class="metric"><div class="metric-top">Active users <span class="metric-icon">●</span></div><div id="activeUsers" class="metric-value">—</div><div class="metric-note"><span class="live-dot"></span>Signed in and active in last 5 minutes</div></article>
         <article class="metric"><div class="metric-top">Applications submitted <span class="metric-icon">↗</span></div><div id="totalApplications" class="metric-value">—</div><div id="todayApplications" class="metric-note">— submitted today</div></article>
