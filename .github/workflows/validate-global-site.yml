@@ -238,7 +238,7 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=employer-badge-premium-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=employer-premium-freshness-20261213"']:
+          for asset in ['href="/styles.css?v=employer-badge-premium-20261213"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=two-application-limit-20261213"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
 
@@ -276,10 +276,18 @@ jobs:
           assert "update-application-status" in admin_api and "needs_fixing" in admin_api, "Admin API must support secure application review decisions"
           assert "decisionMessage" in admin_api and "reviewed_at" in admin_api, "Application review decisions must save an applicant-facing message and reviewed timestamp"
           assert "applicant_phone" in admin_api and "recent applications" in admin_api, "Admin API must expose applicant phone details"
+          with open("supabase/schema.sql", encoding="utf-8") as handle:
+              database_schema = handle.read()
+          assert "applications_two_per_user_limit" in database_schema
+          assert "pg_advisory_xact_lock" in database_schema
+          assert "application_limit_reached" in database_schema
           assert "adminDb.auth.admin.getUserById" in admin_api
           with open("app.js", encoding="utf-8") as handle:
               app_tracking = handle.read()
           assert "function recordVisitorHeartbeat()" in app_tracking and "casualJobsVisitorId.v1" in app_tracking
+          assert 'count:existingApplicationCount,error:countError' in app_tracking
+          assert "You have reached the 2-application limit" in app_tracking
+          assert "Each job seeker account can submit a maximum of 2 applications." in app_tracking
           assert 'class="verified-badge"' in app_tracking, "Verified badge must be displayed on employer listings"
           assert "function premiumBadge(job)" in app_tracking and "isPremium:row.is_premium===true" in app_tracking
           assert "last_refreshed_at,expires_at" in app_tracking and "Updated today" in app_tracking
