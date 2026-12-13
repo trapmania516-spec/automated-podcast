@@ -175,7 +175,7 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=phone-documents-20261213"']:
+          for asset in ['href="/styles.css"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=phone-documents-20261213b"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
 
@@ -218,6 +218,7 @@ jobs:
           assert 'name="applicantPhone"' in app_tracking and 'name="documents"' in app_tracking, "Job application form must collect a mobile number and allow document uploads"
           assert 'applicant_phone:phone' in app_tracking and 'application-documents' in app_tracking, "Application contact details and private document upload support are required"
           assert 'name="phone"' in homepage and "Mobile number" in homepage, "New accounts must supply a phone number"
+          assert 'id="existingPhoneSetupPanel"' in homepage and 'existingPhoneForm' in app_tracking, "Existing accounts without a saved phone number must be prompted after sign-in"
 
           with open("app.js", encoding="utf-8") as handle:
               app = handle.read()
