@@ -1,23 +1,17 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const loginPanel = $("loginPanel");
-  const deniedPanel = $("deniedPanel");
-  const dashboardPanel = $("dashboardPanel");
-  const authMessage = $("authMessage");
-  const dashboardAlert = $("dashboardAlert");
-  let client = null;
+  let token = null;
+  let mustChangePassword = false;
   let refreshTimer = null;
-  let heartbeatTimer = null;
-  let currentUserId = null;
   let loading = false;
-  const ADMIN_LOGIN_EMAIL = "trapmania516@gmail.com";
+  let config = null;
 
   function show(view) {
-    loginPanel.classList.toggle("hidden", view !== "login");
-    deniedPanel.classList.toggle("hidden", view !== "denied");
-    dashboardPanel.classList.toggle("hidden", view !== "dashboard");
-    $("signOutButton").classList.toggle("hidden", view !== "dashboard" && view !== "denied");
+    $("loginPanel").classList.toggle("hidden", view !== "login");
+    $("deniedPanel").classList.toggle("hidden", view !== "denied");
+    $("dashboardPanel").classList.toggle("hidden", view !== "dashboard");
+    $("signOutButton").classList.toggle("hidden", view !== "dashboard");
   }
 
   function safe(value) {
@@ -35,200 +29,198 @@
     }).format(date);
   }
 
-  function nairobiMidnightIso() {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit"
-    }).formatToParts(new Date());
-    const part = (type) => parts.find((item) => item.type === type)?.value;
-    const day = part("year") + "-" + part("month") + "-" + part("day");
-    return new Date(day + "T00:00:00+03:00").toISOString();
+  function setMessage(id, message, success = false) {
+    const node = $(id);
+    node.textContent = message || "";
+    node.style.color = success ? "#2f754a" : "";
   }
 
-  async function touchPresence() {
-    if (!client || !currentUserId || document.visibilityState === "hidden") return;
-    const { error } = await client.from("user_presence").upsert(
-      { user_id: currentUserId },
-      { onConflict: "user_id" }
-    );
-    if (error) console.warn("Admin presence heartbeat was not recorded:", error.message);
+  async function api(action, body = {}, includeToken = true) {
+    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY) {
+      throw new Error("The admin service is not configured.");
+    }
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": config.SUPABASE_ANON_KEY
+    };
+    if (includeToken && token) headers.Authorization = "Bearer " + token;
+
+    const response = await fetch(config.SUPABASE_URL + "/functions/v1/admin-console", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ action, ...body }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401 && action !== "login" && action !== "change-password") {
+        clearSession();
+        show("login");
+      }
+      throw new Error(data.error || "Admin request failed.");
+    }
+    return data;
   }
 
-  function startTimers() {
+  function clearSession() {
+    token = null;
+    mustChangePassword = false;
+    sessionStorage.removeItem("casualJobsAdminToken");
+    sessionStorage.removeItem("casualJobsAdminMustChange");
     if (refreshTimer) clearInterval(refreshTimer);
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    refreshTimer = setInterval(() => loadDashboard(), 30000);
-    heartbeatTimer = setInterval(() => touchPresence(), 60000);
-    touchPresence();
-  }
-
-  function stopTimers() {
-    if (refreshTimer) clearInterval(refreshTimer);
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
     refreshTimer = null;
-    heartbeatTimer = null;
-    currentUserId = null;
   }
 
-  function statusPill(status) {
-    const value = String(status || "unknown").toLowerCase();
-    return '<span class="status ' + safe(value) + '">' + safe(value.replace(/_/g, " ")) + "</span>";
+  function renderApplications(rows) {
+    $("recentApplications").innerHTML = rows.length ? rows.map((item) => {
+      const job = Array.isArray(item.jobs) ? item.jobs[0] : item.jobs;
+      return "<tr><td><strong>" + safe(item.applicant_name || "Applicant") + "</strong></td>" +
+        "<td>" + safe(job?.title || "Job application") + "</td><td>" +
+        '<span class="status ' + safe(item.status || "unknown") + '">' +
+        safe(String(item.status || "unknown").replace(/_/g, " ")) + "</span></td>" +
+        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>";
+    }).join("") : '<tr><td colspan="4" class="empty">No applications have been submitted yet.</td></tr>';
+  }
+
+  function renderAccounts(rows) {
+    $("recentAccounts").innerHTML = rows.length ? rows.map((item) =>
+      "<tr><td><strong>" + safe(item.full_name || "New account") + "</strong></td>" +
+      "<td>" + safe(item.role || "Member").replace(/_/g, " ") + "</td>" +
+      "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>"
+    ).join("") : '<tr><td colspan="3" class="empty">No accounts have been created yet.</td></tr>';
   }
 
   async function loadDashboard() {
-    if (!client || !currentUserId || loading) return;
+    if (!token || mustChangePassword || loading) return;
     loading = true;
     $("refreshButton").disabled = true;
-    dashboardAlert.textContent = "";
-    const today = nairobiMidnightIso();
-    const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-
+    $("dashboardAlert").textContent = "";
     try {
-      const results = await Promise.all([
-        client.from("profiles").select("id", { count: "exact", head: true }),
-        client.from("applications").select("id", { count: "exact", head: true }),
-        client.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", today),
-        client.from("applications").select("id", { count: "exact", head: true }).gte("created_at", today),
-        client.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince),
-        client.from("applications").select("id,applicant_name,status,created_at,jobs(title)").order("created_at", { ascending: false }).limit(10),
-        client.from("profiles").select("id,full_name,role,created_at").order("created_at", { ascending: false }).limit(10),
-        client.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
-        client.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", lastWeek)
-      ]);
-      const failed = results.find((result) => result.error);
-      if (failed) throw failed.error;
-
-      const [accounts, applications, accountsToday, applicationsToday, active, recentApps, recentUsers, pending, week] = results;
-      $("activeUsers").textContent = String(active.count ?? 0);
-      $("totalApplications").textContent = String(applications.count ?? 0);
-      $("todayApplications").textContent = String(applicationsToday.count ?? 0) + " submitted today";
-      $("totalAccounts").textContent = String(accounts.count ?? 0);
-      $("todayAccounts").textContent = String(accountsToday.count ?? 0) + " created today";
-      $("pendingApplications").textContent = String(pending.count ?? 0);
-      $("weekAccounts").textContent = String(week.count ?? 0);
-
-      const appRows = recentApps.data || [];
-      $("recentApplications").innerHTML = appRows.length ? appRows.map((item) => {
-        const job = Array.isArray(item.jobs) ? item.jobs[0] : item.jobs;
-        return "<tr><td><strong>" + safe(item.applicant_name || "Applicant") + "</strong></td>" +
-          "<td>" + safe(job?.title || "Job application") + "</td><td>" + statusPill(item.status) +
-          "</td><td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>";
-      }).join("") : '<tr><td colspan="4" class="empty">No applications have been submitted yet.</td></tr>';
-
-      const accountRows = recentUsers.data || [];
-      $("recentAccounts").innerHTML = accountRows.length ? accountRows.map((item) =>
-        "<tr><td><strong>" + safe(item.full_name || "New account") + "</strong></td>" +
-        "<td>" + safe(item.role || "Member").replace(/_/g, " ") + "</td>" +
-        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>"
-      ).join("") : '<tr><td colspan="3" class="empty">No accounts have been created yet.</td></tr>';
-
-      $("lastRefresh").textContent = "Last updated: " + formatDate(new Date().toISOString());
+      const data = await api("metrics");
+      const m = data.metrics || {};
+      $("activeUsers").textContent = String(m.activeUsers ?? 0);
+      $("totalApplications").textContent = String(m.totalApplications ?? 0);
+      $("todayApplications").textContent = String(m.applicationsToday ?? 0) + " submitted today";
+      $("totalAccounts").textContent = String(m.totalAccounts ?? 0);
+      $("todayAccounts").textContent = String(m.accountsToday ?? 0) + " created today";
+      $("pendingApplications").textContent = String(m.pendingApplications ?? 0);
+      $("weekAccounts").textContent = String(m.accountsLast7Days ?? 0);
+      renderApplications(data.recentApplications || []);
+      renderAccounts(data.recentAccounts || []);
+      $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
-      dashboardAlert.textContent = "Dashboard data could not be loaded: " + (error.message || "Unknown error") +
-        ". The database has not returned any unverified totals.";
+      $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
     } finally {
       loading = false;
       $("refreshButton").disabled = false;
     }
   }
 
-  async function applySession(session) {
-    stopTimers();
-    authMessage.textContent = "";
-    if (!session) {
-      show("login");
+  function startRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadDashboard, 30000);
+    if (!mustChangePassword) loadDashboard();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    $("signInButton").disabled = true;
+    setMessage("authMessage", "");
+    try {
+      const form = new FormData(event.currentTarget);
+      const data = await api("login", {
+        username: String(form.get("username") || "").trim(),
+        password: String(form.get("password") || "")
+      }, false);
+      token = data.token;
+      mustChangePassword = data.mustChangePassword === true;
+      sessionStorage.setItem("casualJobsAdminToken", token);
+      sessionStorage.setItem("casualJobsAdminMustChange", mustChangePassword ? "true" : "false");
+      event.currentTarget.reset();
+      show("dashboard");
+      $("passwordPanel").classList.toggle("hidden", false);
+      setMessage("passwordMessage", mustChangePassword
+        ? "This is your one-time password. Replace it now to unlock the dashboard."
+        : "You can change your admin password here at any time.", mustChangePassword);
+      startRefresh();
+    } catch (error) {
+      setMessage("authMessage", error.message);
+    } finally {
+      $("signInButton").disabled = false;
+    }
+  }
+
+  async function changePassword(event) {
+    event.preventDefault();
+    const currentPassword = $("currentAdminPassword").value;
+    const newPassword = $("newAdminPassword").value;
+    const confirmation = $("confirmAdminPassword").value;
+    if (newPassword.length < 12) {
+      setMessage("passwordMessage", "Use at least 12 characters.");
       return;
     }
-    const isAdmin = session.user?.app_metadata?.admin === true || session.user?.app_metadata?.admin === "true";
-    if (!isAdmin) {
-      show("denied");
+    if (newPassword !== confirmation) {
+      setMessage("passwordMessage", "The new passwords do not match.");
       return;
     }
-    currentUserId = session.user.id;
-    show("dashboard");
-    startTimers();
-    await loadDashboard();
+    $("changePasswordButton").disabled = true;
+    setMessage("passwordMessage", "");
+    try {
+      await api("change-password", { currentPassword, newPassword });
+      mustChangePassword = false;
+      sessionStorage.setItem("casualJobsAdminMustChange", "false");
+      $("changePasswordForm").reset();
+      setMessage("passwordMessage", "Password changed. Your admin dashboard is unlocked.", true);
+      if ($("temporaryPasswordNotice")) $("temporaryPasswordNotice").classList.add("hidden");
+      startRefresh();
+    } catch (error) {
+      setMessage("passwordMessage", error.message);
+    } finally {
+      $("changePasswordButton").disabled = false;
+    }
   }
 
   async function signOut() {
-    stopTimers();
-    const { error } = await client.auth.signOut();
-    if (error) authMessage.textContent = error.message;
+    try { await api("logout"); } catch (_) {}
+    clearSession();
+    $("signInForm").reset();
+    setMessage("authMessage", "You have signed out.", true);
     show("login");
   }
 
-  async function init() {
-    const config = window.WORKWELL_CONFIG;
-    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY || !window.supabase?.createClient) {
-      authMessage.textContent = "The secure account service is unavailable.";
+  async function restoreSession() {
+    token = sessionStorage.getItem("casualJobsAdminToken");
+    if (!token) {
+      show("login");
       return;
     }
-    client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
+    mustChangePassword = sessionStorage.getItem("casualJobsAdminMustChange") === "true";
+    show("dashboard");
+    $("passwordPanel").classList.remove("hidden");
+    if (mustChangePassword) {
+      setMessage("passwordMessage", "Change your one-time password to unlock the dashboard.");
+      return;
+    }
+    await loadDashboard();
+    startRefresh();
+  }
 
-    $("signInForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      $("signInButton").disabled = true;
-      authMessage.textContent = "";
-      const values = new FormData(event.currentTarget);
-      const { data, error } = await client.auth.signInWithPassword({
-        email: (String(values.get("username") || "").trim().toLowerCase() === "admin"
-          ? ADMIN_LOGIN_EMAIL
-          : String(values.get("username") || "").trim()),
-        password: String(values.get("password") || "")
-      });
-      $("signInButton").disabled = false;
-      if (error) {
-        authMessage.textContent = error.message;
-        return;
-      }
-      await applySession(data.session);
-    });
-
-    $("changePasswordForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const password = $("newAdminPassword").value;
-      const confirmation = $("confirmAdminPassword").value;
-      const message = $("passwordMessage");
-      const button = $("changePasswordButton");
-      message.textContent = "";
-      if (password.length < 12) {
-        message.textContent = "Use at least 12 characters.";
-        return;
-      }
-      if (password !== confirmation) {
-        message.textContent = "The passwords do not match.";
-        return;
-      }
-      button.disabled = true;
-      const { error } = await client.auth.updateUser({ password });
-      button.disabled = false;
-      if (error) {
-        message.textContent = error.message;
-        return;
-      }
-      $("changePasswordForm").reset();
-      message.style.color = "#2f754a";
-      message.textContent = "Password updated successfully.";
-    });
-
+  async function init() {
+    config = window.WORKWELL_CONFIG;
+    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY) {
+      setMessage("authMessage", "The secure admin service is unavailable.");
+      show("login");
+      return;
+    }
+    $("signInForm").addEventListener("submit", signIn);
+    $("changePasswordForm").addEventListener("submit", changePassword);
     $("refreshButton").addEventListener("click", loadDashboard);
     $("signOutButton").addEventListener("click", signOut);
     $("deniedSignOut").addEventListener("click", signOut);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        touchPresence();
-        loadDashboard();
-      }
+      if (document.visibilityState === "visible") loadDashboard();
     });
-
-    client.auth.onAuthStateChange((_event, session) => {
-      setTimeout(() => applySession(session), 0);
-    });
-    const { data, error } = await client.auth.getSession();
-    if (error) authMessage.textContent = error.message;
-    await applySession(data?.session || null);
+    await restoreSession();
   }
 
   init();
