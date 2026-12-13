@@ -127,7 +127,7 @@ jobs:
               workflow = handle.read()
           assert 'cron: "5 * * * *"' in workflow, "Publisher must run hourly"
           assert "python -u scripts/job_scout.py" in workflow
-          assert "Meet daily targets: 10 USA, 10 Kenya, 1 per other country" in workflow
+          assert "Meet daily targets — 10 USA, 10 Kenya, 1 per other country" in workflow
           assert "SUPABASE_URL:" in workflow and "secrets.SUPABASE_URL" in workflow
           assert "SUPABASE_SERVICE_ROLE_KEY:" in workflow and "secrets.SUPABASE_SERVICE_ROLE_KEY" in workflow
           assert "matrix:" not in workflow and "strategy:" not in workflow, "The publisher must be one job, not country agents"
