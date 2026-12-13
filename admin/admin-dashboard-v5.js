@@ -1,0 +1,347 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let token = null;
+  let mustChangePassword = false;
+  let refreshTimer = null;
+  let loading = false;
+  let config = null;
+
+  function show(view) {
+    $("loginPanel").classList.toggle("hidden", view !== "login");
+    $("deniedPanel").classList.toggle("hidden", view !== "denied");
+    $("dashboardPanel").classList.toggle("hidden", view !== "dashboard");
+    $("signOutButton").classList.toggle("hidden", view !== "dashboard");
+  }
+
+  function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-KE", {
+      timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short"
+    }).format(date);
+  }
+
+  function setMessage(id, message, success = false) {
+    const node = $(id);
+    node.textContent = message || "";
+    node.style.color = success ? "#2f754a" : "";
+  }
+
+  async function api(action, body = {}, includeToken = true) {
+    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY) {
+      throw new Error("The admin service is not configured.");
+    }
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": config.SUPABASE_ANON_KEY
+    };
+    if (includeToken && token) headers.Authorization = "Bearer " + token;
+
+    const response = await fetch(config.SUPABASE_URL + "/functions/v1/admin-console", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ action, ...body }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401 && action !== "login" && action !== "change-password") {
+        clearSession();
+        show("login");
+      }
+      throw new Error(data.error || "Admin request failed.");
+    }
+    return data;
+  }
+
+  function clearSession() {
+    token = null;
+    mustChangePassword = false;
+    sessionStorage.removeItem("casualJobsAdminToken");
+    sessionStorage.removeItem("casualJobsAdminMustChange");
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+
+  function renderApplications(rows) {
+    $("recentApplications").innerHTML = rows.length ? rows.map((item) => {
+      const job = Array.isArray(item.jobs) ? item.jobs[0] : item.jobs;
+      return "<tr><td><strong>" + safe(item.applicant_name || "Applicant") + "</strong></td>" +
+        "<td>" + safe(item.applicant_email || "—") + "</td>" +
+        "<td>" + safe(item.applicant_phone || "Not provided") + "</td>" +
+        "<td>" + safe(job?.title || "Job application") + "</td><td>" +
+        '<span class="status ' + safe(item.status || "unknown") + '">' +
+        safe(String(item.status || "unknown").replace(/_/g, " ")) + "</span></td>" +
+        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
+        '<td><button class="view-app" type="button" data-view-application="' + safe(item.id) + '">View full form</button></td></tr>';
+    }).join("") : '<tr><td colspan="7" class="empty">No applications have been submitted yet.</td></tr>';
+  }
+
+  function renderAccounts(rows) {
+    $("recentAccounts").innerHTML = rows.length ? rows.map((item) =>
+      "<tr><td><strong>" + safe(item.full_name || "New account") + "</strong></td>" +
+      "<td>" + safe(item.email || "—") + "</td>" +
+      "<td>" + safe(item.phone || "Not provided") + "</td>" +
+      "<td>" + safe(item.role || "Member").replace(/_/g, " ") + "</td>" +
+      "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>"
+    ).join("") : '<tr><td colspan="5" class="empty">No accounts have been created yet.</td></tr>';
+  }
+
+  function renderActiveUsers(rows) {
+    $("activeUsersList").innerHTML = rows.length ? rows.map((item) =>
+      "<tr><td><strong>" + safe(item.full_name || "Signed-in user") + "</strong></td>" +
+      "<td>" + safe(item.email || "—") + "</td>" +
+      "<td>" + safe(item.phone || "Not provided") + "</td>" +
+      "<td><small>" + safe(formatDate(item.last_seen_at)) + "</small></td></tr>"
+    ).join("") : '<tr><td colspan="4" class="empty">No signed-in users active in the last 5 minutes.</td></tr>';
+  }
+
+  function labelFor(key) {
+    return String(key || "").replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+
+  function displayValue(value) {
+    if (value === null || value === undefined || value === "") return "Not provided";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (Array.isArray(value)) return value.map(displayValue).join(", ");
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+  }
+
+  function fileSize(bytes) {
+    const size = Number(bytes || 0);
+    if (!size) return "";
+    return size < 1024 * 1024 ? Math.round(size / 1024) + " KB" : (size / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function renderApplicationDetail(application) {
+    const job = Array.isArray(application.jobs) ? application.jobs[0] : application.jobs;
+    const detailItems = [
+      ["Applicant", application.applicant_name],
+      ["Email", application.applicant_email],
+      ["Phone number", application.applicant_phone],
+      ["Job title", job?.title],
+      ["Company", job?.company],
+      ["Location", job?.location],
+      ["Status", application.status],
+      ["Submitted", formatDate(application.created_at)],
+      ["Portfolio / LinkedIn", application.portfolio_url],
+      ["Application source", application.application_source]
+    ];
+    const overview = detailItems.map(([label, value]) =>
+      '<div class="detail-item"><div class="detail-label">' + safe(label) + '</div><div class="detail-value">' + safe(displayValue(value)) + '</div></div>'
+    ).join("");
+    const answers = application.screening_answers && typeof application.screening_answers === "object"
+      ? Object.entries(application.screening_answers).map(([key, value]) =>
+        '<div class="detail-answer"><span class="detail-label">' + safe(labelFor(key)) + '</span><div class="detail-value">' + safe(displayValue(value)) + '</div></div>'
+      ).join("")
+      : '<p class="intro">No screening answers were saved.</p>';
+    const documents = Array.isArray(application.documents) && application.documents.length
+      ? '<div class="document-list">' + application.documents.map((doc) => {
+        const meta = [fileSize(doc.size), doc.mime_type].filter(Boolean).join(" · ");
+        return doc.signedUrl
+          ? '<a class="document-link" href="' + safe(doc.signedUrl) + '" target="_blank" rel="noopener noreferrer"><span><strong>' + safe(doc.name) + '</strong><span class="document-meta">' + safe(meta) + '</span></span><span>Open document ↗</span></a>'
+          : '<div class="document-link"><span><strong>' + safe(doc.name) + '</strong><span class="document-meta">Document link unavailable</span></span></div>';
+      }).join("") + '</div>'
+      : '<p class="intro">No documents were attached to this application.</p>';
+    const message = application.message
+      ? '<div class="detail-section"><h3>Applicant introduction / motivation</h3><div class="detail-item"><div class="detail-value">' + safe(application.message) + '</div></div></div>'
+      : "";
+    const decision = application.decision_message
+      ? '<div class="detail-section"><h3>Recruitment decision message</h3><div class="detail-item"><div class="detail-value">' + safe(application.decision_message) + '</div></div></div>'
+      : "";
+    const cv = application.cv_content
+      ? '<div class="detail-section"><h3>AI-generated CV on record</h3><pre class="detail-pre">' + safe(JSON.stringify(application.cv_content, null, 2)) + '</pre></div>'
+      : "";
+    const score = application.ai_match_score !== null && application.ai_match_score !== undefined
+      ? '<p class="intro">AI match score: <strong>' + safe(application.ai_match_score) + '</strong> · ' + safe(application.ai_match_reason || "") + '</p>'
+      : "";
+    $("applicationDetailContent").innerHTML =
+      '<section class="detail-section"><h3>Applicant and vacancy</h3><div class="detail-grid">' + overview + '</div></section>' +
+      '<section class="detail-section"><h3>Complete interview form</h3>' + answers + '</section>' +
+      '<section class="detail-section"><h3>Uploaded documents</h3>' + documents + '</section>' +
+      message + decision + score + cv;
+  }
+
+  async function viewApplication(applicationId) {
+    const modal = $("applicationDetailModal");
+    modal.classList.remove("hidden");
+    $("applicationDetailContent").innerHTML = '<p class="intro">Loading the complete application…</p>';
+    try {
+      const result = await api("application-detail", { applicationId });
+      if (!result.application) throw new Error("The application details were not returned.");
+      renderApplicationDetail(result.application);
+    } catch (error) {
+      $("applicationDetailContent").innerHTML = '<p class="dashboard-alert">' + safe(error.message || "Could not load this application.") + '</p>';
+    }
+  }
+
+  function closeApplicationDetail() {
+    $("applicationDetailModal").classList.add("hidden");
+    $("applicationDetailContent").innerHTML = "";
+  }
+
+  async function loadDashboard() {
+    if (!token || mustChangePassword || loading) return;
+    loading = true;
+    $("refreshButton").disabled = true;
+    $("dashboardAlert").textContent = "";
+    try {
+      const data = await api("metrics");
+      const m = data.metrics || {};
+      $("activeVisitors").textContent = String(m.activeVisitors ?? 0);
+      $("activeSignedInUsers").textContent = String(m.activeSignedInUsers ?? 0);
+      $("totalVisitors").textContent = String(m.totalVisitors ?? 0);
+      $("visitorsToday").textContent = String(m.visitorsToday ?? 0);
+      $("totalApplications").textContent = String(m.totalApplications ?? 0);
+      $("todayApplications").textContent = String(m.applicationsToday ?? 0) + " submitted today";
+      $("totalAccounts").textContent = String(m.totalAccounts ?? 0);
+      $("todayAccounts").textContent = String(m.accountsToday ?? 0) + " created today";
+      $("pendingApplications").textContent = String(m.pendingApplications ?? 0);
+      $("weekAccounts").textContent = String(m.accountsLast7Days ?? 0);
+      renderApplications(data.recentApplications || []);
+      renderAccounts(data.recentAccounts || []);
+      renderActiveUsers(data.activeUsers || []);
+      $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
+    } catch (error) {
+      $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
+    } finally {
+      loading = false;
+      $("refreshButton").disabled = false;
+    }
+  }
+
+  function startRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadDashboard, 30000);
+    if (!mustChangePassword) loadDashboard();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    $("signInButton").disabled = true;
+    setMessage("authMessage", "");
+    try {
+      const formElement = event.currentTarget;
+      const form = new FormData(formElement);
+      const data = await api("login", {
+        password: String(form.get("password") || "")
+      }, false);
+      token = data.token;
+      mustChangePassword = data.mustChangePassword === true;
+      sessionStorage.setItem("casualJobsAdminToken", token);
+      sessionStorage.setItem("casualJobsAdminMustChange", mustChangePassword ? "true" : "false");
+      formElement.reset();
+      show("dashboard");
+      $("passwordPanel").classList.toggle("hidden", false);
+      setMessage("passwordMessage", mustChangePassword
+        ? "This is your one-time password. Replace it now to unlock the dashboard."
+        : "You can change your admin password here at any time.", mustChangePassword);
+      startRefresh();
+    } catch (error) {
+      setMessage("authMessage", error.message);
+    } finally {
+      $("signInButton").disabled = false;
+    }
+  }
+
+  async function changePassword(event) {
+    event.preventDefault();
+    const currentPassword = $("currentAdminPassword").value;
+    const newPassword = $("newAdminPassword").value;
+    const confirmation = $("confirmAdminPassword").value;
+    if (newPassword.length < 12) {
+      setMessage("passwordMessage", "Use at least 12 characters.");
+      return;
+    }
+    if (newPassword !== confirmation) {
+      setMessage("passwordMessage", "The new passwords do not match.");
+      return;
+    }
+    $("changePasswordButton").disabled = true;
+    setMessage("passwordMessage", "");
+    try {
+      await api("change-password", { currentPassword, newPassword });
+      mustChangePassword = false;
+      sessionStorage.setItem("casualJobsAdminMustChange", "false");
+      $("changePasswordForm").reset();
+      setMessage("passwordMessage", "Password changed. Your admin dashboard is unlocked.", true);
+      if ($("temporaryPasswordNotice")) $("temporaryPasswordNotice").classList.add("hidden");
+      startRefresh();
+    } catch (error) {
+      setMessage("passwordMessage", error.message);
+    } finally {
+      $("changePasswordButton").disabled = false;
+    }
+  }
+
+  async function signOut() {
+    try { await api("logout"); } catch (_) {}
+    clearSession();
+    $("signInForm").reset();
+    setMessage("authMessage", "You have signed out.", true);
+    show("login");
+  }
+
+  async function restoreSession() {
+    token = sessionStorage.getItem("casualJobsAdminToken");
+    if (!token) {
+      show("login");
+      return;
+    }
+    mustChangePassword = sessionStorage.getItem("casualJobsAdminMustChange") === "true";
+    show("dashboard");
+    $("passwordPanel").classList.remove("hidden");
+    if (mustChangePassword) {
+      setMessage("passwordMessage", "Change your one-time password to unlock the dashboard.");
+      return;
+    }
+    await loadDashboard();
+    startRefresh();
+  }
+
+  async function init() {
+    // Keep the private admin page functional even if the shared config.js
+    // asset is delayed or omitted by a cached static deployment. This is a
+    // publishable browser key only; privileged credentials stay server-side.
+    config = window.WORKWELL_CONFIG || {
+      SUPABASE_URL: "https://alsdctyhfabyuuiephlh.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"
+    };
+    if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
+      setMessage("authMessage", "Admin sign-in could not be configured. Reload the page and try again.");
+      show("login");
+      return;
+    }
+    $("signInForm").addEventListener("submit", signIn);
+    $("changePasswordForm").addEventListener("submit", changePassword);
+    $("refreshButton").addEventListener("click", loadDashboard);
+    $("recentApplications").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-view-application]");
+      if (button) viewApplication(button.dataset.viewApplication);
+    });
+    $("closeApplicationDetail").addEventListener("click", closeApplicationDetail);
+    $("applicationDetailModal").addEventListener("click", (event) => {
+      if (event.target === $("applicationDetailModal")) closeApplicationDetail();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !$("applicationDetailModal").classList.contains("hidden")) closeApplicationDetail();
+    });
+    $("signOutButton").addEventListener("click", signOut);
+    $("deniedSignOut").addEventListener("click", signOut);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") loadDashboard();
+    });
+    await restoreSession();
+  }
+
+  init();
+})();
