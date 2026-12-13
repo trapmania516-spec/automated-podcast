@@ -2,7 +2,6 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
-const EMPLOYMENT = {"Full-time":"FULL_TIME","Part-time":"PART_TIME","Contract":"CONTRACTOR","Temporary":"TEMPORARY","Internship":"INTERN"};
 
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -36,23 +35,27 @@ function renderJob(job, country) {
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function jsonLd(country, jobs, canonical) {
-  const jobItems = jobs.filter(job => Boolean(EMPLOYMENT[job.employment_type])).map(job => {
-    const item = {
-      "@type":"JobPosting",
-      "title":job.title,
-      "description":job.summary || job.title,
-      "datePosted":new Date(job.created_at).toISOString(),
-      "hiringOrganization":{"@type":"Organization","name":job.company},
-      "jobLocation":{"@type":"Place","address":{"@type":"PostalAddress","addressCountry":country.code,"addressLocality":job.location || undefined,"addressRegion":job.region || undefined}}
-    };
-    item.employmentType = EMPLOYMENT[job.employment_type];
-    return item;
-  });
+  // Country pages are job-list pages. Google requires JobPosting markup only
+  // on the individual page for one vacancy, never on a page listing many jobs.
   return JSON.stringify({
     "@context":"https://schema.org",
     "@graph":[
-      {"@type":"CollectionPage","name":"Jobs in "+country.name,"url":canonical,"inLanguage":"en","mainEntity":{"@type":"ItemList","numberOfItems":jobs.length,"itemListElement":jobs.map((job,index)=>({"@type":"ListItem","position":index+1,"url":SITE_URL+"/jobs/"+encodeURIComponent(job.id),"name":job.title}))}},
-      ...jobItems
+      {
+        "@type":"CollectionPage",
+        "name":"Jobs in "+country.name,
+        "url":canonical,
+        "inLanguage":"en",
+        "mainEntity":{
+          "@type":"ItemList",
+          "numberOfItems":jobs.length,
+          "itemListElement":jobs.map((job,index)=>({
+            "@type":"ListItem",
+            "position":index+1,
+            "url":SITE_URL+"/jobs/"+encodeURIComponent(job.id),
+            "name":job.title
+          }))
+        }
+      }
     ]
   }).replace(/</g,"\\u003c");
 }
