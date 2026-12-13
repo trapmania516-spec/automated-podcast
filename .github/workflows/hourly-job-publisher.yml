@@ -166,8 +166,9 @@ jobs:
       - name: Validate country scan artifacts and detect candidates
         id: candidates
         run: |
-          python - <<'PY' >> "$GITHUB_OUTPUT"
+          python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           files = sorted(Path("scout-output").glob("*.json"))
@@ -183,8 +184,9 @@ jobs:
               if not isinstance(candidates, list):
                   raise SystemExit(f"Invalid candidate list in {path}")
               total += len(candidates)
-          print(f"candidate_count={total}")
-          print(f"has_candidates={'true' if total else 'false'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"candidate_count={total}", file=output)
+              print(f"has_candidates={'true' if total else 'false'}", file=output)
           print(f"Country scan files: {len(files)}; source-backed candidates: {total}")
           PY
 
