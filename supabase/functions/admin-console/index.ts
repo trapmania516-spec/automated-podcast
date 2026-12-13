@@ -193,6 +193,75 @@ async function recordVisitorHeartbeat(body: any, origin: string) {
   return json({ success: true }, 200, origin);
 }
 
+
+async function applicationDetail(applicationId: string, origin: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+    return json({ error: "Invalid application identifier." }, 400, origin);
+  }
+
+  const { data: application, error } = await adminDb.from("applications")
+    .select("*,jobs(title,company,location,country_code,employment_type)")
+    .eq("id", applicationId)
+    .maybeSingle();
+  if (error) {
+    console.error("Admin application detail query failed:", error.message || error.code || "unknown");
+    throw new Error("APPLICATION_DETAIL_QUERY_FAILED");
+  }
+  if (!application) return json({ error: "Application not found." }, 404, origin);
+
+  const { data: profile, error: profileError } = await adminDb.from("profiles")
+    .select("full_name,phone").eq("id", application.applicant_id).maybeSingle();
+  if (profileError) console.error("Applicant profile lookup failed:", profileError.message || profileError.code || "unknown");
+
+  let applicantEmail = application.applicant_email || null;
+  if (!applicantEmail && application.applicant_id) {
+    try {
+      const { data: authResult, error: authError } = await adminDb.auth.admin.getUserById(application.applicant_id);
+      if (!authError) applicantEmail = authResult.user?.email || null;
+    } catch (lookupError) {
+      console.error("Applicant email lookup failed:", lookupError instanceof Error ? lookupError.message : String(lookupError));
+    }
+  }
+
+  const documents = [];
+  const paths = Array.isArray(application.document_paths) ? application.document_paths : [];
+  for (const item of paths) {
+    const path = String(item?.path || "");
+    const expectedPrefix = String(application.applicant_id) + "/" + String(application.id) + "/";
+    if (!path.startsWith(expectedPrefix) || path.length > 900) continue;
+    try {
+      const { data: signed, error: signedError } = await adminDb.storage
+        .from("application-documents").createSignedUrl(path, 5 * 60);
+      if (signedError) {
+        console.error("Could not sign application document:", signedError.message || signedError.name);
+        documents.push({ name: String(item?.name || "Application document"), size: Number(item?.size || 0), mime_type: String(item?.mime_type || ""), unavailable: true });
+      } else {
+        documents.push({
+          name: String(item?.name || "Application document"),
+          size: Number(item?.size || 0),
+          mime_type: String(item?.mime_type || ""),
+          signedUrl: signed?.signedUrl || null
+        });
+      }
+    } catch (signError) {
+      console.error("Application document signing failed:", signError instanceof Error ? signError.message : String(signError));
+      documents.push({ name: String(item?.name || "Application document"), size: Number(item?.size || 0), mime_type: String(item?.mime_type || ""), unavailable: true });
+    }
+  }
+
+  const { document_paths: _privatePaths, ...record } = application;
+  return json({
+    application: {
+      ...record,
+      applicant_name: application.applicant_name || profile?.full_name || null,
+      applicant_email: applicantEmail,
+      applicant_phone: application.applicant_phone || profile?.phone || null,
+      documents
+    },
+    refreshedAt: new Date().toISOString()
+  }, 200, origin);
+}
+
 async function metrics(origin: string) {
   const today = nairobiMidnightIso();
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -225,9 +294,9 @@ async function metrics(origin: string) {
   const totalVisitors = await run("total unique visitors", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }));
   const visitorsToday = await run("visitors today", adminDb.from("visitor_presence").select("visitor_id", { count: "exact", head: true }).gte("last_seen_at", today));
   const activeSignedIn = await run("active signed-in users", adminDb.from("user_presence").select("user_id", { count: "exact", head: true }).gte("last_seen_at", activeSince));
-  const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_name,status,created_at,jobs(title)")
-    .order("created_at", { ascending: false }).limit(10));
-  const recentUsers = await run("recent accounts", adminDb.from("profiles").select("id,full_name,role,created_at")
+  const recentApps = await run("recent applications", adminDb.from("applications").select("id,applicant_name,applicant_email,applicant_phone,status,created_at,jobs(title,company,location)")
+    .order("created_at", { ascending: false }).limit(50));
+  const recentUsers = await run("recent accounts", adminDb.from("profiles").select("id,full_name,role,phone,created_at")
     .order("created_at", { ascending: false }).limit(10));
   const activePresence = await run("active signed-in accounts", adminDb.from("user_presence").select("user_id,last_seen_at")
     .gte("last_seen_at", activeSince).order("last_seen_at", { ascending: false }).limit(20));
@@ -237,7 +306,7 @@ async function metrics(origin: string) {
   const activeRows = activePresence.data ?? [];
   const activeIds = activeRows.map((item: any) => item.user_id).filter(Boolean);
   const activeProfiles = activeIds.length
-    ? await run("active user profiles", adminDb.from("profiles").select("id,full_name,role").in("id", activeIds))
+    ? await run("active user profiles", adminDb.from("profiles").select("id,full_name,role,phone").in("id", activeIds))
     : { data: [] as any[] };
   const emailIds = Array.from(new Set([
     ...(recentUsers.data ?? []).map((item: any) => item.id),
@@ -269,6 +338,7 @@ async function metrics(origin: string) {
       full_name: (profile as any).full_name ?? null,
       role: (profile as any).role ?? null,
       email: emailById.get(item.user_id) ?? null,
+      phone: (profile as any).phone ?? null,
       last_seen_at: item.last_seen_at
     };
   });
@@ -327,6 +397,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "metrics") return await metrics(origin);
+    if (action === "application-detail") {
+      return await applicationDetail(String(body.applicationId || ""), origin);
+    }
 
     if (action === "change-password") {
       const currentPassword = String(body.currentPassword || "");
