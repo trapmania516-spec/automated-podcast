@@ -58,8 +58,8 @@
   "kenya_sources": [
     {
       "name": "MyJobMag Kenya",
-      "url": "https://www.myjobmag.co.ke/",
-      "kind": "myjobmag",
+      "url": "https://www.myjobmag.co.ke/feeds/ke/jobsxml.xml",
+      "kind": "rss",
       "max_links": 25
     },
     {
@@ -305,6 +305,24 @@
     {
       "name": "Nairobi City County Public Service Board",
       "url": "https://cpsb.nairobi.go.ke/",
+      "kind": "county",
+      "max_links": 12
+    },
+    {
+      "name": "Public Service Commission — National Jobs (new portal)",
+      "url": "https://www.psckjobs.go.ke/ActiveJobsAdverts.aspx",
+      "kind": "psc",
+      "max_links": 25
+    },
+    {
+      "name": "Public Service Commission — Internships (new portal)",
+      "url": "https://www.psckjobs.go.ke/ActiveAdvertsInternsInternshipExt.aspx",
+      "kind": "psc",
+      "max_links": 25
+    },
+    {
+      "name": "Kilifi County Public Service Board",
+      "url": "https://kilificpsb.go.ke/index.php/advertised-job-positions",
       "kind": "county",
       "max_links": 12
     }
