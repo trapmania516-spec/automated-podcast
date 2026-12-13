@@ -1235,7 +1235,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
    available,note,deadline=kenya_job_availability(document,parser)
    if not available:
     return row,"closed",note,{
-     "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+     "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
     }
    patch={
     "last_refreshed_at":now.isoformat(),
@@ -1253,7 +1253,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
    return row,"active","source remains available; deadline="+(deadline or "not stated"),patch
   except Exception as error:
    return row,"unverified","source recheck failed: "+str(error)[:180],{
-    "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+    "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
    }
  with ThreadPoolExecutor(max_workers=16) as pool:
   results=list(pool.map(inspect,rows))
