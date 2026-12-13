@@ -11,6 +11,7 @@
   let heartbeatTimer = null;
   let currentUserId = null;
   let loading = false;
+  const ADMIN_LOGIN_EMAIL = "trapmania516@gmail.com";
 
   function show(view) {
     loginPanel.classList.toggle("hidden", view !== "login");
@@ -172,7 +173,9 @@
       authMessage.textContent = "";
       const values = new FormData(event.currentTarget);
       const { data, error } = await client.auth.signInWithPassword({
-        email: String(values.get("email") || "").trim(),
+        email: (String(values.get("username") || "").trim().toLowerCase() === "admin"
+          ? ADMIN_LOGIN_EMAIL
+          : String(values.get("username") || "").trim()),
         password: String(values.get("password") || "")
       });
       $("signInButton").disabled = false;
@@ -181,6 +184,33 @@
         return;
       }
       await applySession(data.session);
+    });
+
+    $("changePasswordForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = $("newAdminPassword").value;
+      const confirmation = $("confirmAdminPassword").value;
+      const message = $("passwordMessage");
+      const button = $("changePasswordButton");
+      message.textContent = "";
+      if (password.length < 12) {
+        message.textContent = "Use at least 12 characters.";
+        return;
+      }
+      if (password !== confirmation) {
+        message.textContent = "The passwords do not match.";
+        return;
+      }
+      button.disabled = true;
+      const { error } = await client.auth.updateUser({ password });
+      button.disabled = false;
+      if (error) {
+        message.textContent = error.message;
+        return;
+      }
+      $("changePasswordForm").reset();
+      message.style.color = "#2f754a";
+      message.textContent = "Password updated successfully.";
     });
 
     $("refreshButton").addEventListener("click", loadDashboard);
