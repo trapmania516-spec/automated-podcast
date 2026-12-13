@@ -10,8 +10,8 @@ from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 
-BASE=os.environ["SUPABASE_URL"].rstrip("/")
-KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+BASE=os.getenv("SUPABASE_URL","").rstrip("/")
+KEY=os.getenv("SUPABASE_SERVICE_ROLE_KEY","")
 MODEL_PATH=pathlib.Path(os.getenv("LOCAL_MODEL_PATH","/tmp/job-scout-model.gguf"))
 LOCAL_MODEL_CONFIGS={
  "Qwen2.5-3B":{
@@ -962,7 +962,73 @@ def daily_target_for(code):
 def candidate_attempt_limit_for(code):
  return MAX_CANDIDATE_ATTEMPTS_PRIORITY if code in DAILY_TARGET_PRIORITY else MAX_CANDIDATE_ATTEMPTS_DEFAULT
 
+def scan_country_worker():
+ code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()
+ if not re.fullmatch(r"[A-Z]{2}",code):
+  raise RuntimeError("SCOUT_COUNTRY_CODE must contain one ISO alpha-2 country code.")
+ source_catalogue,source_slugs=load_job_sources()
+ all_markets=load_markets()
+ market_by_code={market["code"]:market for market in all_markets}
+ market=market_by_code.get(code)
+ if not market:
+  raise RuntimeError("Country is not present in country-catalog.json: "+code)
+ if code=="KE":
+  sources=source_catalogue.get("kenya_sources",[])
+  if not sources:
+   raise RuntimeError("Kenya local job sources are not configured.")
+  print("KENYA COUNTRY RUNNER START",len(sources),"local sources")
+  with ThreadPoolExecutor(max_workers=8) as source_pool:
+   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,market),sources))
+  candidates=[item for source_items in source_results for item in source_items]
+ else:
+  geo_slug=source_slugs.get(code)
+  if not geo_slug:
+   raise RuntimeError("No Jobicy country feed is configured for "+code)
+  print("COUNTRY RUNNER START",code,market["name"],"feed",geo_slug)
+  jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
+  candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in jobs) if item]
+ output_dir=pathlib.Path(os.getenv("SCOUT_OUTPUT_DIR","scout-output"))
+ output_dir.mkdir(parents=True,exist_ok=True)
+ output_path=output_dir/(code+".json")
+ payload={
+  "country_code":code,
+  "scanned_at":datetime.now(timezone.utc).isoformat(),
+  "candidate_count":len(candidates),
+  "candidates":candidates
+ }
+ temporary=output_path.with_suffix(".json.part")
+ with temporary.open("w",encoding="utf-8") as handle:
+  json.dump(payload,handle,ensure_ascii=False)
+ temporary.replace(output_path)
+ print("COUNTRY RUNNER COMPLETE",code,"fresh candidates",len(candidates),"artifact",str(output_path))
+
+
+def load_scanned_country_candidates(country_codes):
+ output_dir=pathlib.Path(os.getenv("SCOUT_OUTPUT_DIR","scout-output"))
+ groups={code:[] for code in country_codes}
+ for code in country_codes:
+  path=output_dir/(code+".json")
+  if not path.is_file():
+   raise RuntimeError("Missing country scan artifact for "+code+": "+str(path))
+  with path.open(encoding="utf-8") as handle:
+   payload=json.load(handle)
+  if payload.get("country_code")!=code or not isinstance(payload.get("candidates"),list):
+   raise RuntimeError("Invalid country scan artifact for "+code)
+  for item in payload["candidates"]:
+   if not isinstance(item,dict) or not isinstance(item.get("market"),dict) or item["market"].get("code")!=code:
+    raise RuntimeError("Country scan artifact contains a mismatched job market: "+code)
+   groups[code].append(item)
+  print("LOADED COUNTRY SCAN",code,"candidates",len(groups[code]))
+ return groups
+
+
 def main():
+ mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
+ if mode=="scan":
+  scan_country_worker()
+  return
+ if mode not in ("legacy","publish"):
+  raise RuntimeError("SCOUT_MODE must be scan, publish or legacy.")
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
  markets=[market for market in all_markets if market["code"] in source_slugs]
@@ -971,8 +1037,8 @@ def main():
  valid_codes={market["code"] for market in all_markets}
  market_by_code={market["code"]:market for market in all_markets}
  ordered_country_codes=[]
+ if "KE" in source_slugs or source_catalogue.get("kenya_sources"):ordered_country_codes.append("KE")
  if "US" in source_slugs:ordered_country_codes.append("US")
- if "KE" in source_slugs:ordered_country_codes.append("KE")
  ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))
  today_counts,nairobi_date=daily_country_post_counts()
  daily_targets={code:daily_target_for(code) for code in ordered_country_codes}
@@ -991,55 +1057,61 @@ def main():
   print("ALL CONFIGURED COUNTRY DAILY TARGETS ALREADY MET.")
   return
 
- country_groups={market["code"]:[] for market in markets}
-
- # Higher-priority markets are scanned first. Their daily quotas are larger,
- # but every post must still be a unique, source-backed vacancy.
- usa_market=market_by_code.get("US")
- if usa_market and "US" in active_codes:
-  print("USA PRIORITY SOURCE FEED START",source_slugs["US"])
-  try:
-   usa_jobs=fetch_jobicy_jobs(usa_market,source_slugs["US"],source_catalogue)
-   country_groups["US"]=[item for item in (prepare_jobicy_candidate(job,usa_market) for job in usa_jobs) if item]
-  except Exception as error:
-   print("USA SOURCE FEED ERROR",str(error)[:220])
-  print("USA CANDIDATES DISCOVERED",len(country_groups.get("US",[])))
- elif usa_market:
-  print("USA DAILY TARGET ALREADY MET",today_counts.get("US",0),"/10")
- else:
-  print("USA SOURCE FEED CONFIGURATION MISSING")
-
- other_markets=[market for market in markets if market["code"] not in ("US","KE") and market["code"] in active_codes]
- print("OTHER COUNTRY JOBICY SOURCE SCAN START",len(other_markets),"markets")
- def collect_market(market):
-  try:
-   source_jobs=fetch_jobicy_jobs(market,source_slugs[market["code"]],source_catalogue)
-   candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in source_jobs) if item]
-   return market["code"],candidates,None
-  except Exception as error:
-   return market["code"],[],error
- with ThreadPoolExecutor(max_workers=8) as source_pool:
-  market_results=list(source_pool.map(collect_market,other_markets))
- for code,candidates,error in market_results:
-  if error is not None:
-   print("SOURCE FEED ERROR",code,str(error)[:200])
-  country_groups[code]=candidates
-  print("COUNTRY CANDIDATES",code,len(candidates))
-
- kenya_market=market_by_code.get("KE")
- kenya_sources=source_catalogue.get("kenya_sources",[])
- if kenya_market and "KE" in active_codes and kenya_sources:
-  print("KENYA PRIORITY LOCAL SOURCES START",len(kenya_sources))
+ if mode=="publish":
+  country_groups=load_scanned_country_candidates(ordered_country_codes)
+ elif mode=="legacy":
+  country_groups={market["code"]:[] for market in markets}
+ 
+  # Higher-priority markets are scanned first. Their daily quotas are larger,
+  # but every post must still be a unique, source-backed vacancy.
+  usa_market=market_by_code.get("US")
+  if usa_market and "US" in active_codes:
+   print("USA PRIORITY SOURCE FEED START",source_slugs["US"])
+   try:
+    usa_jobs=fetch_jobicy_jobs(usa_market,source_slugs["US"],source_catalogue)
+    country_groups["US"]=[item for item in (prepare_jobicy_candidate(job,usa_market) for job in usa_jobs) if item]
+   except Exception as error:
+    print("USA SOURCE FEED ERROR",str(error)[:220])
+   print("USA CANDIDATES DISCOVERED",len(country_groups.get("US",[])))
+  elif usa_market:
+   print("USA DAILY TARGET ALREADY MET",today_counts.get("US",0),"/10")
+  else:
+   print("USA SOURCE FEED CONFIGURATION MISSING")
+ 
+  other_markets=[market for market in markets if market["code"] not in ("US","KE") and market["code"] in active_codes]
+  print("OTHER COUNTRY JOBICY SOURCE SCAN START",len(other_markets),"markets")
+  def collect_market(market):
+   try:
+    source_jobs=fetch_jobicy_jobs(market,source_slugs[market["code"]],source_catalogue)
+    candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in source_jobs) if item]
+    return market["code"],candidates,None
+   except Exception as error:
+    return market["code"],[],error
   with ThreadPoolExecutor(max_workers=8) as source_pool:
-   source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
-  kenya_candidates=[item for source_items in source_results for item in source_items]
-  country_groups["KE"]=kenya_candidates
-  print("KENYA CANDIDATES DISCOVERED",len(kenya_candidates))
- elif kenya_market and "KE" not in active_codes:
-  print("KENYA DAILY TARGET ALREADY MET",today_counts.get("KE",0),"/10")
+   market_results=list(source_pool.map(collect_market,other_markets))
+  for code,candidates,error in market_results:
+   if error is not None:
+    print("SOURCE FEED ERROR",code,str(error)[:200])
+   country_groups[code]=candidates
+   print("COUNTRY CANDIDATES",code,len(candidates))
+ 
+  kenya_market=market_by_code.get("KE")
+  kenya_sources=source_catalogue.get("kenya_sources",[])
+  if kenya_market and "KE" in active_codes and kenya_sources:
+   print("KENYA PRIORITY LOCAL SOURCES START",len(kenya_sources))
+   with ThreadPoolExecutor(max_workers=8) as source_pool:
+    source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,kenya_market),kenya_sources))
+   kenya_candidates=[item for source_items in source_results for item in source_items]
+   country_groups["KE"]=kenya_candidates
+   print("KENYA CANDIDATES DISCOVERED",len(kenya_candidates))
+  elif kenya_market and "KE" not in active_codes:
+   print("KENYA DAILY TARGET ALREADY MET",today_counts.get("KE",0),"/10")
+  else:
+   country_groups["KE"]=[]
+   print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
+ 
  else:
-  country_groups["KE"]=[]
-  print("KENYA LOCAL SOURCE CONFIGURATION MISSING")
+  raise RuntimeError("Unsupported publisher mode: "+mode)
 
  all_candidates=[item for group in country_groups.values() for item in group]
  print("TOTAL SOURCE CANDIDATES BEFORE DUPLICATE CHECK",len(all_candidates))
