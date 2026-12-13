@@ -726,9 +726,16 @@ def _contains_role_term(value,term):
  pattern=r"(?<![a-z0-9])"+r"\s+".join(re.escape(part) for part in term.split())+r"(?:s|es)?(?![a-z0-9])"
  return re.search(pattern,text,re.I) is not None
 
-def clean_job_title(value):
+def clean_job_title(value,employer=""):
  title=html.unescape(re.sub(r"\s+"," ",str(value or "")).strip())
  title=re.sub(r"^(?:job vacancy|vacancy for|job opening|position)\s*[:\-–]?\s*","",title,flags=re.I)
+ # Remove the employer only when the title explicitly appends that same employer.
+ employer_name=str(employer or "").strip()
+ if employer_name and employer_name.lower()!="employer not specified":
+  title=re.sub(r"\s*(?:at|\||–|—|-)\s*"+re.escape(employer_name)+r"\s*$","",title,flags=re.I)
+ # Source feeds commonly append "Job <employer>" or "at <employer>" to the role.
+ title=re.sub(r"\s+Job(?:\s+.*)?$","",title,flags=re.I)
+ title=re.sub(r"\s+at\s+.+$","",title,flags=re.I)
  title=re.sub(r"\s*(?:\||–|—|-)\s*(?:jobs?|vacancies|job details|job description|career point kenya|myjobmag kenya|corporate staffing services).*$","",title,flags=re.I)
  title=re.sub(r"\s+(?:jobs?|vacancies|job openings?)$","",title,flags=re.I)
  return title.strip(" \t-–—|:")[:90]
@@ -918,11 +925,12 @@ def process_prepared_candidate(item,all_markets,valid_codes):
      j.update({key:value for key,value in extracted.items() if value not in (None,"")})
    except Exception as ai_error:
     print("AI REWRITE FAILED: retaining title-based listing",market["code"],title,str(ai_error)[:160])
-  job_title=clean_job_title(j.get("title") or title)
+  employer=str(j.get("employer") or "").strip()[:90]
+  job_title=clean_job_title(j.get("title") or title,employer)
   if not is_real_job_title(job_title,page_text):
    print("SKIP NON-JOB OR UNCLEAR TITLE",market["code"],title,"=>",job_title)
    return "skipped"
-  employer=str(j.get("employer") or "").strip()[:90] or "Employer not specified"
+  employer=employer or "Employer not specified"
   location=str(j.get("location") or "").strip()[:120] or "Location not specified"
   summary=str(j.get("summary") or "").strip()
   if len(summary)<10:
