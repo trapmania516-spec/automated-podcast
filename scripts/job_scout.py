@@ -1174,16 +1174,16 @@ def patch_kenya_job_row(row,fields):
   response.read()
 
 
-def refresh_published_kenya_jobs():
+def refresh_published_kenya_jobs(country_code="KE"):
  if not BASE or not KEY:
-  print("KENYA EXISTING JOB REFRESH SKIPPED: Supabase secrets unavailable")
+  print("LISTING FRESHNESS CHECK SKIPPED: Supabase secrets unavailable",country_code)
   return
+ code=str(country_code or "KE").strip().upper()
  params=urllib.parse.urlencode({
-  "select":"id,source_url,title,status,company",
-  "country_code":"eq.KE",
+  "select":"id,source_url,title,status,company,is_premium,last_refreshed_at,created_at",
+  "country_code":"eq."+code,
   "status":"in.(published,expired)",
-  "source_url":"not.is.null",
-  "order":"created_at.asc"
+  "order":"last_refreshed_at.asc"
  })
  request=urllib.request.Request(
   TABLE+"?"+params,
@@ -1192,62 +1192,94 @@ def refresh_published_kenya_jobs():
  with urllib.request.urlopen(request,timeout=45) as response:
   rows=json.loads(response.read())
  if not isinstance(rows,list):
-  raise RuntimeError("Kenya published-job refresh returned an unexpected response.")
+  raise RuntimeError("Listing freshness query returned an unexpected response for "+code)
  if not rows:
-  print("KENYA EXISTING JOB REFRESH: no source-backed jobs to check")
+  print("LISTING FRESHNESS CHECK: no listings for",code)
   return
+ now=datetime.now(timezone.utc)
+ def parse_timestamp(value,fallback):
+  raw=str(value or fallback or "").strip()
+  if not raw:return now
+  try:
+   parsed=datetime.fromisoformat(raw.replace("Z","+00:00"))
+   return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
+  except Exception:
+   return now
  def inspect(row):
+  premium=bool(row.get("is_premium"))
+  company=str(row.get("company") or "").strip().lower()
+  premium=premium or "emj limited" in company or "pacific overseas recruits" in company
+  freshness_days=2 if premium else 7
+  last_refresh=parse_timestamp(row.get("last_refreshed_at"),row.get("created_at"))
+  if now-last_refresh<timedelta(days=freshness_days):
+   return row,"not_due","freshness window has not elapsed",{}
   url=str(row.get("source_url") or "").strip()
+  if premium and not url.startswith("https://"):
+   return row,"active","premium owner-managed listing refreshed",{
+    "status":"published",
+    "last_refreshed_at":now.isoformat(),
+    "expires_at":(now+timedelta(days=2)).isoformat()
+   }
   if not url.startswith("https://"):
-   return row,"unverified","missing HTTPS source URL",{}
+   return row,"closed","listing reached its seven-day freshness limit without a source URL",{
+    "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+   }
   try:
    document,parser=fetch_kenya_source_page(url)
    if not document or not parser:
-    return row,"unverified","source page unavailable or disallowed by robots.txt",{}
+    return row,"unverified","source page unavailable at freshness check",{
+     "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+    }
    available,note,deadline=kenya_job_availability(document,parser)
    if not available:
-    return row,"closed",note,{}
-   patch={}
+    return row,"closed",note,{
+     "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+    }
+   patch={
+    "last_refreshed_at":now.isoformat(),
+    "expires_at":(now+timedelta(days=freshness_days)).isoformat()
+   }
    if row.get("status")=="expired":
     patch["status"]="published"
    current_title=str(row.get("title") or "").strip()
    raw_title=(parser.meta.get("og:title") or parser.meta.get("twitter:title") or "").strip()
-   raw_title=re.sub(r"\s*[|–-]\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
+   raw_title=re.sub(r"\\s*[|–-]\\s*(?:MyJobMag|Career Point Kenya|Corporate Staffing Services|Public Service Commission).*$","",raw_title,flags=re.I).strip()
    new_title=clean_job_title(raw_title,row.get("company") or "") if raw_title else ""
    source_text=" ".join(parser.text)
    if new_title and new_title.lower()!=current_title.lower() and is_real_job_title(new_title,source_text):
-    patch["title"]=new_title[:180]
-   return row,"active","source page remains open; deadline="+(deadline or "not stated"),patch
+    patch["title"]=new_title[:90]
+   return row,"active","source remains available; deadline="+(deadline or "not stated"),patch
   except Exception as error:
-   return row,"unverified","source recheck failed: "+str(error)[:180],{}
+   return row,"unverified","source recheck failed: "+str(error)[:180],{
+    "status":"expired","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+   }
  with ThreadPoolExecutor(max_workers=16) as pool:
   results=list(pool.map(inspect,rows))
- active=closed=reactivated=title_updated=unverified=0
+ active=closed=reactivated=title_updated=unverified=not_due=0
  for row,state,note,patch in results:
-  if state=="closed":
-   try:
-    patch_kenya_job_row(row,{"status":"expired"})
+  if state=="not_due":
+   not_due+=1
+   continue
+  if not patch:
+   continue
+  try:
+   patch_kenya_job_row(row,patch)
+   if patch.get("status")=="published":
+    if row.get("status")=="expired":reactivated+=1
+    active+=1
+   elif patch.get("status")=="expired":
     closed+=1
-    print("KENYA JOB EXPIRED",row.get("title"),note,row.get("source_url"))
-   except Exception as error:
-    unverified+=1
-    print("KENYA JOB STATUS UPDATE ERROR",row.get("source_url"),str(error)[:180])
-  elif state=="unverified":
+    if state=="unverified":unverified+=1
+   if patch.get("title"):title_updated+=1
+   print("LISTING FRESHNESS UPDATE",code,row.get("title"),state,note)
+  except Exception as error:
    unverified+=1
-  else:
-   if patch:
-    try:
-     patch_kenya_job_row(row,patch)
-     if patch.get("status")=="published":reactivated+=1
-     if patch.get("title"):title_updated+=1
-    except Exception as error:
-     print("KENYA JOB DETAIL UPDATE ERROR",row.get("source_url"),str(error)[:180])
-   active+=1
- print("KENYA EXISTING JOB REFRESH | checked="+str(len(rows))+
-       " | still_open="+str(active)+" | newly_closed="+str(closed)+
+   print("LISTING FRESHNESS UPDATE ERROR",row.get("title"),str(error)[:180])
+ print("LISTING FRESHNESS COMPLETE | country="+code+
+       " | checked="+str(len(rows))+" | due="+str(len(rows)-not_due)+
+       " | renewed_or_active="+str(active)+" | expired="+str(closed)+
        " | reactivated="+str(reactivated)+" | title_updates="+str(title_updated)+
        " | could_not_verify="+str(unverified))
-
 
 def scan_country_worker():
  code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()
@@ -1261,15 +1293,15 @@ def scan_country_worker():
   raise RuntimeError("Country is not present in country-catalog.json: "+code)
  scan_error=""
  try:
+  try:
+   refresh_published_kenya_jobs(code)
+  except Exception as refresh_error:
+   print("LISTING FRESHNESS CHECK ERROR",code,str(refresh_error)[:250])
   if code=="KE":
    sources=source_catalogue.get("kenya_sources",[])
    if not sources:
     raise RuntimeError("Kenya local job sources are not configured.")
    print("KENYA COUNTRY RUNNER START",len(sources),"local sources")
-   try:
-    refresh_published_kenya_jobs()
-   except Exception as refresh_error:
-    print("KENYA EXISTING JOB REFRESH ERROR",str(refresh_error)[:250])
    with ThreadPoolExecutor(max_workers=8) as source_pool:
     source_results=list(source_pool.map(lambda source:fetch_kenya_source_jobs(source,market),sources))
    candidates=[item for source_items in source_results for item in source_items]
