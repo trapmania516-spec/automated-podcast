@@ -34,7 +34,7 @@ function renderJob(job) {
     '<p class="employer">' + escapeHtml(job.company) + '</p><p class="location">' + escapeHtml(job.location || "Nairobi, Kenya") + '</p>' +
     '<p class="summary">' + escapeHtml(job.summary || "Review the job responsibilities and requirements before applying.") + '</p>' +
     '<div class="tags">' + tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>' +
-    '<div class="card-footer"><strong>' + escapeHtml(formatSalary(job)) + '</strong><span>Posted ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
+    '<div class="card-footer"><strong>' + escapeHtml(formatSalary(job)) + '</strong><span>Added to Casual Jobs ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
     '<a class="details-link" href="' + escapeHtml(url) + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function collectionSchema(jobs) {
@@ -82,8 +82,8 @@ export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
   const url=new URL(SUPABASE_URL+"/rest/v1/jobs");
   url.search=new URLSearchParams({
-    select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,image_url,status,created_at",
-    status:"eq.published",country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"200"
+    select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,image_url,status,created_at,expires_at",
+    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"200"
   }).toString();
   try {
     const response=await fetch(url.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
