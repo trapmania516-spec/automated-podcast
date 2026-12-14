@@ -224,8 +224,9 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const companyInfo = companyInfoText
     ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
-  // A named company or advertiser is not, by itself, evidence of source verification.
-  const verifiedBadge = job.source_verified === true
+  // A non-placeholder employer name qualifies under the site owner’s verification rule.
+  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
+  const verifiedBadge = (job.source_verified || namedEmployer)
     ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>'
     : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
