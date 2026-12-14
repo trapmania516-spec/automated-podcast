@@ -660,7 +660,7 @@ def build_rewrite_prompt(title,url,page_text,market,image_candidates=None):
  title, job_title_confirmed(boolean), employer, country_code(ISO alpha-2 only when explicit, otherwise empty),
  location, region, is_remote(boolean only when explicit),
  employment_type(Full-time/Part-time/Contract/To be confirmed), category,
- summary(40-220 chars; make it specific to the role and use the advert details),
+ summary(150-220 chars when supported by the source; write two concise, role-specific sentences mentioning the function and concrete work described in the advert; if the source cannot support that length, stay shorter rather than padding or inventing),
  responsibilities(array), requirements(array),
  currency(ISO 4217 only when explicit), currency_evidence(exact quote if salary currency is explicit),
  salary_min(number/null), salary_max(number/null),
