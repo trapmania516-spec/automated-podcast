@@ -301,7 +301,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
     '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
     companyInfo + relatedJobsHtml(relatedJobs, countryName, countryCode) +
-    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. The employer has not supplied a confirmed salary or working arrangement where those fields are marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer.</div>' +
+    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. Information not supplied by the advertiser is marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer. <a href="/how-we-verify-jobs/">Read how employer and source verification works.</a></div>' +
     '<div class="actions"><a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a><a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
     "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs · Applying is free.</footer></body></html>";
 }
