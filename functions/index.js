@@ -1,3 +1,4 @@
+import { onRequestCountry } from "./[country].js";
 function isCrawler(request) {
   const ua = request.headers.get("User-Agent") || "";
   return /googlebot|bingbot|duckduckbot|baiduspider|yandexbot|slurp|crawler|spider|facebookexternalhit|twitterbot|discordbot|whatsapp|oai-searchbot|chatgpt-user|perplexitybot|perplexity-user|claude-searchbot|claude-user/i.test(ua);
@@ -7,7 +8,8 @@ export async function onRequest(context) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", {status:405,headers:{"Allow":"GET, HEAD"}});
   }
-  if (isCrawler(request)) return context.env.ASSETS.fetch(request);
+  // Serve the real Kenya-first server-rendered landing page to search crawlers at the root URL.
+  if (isCrawler(request)) return onRequestCountry(context, "KE");
 
   let countries = [];
   try {
