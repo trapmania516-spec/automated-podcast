@@ -34,7 +34,7 @@ l.parentNode.insertBefore(s, l);
 })({})
 </script>`;
 
-  const updatedHtml = html.replace(/<\/body\s*>/i, hilltopAdsCode + "\\n</body>");
+  const updatedHtml = html.replace(/<\/body\s*>/i, hilltopAdsCode + "\n</body>");
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
