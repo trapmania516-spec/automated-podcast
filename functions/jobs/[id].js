@@ -247,7 +247,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const locationEvidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
   const displayLocation = ownerTypeForDisplay === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(locationEvidence)
     ? "Work location to be confirmed"
-    : location;
+    : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location);
   const sourceAttribution = advertiserName ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiserName) + "</p>" : "";
 
   return '<!doctype html>' +
