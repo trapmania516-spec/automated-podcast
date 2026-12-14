@@ -18,7 +18,7 @@ export async function onRequest(context) {
   if (!contentType.toLowerCase().includes("text/html")) return response;
 
   const html = await response.clone().text();
-  if (!/<\\/body\\s*>/i.test(html) || html.includes("hilltopads-zone-7729601")) return response;
+  if (!/<\/body\s*>/i.test(html) || html.includes("hilltopads-zone-7729601")) return response;
 
   // HilltopAds Zone 7729601: MultiTag Video Slider (Video Slider + Popunder).
   const hilltopAdsCode = `<!-- hilltopads-zone-7729601 -->
@@ -35,7 +35,7 @@ l.parentNode.insertBefore(s, l);
 })({})
 </script>`;
 
-  const updatedHtml = html.replace(/<\\/body\\s*>/i, hilltopAdsCode + "\\n</body>");
+  const updatedHtml = html.replace(/<\/body\s*>/i, hilltopAdsCode + "\n</body>");
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
