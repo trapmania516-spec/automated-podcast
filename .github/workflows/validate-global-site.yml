@@ -17,6 +17,7 @@ on:
       - 'functions/**'
       - 'scripts/job_scout.py'
       - '.github/workflows/hourly-job-publisher.yml'
+      - '.github/workflows/kenya-job-posting-cron.yml'
       - '.github/workflows/validate-global-site.yml'
   workflow_dispatch:
 
@@ -176,6 +177,16 @@ jobs:
           assert "markets=[market for market in all_markets if market[\"code\"] in source_slugs]" in scout
           assert 'code=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()' in scout, "Each country runner must scan only its assigned country"
           assert 'output_path=output_dir/(code+".json")' in scout and 'load_scanned_country_candidates(ordered_country_codes)' in scout, "Country results must be consolidated before publishing"
+          assert 'publish_country=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()' in scout, "Country-only publishing must be supported"
+          assert 'SCOUT_MAX_CANDIDATE_ATTEMPTS' in scout, "Per-run candidate attempts must be configurable"
+          with open(".github/workflows/kenya-job-posting-cron.yml", encoding="utf-8") as handle:
+              kenya_cron = handle.read()
+          assert 'cron: "7/10 * * * *"' in kenya_cron
+          assert 'timezone: "Africa/Nairobi"' in kenya_cron
+          assert 'SCOUT_COUNTRY_CODE: KE' in kenya_cron
+          assert 'SCOUT_MODE: publish' in kenya_cron
+          assert 'SCOUT_MAX_CANDIDATE_ATTEMPTS: "6"' in kenya_cron
+          assert 'secrets.SUPABASE_SERVICE_ROLE_KEY' in kenya_cron
           assert "def google_search(" not in scout and "def search(q):" not in scout
           assert 'params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug' in scout and '"geo":geo_slug' in scout, "Jobicy requests must use the 100-listing cursor-paginated country feed"
           assert "Source: Jobicy" in scout
