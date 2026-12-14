@@ -1,6 +1,6 @@
 function isCrawler(request) {
   const ua = request.headers.get("User-Agent") || "";
-  return /googlebot|bingbot|duckduckbot|baiduspider|yandexbot|slurp|crawler|spider|facebookexternalhit|twitterbot|discordbot|whatsapp/i.test(ua);
+  return /googlebot|bingbot|duckduckbot|baiduspider|yandexbot|slurp|crawler|spider|facebookexternalhit|twitterbot|discordbot|whatsapp|oai-searchbot|chatgpt-user|perplexitybot|perplexity-user|claude-searchbot|claude-user/i.test(ua);
 }
 export async function onRequest(context) {
   const request = context.request;
