@@ -110,7 +110,8 @@ function workLocation(job) {
   const owner=String(job.listing_owner_type||"").toLowerCase();
   const evidence=[job.company_info||"",...(Array.isArray(job.requirements)?job.requirements:[])].join(" ").toLowerCase();
   if(owner==="recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)) return "Work location to be confirmed";
-  return String(job.location||"Location not supplied");
+  const location=String(job.location||"Location not supplied");
+  return /^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location;
 }
 function renderJob(job) {
   const detailUrl = "/jobs/"+encodeURIComponent(job.id);
