@@ -1,11 +1,17 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
+const MIN_INDEXABLE_COUNTRY_JOBS = 10;
 
 function xmlEscape(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[char];
   });
+}
+
+function lastmod(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? "<lastmod>" + date.toISOString() + "</lastmod>" : "";
 }
 
 export async function onRequest(context) {
@@ -15,9 +21,10 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,created_at,country_code,location",
+    select: "id,created_at,last_refreshed_at,country_code,location",
     status: "eq.published",
-    order: "created_at.desc",
+    expires_at: "gt." + new Date().toISOString(),
+    order: "last_refreshed_at.desc",
     limit: "1000"
   }).toString();
 
@@ -36,44 +43,73 @@ export async function onRequest(context) {
       });
     }
 
-    const jobs = await response.json();
+    const result = await response.json();
+    const jobs = Array.isArray(result) ? result : [];
+    const latestJobDate = jobs.reduce(function (latest, job) {
+      const value = job.last_refreshed_at || job.created_at;
+      const date = value ? new Date(value) : null;
+      return date && !Number.isNaN(date.getTime()) && (!latest || date > latest) ? date : latest;
+    }, null);
+    const latestLastmod = latestJobDate ? lastmod(latestJobDate.toISOString()) : "";
+
     const entries = [
-      '<url><loc>' + SITE_URL + '/</loc></url>',
-      '<url><loc>' + SITE_URL + '/jobs/</loc></url>'
+      "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
+      "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>"
     ];
 
-    // Submit a country landing page only after that market has at least one published vacancy.
+    // A country page joins the indexable sitemap only after it has at least
+    // ten current vacancies. Smaller feeds remain accessible but use noindex.
     const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
     if (countryResponse.ok) {
       const countries = await countryResponse.json();
-      const validCodes = new Set((Array.isArray(countries) ? countries : []).map(item => String(item.code || "").toUpperCase()));
-      const activeCodes = new Set((Array.isArray(jobs) ? jobs : []).map(job => String(job.country_code || "").toUpperCase()));
-      for (const code of activeCodes) {
-        if (!validCodes.has(code) || !/^[A-Z]{2}$/.test(code)) continue;
-        entries.push('<url><loc>' + SITE_URL + '/' + code.toLowerCase() + '/</loc></url>');
+      const validCodes = new Set((Array.isArray(countries) ? countries : []).map(function (item) {
+        return String(item.code || "").toUpperCase();
+      }));
+      const countryStats = new Map();
+      for (const job of jobs) {
+        const code = String(job.country_code || "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(code) || !validCodes.has(code)) continue;
+        const current = countryStats.get(code) || { count: 0, latest: null, nairobiCount: 0, nairobiLatest: null };
+        current.count += 1;
+        const dateValue = job.last_refreshed_at || job.created_at;
+        const date = dateValue ? new Date(dateValue) : null;
+        if (date && !Number.isNaN(date.getTime()) && (!current.latest || date > current.latest)) current.latest = date;
+        if (code === "KE" && /nairobi/i.test(String(job.location || ""))) {
+          current.nairobiCount += 1;
+          if (date && !Number.isNaN(date.getTime()) && (!current.nairobiLatest || date > current.nairobiLatest)) current.nairobiLatest = date;
+        }
+        countryStats.set(code, current);
+      }
+
+      for (const entry of countryStats.entries()) {
+        const code = entry[0];
+        const stats = entry[1];
+        if (stats.count < MIN_INDEXABLE_COUNTRY_JOBS) continue;
+        entries.push(
+          "<url><loc>" + SITE_URL + "/" + code.toLowerCase() + "/</loc>" +
+          (stats.latest ? lastmod(stats.latest.toISOString()) : "") +
+          "</url>"
+        );
+      }
+
+      const kenya = countryStats.get("KE");
+      if (kenya && kenya.nairobiCount >= 3) {
+        entries.push(
+          "<url><loc>" + SITE_URL + "/jobs-in-nairobi/</loc>" +
+          (kenya.nairobiLatest ? lastmod(kenya.nairobiLatest.toISOString()) : "") +
+          "</url>"
+        );
       }
     }
 
-    const nairobiJobs = (Array.isArray(jobs) ? jobs : []).filter(job =>
-      String(job.country_code || "").toUpperCase() === "KE" && /nairobi/i.test(String(job.location || ""))
-    );
-    if (nairobiJobs.length >= 3) {
-      const latestNairobiDate = nairobiJobs.map(job => new Date(job.created_at)).filter(date => !Number.isNaN(date.getTime())).sort((a,b) => b - a)[0];
-      const lastmod = latestNairobiDate ? "<lastmod>" + latestNairobiDate.toISOString() + "</lastmod>" : "";
-      entries.push("<url><loc>" + SITE_URL + "/jobs-in-nairobi/</loc>" + lastmod + "</url>");
-    }
-
-    for (const job of (Array.isArray(jobs) ? jobs : [])) {
+    for (const job of jobs) {
       const id = String(job.id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
-
-      const lastmodDate = job.created_at ? new Date(job.created_at) : null;
-      const lastmod = lastmodDate && !Number.isNaN(lastmodDate.getTime())
-        ? '<lastmod>' + lastmodDate.toISOString() + '</lastmod>'
-        : "";
-
+      const dateValue = job.last_refreshed_at || job.created_at;
       entries.push(
-        '<url><loc>' + xmlEscape(SITE_URL + '/jobs/' + id) + '</loc>' + lastmod + '</url>'
+        "<url><loc>" + xmlEscape(SITE_URL + "/jobs/" + id) + "</loc>" +
+        lastmod(dateValue) +
+        "</url>"
       );
     }
 
