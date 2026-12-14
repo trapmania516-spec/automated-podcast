@@ -157,10 +157,22 @@ Deno.serve(async (req: Request) => {
       const already = new Set((existing||[]).map((r:any)=>r.job_id));
       const {data:live} = await admin.from("jobs").select("id").eq("status","published").in("id",selectedIds);
       const liveIds = new Set((live||[]).map((r:any)=>r.id));
+      const activeSince = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const {count:activeCount,error:activeCountError} = await admin.from("applications")
+        .select("id",{count:"exact",head:true})
+        .eq("applicant_id",user.id)
+        .in("status",["pending","reviewing"])
+        .gt("created_at",activeSince);
+      if (activeCountError) {
+        console.error("AI application-limit check failed",activeCountError.message);
+        return respond({error:"We could not check your application limit. Please try again."},500,origin);
+      }
+      let remainingSlots = Math.max(0,2-(activeCount||0));
       const results:any[] = [];
       for (const match of chosen) {
         if (already.has(match.job_id)) { results.push({job_id:match.job_id,job_title:match.job_title,status:"already_applied"}); continue; }
         if (!liveIds.has(match.job_id)) { results.push({job_id:match.job_id,job_title:match.job_title,status:"job_unavailable"}); continue; }
+        if (remainingSlots <= 0) { results.push({job_id:match.job_id,job_title:match.job_title,status:"application_limit_reached"}); continue; }
         const letter = clean(match.cover_letter,1400) || ("I am applying for the "+match.job_title+" position. My Workwell profile and tailored CV are attached for your review.");
         const {data:inserted,error:insertError} = await admin.from("applications").insert({
           job_id:match.job_id,applicant_id:user.id,applicant_name:p.fullName,applicant_email:user.email,
@@ -175,11 +187,14 @@ Deno.serve(async (req: Request) => {
           ai_match_reason:match.reason,application_source:"workwell_ai",
         }).select("id").single();
         if (insertError) {
-          results.push({job_id:match.job_id,job_title:match.job_title,status:insertError.code==="23505"?"already_applied":"failed"});
-          if (insertError.code!=="23505") console.error("AI application insert failed",match.job_id,insertError.message);
+          const limitReached = insertError.code==="P0001" && String(insertError.message||"").includes("application_limit_reached");
+          results.push({job_id:match.job_id,job_title:match.job_title,status:limitReached?"application_limit_reached":insertError.code==="23505"?"already_applied":"failed"});
+          if (limitReached) remainingSlots = 0;
+          if (insertError.code!=="23505" && !limitReached) console.error("AI application insert failed",match.job_id,insertError.message);
         } else {
           results.push({job_id:match.job_id,job_title:match.job_title,application_id:inserted?.id,status:"submitted"});
           already.add(match.job_id);
+          remainingSlots -= 1;
         }
       }
       return respond({ok:true,submitted:results.filter((r)=>r.status==="submitted").length,results},200,origin);
