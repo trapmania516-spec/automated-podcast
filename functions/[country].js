@@ -192,10 +192,10 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/">');
   return html;
 }
-export async function onRequest(context) {
+export async function onRequestCountry(context, requestedCode) {
   const request = context.request;
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
-  const code = String(context.params.country || "").toUpperCase();
+  const code = String(requestedCode || (context.params && context.params.country) || "").toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return new Response("Country not found",{status:404});
   try {
     const catalogResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json",request.url));
@@ -231,4 +231,9 @@ export async function onRequest(context) {
       status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}
     });
   }
+}
+
+
+export async function onRequest(context) {
+  return onRequestCountry(context, context.params && context.params.country);
 }
