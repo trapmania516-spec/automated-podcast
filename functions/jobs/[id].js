@@ -54,14 +54,23 @@ function salaryText(job) {
 
 function seoJobTitle(job, countryName) {
   const suffix = " | Casual Jobs";
-  const rawTitle = String(job.title || "Job opportunity").replace(/\s+at\s+[^|]+$/i, "").trim();
+  const rawTitle = String(job.title || "Job opportunity").replace(/\\s+at\\s+[^|]+$/i, "").trim();
   const location = String(job.location || "").split(",")[0].trim() || countryName;
-  const preferred = rawTitle + " in " + location + suffix;
-  if (preferred.length <= 60) return preferred;
-  const locationFallback = "Jobs in " + location + " | Casual Jobs";
-  if (locationFallback.length <= 60) return locationFallback;
-  const available = Math.max(8, 60 - suffix.length);
-  return rawTitle.slice(0, available).trimEnd() + suffix;
+  const maxBase = 60 - suffix.length;
+  function fitTitle(value, limit) {
+    const clean = String(value || "").replace(/\\s+/g, " ").trim();
+    if (clean.length <= limit) return clean;
+    const cut = clean.slice(0, Math.max(8, limit - 1));
+    const boundary = cut.lastIndexOf(" ");
+    const shortened = boundary >= Math.min(14, Math.floor(limit * 0.45)) ? cut.slice(0, boundary) : cut;
+    return shortened.trimEnd() + "…";
+  }
+  const locationSuffix = location ? " in " + location : "";
+  if (rawTitle.length + locationSuffix.length <= maxBase) return rawTitle + locationSuffix + suffix;
+  if (locationSuffix.length <= 20 && maxBase - locationSuffix.length >= 22) {
+    return fitTitle(rawTitle, maxBase - locationSuffix.length) + locationSuffix + suffix;
+  }
+  return fitTitle(rawTitle, maxBase) + suffix;
 }
 
 function employmentSchema(value) {
