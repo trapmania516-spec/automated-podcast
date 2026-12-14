@@ -93,9 +93,9 @@ function pageJsonLd(job) {
   };
 
   const companyInfoForSchema = String(job.company_info || "")
-    .replace(/Source:\\s*[^.]+\\.\\s*/ig, "")
-    .replace(/Original(?: job)? listing:\\s*https?:\\/\\/[^\\s<>\\"']+/ig, "")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/Source:\s*[^.]+\.\s*/ig, "")
+    .replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig, "")
+    .replace(/\s{2,}/g, " ")
     .trim();
   const description = [
     job.summary ? "<p>" + escapeHtml(job.summary) + "</p>" : "",
