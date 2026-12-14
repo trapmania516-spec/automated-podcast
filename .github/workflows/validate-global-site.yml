@@ -130,7 +130,7 @@ jobs:
           with open("functions/jobs/index.js", encoding="utf-8") as handle:
               public_jobs_index = handle.read()
           assert 'expires_at: "gt." + new Date().toISOString()' in public_jobs_index
-          assert "const verifiedBadge" in public_jobs_index and "const premiumBadge" in public_jobs_index
+          assert "function jobOwnerMarkup(job)" in public_jobs_index and "function hasTraceableVerification(job)" in public_jobs_index and "source_posted_at" in public_jobs_index, "Public job cards must distinguish employers and recruiters and use source-backed verification and original dates"
           with open("functions/jobs/[id].js", encoding="utf-8") as handle:
               public_job_detail = handle.read()
           assert 'expires_at: "gt." + new Date().toISOString()' in public_job_detail
