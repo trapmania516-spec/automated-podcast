@@ -206,7 +206,7 @@ function renderJobPage(job, relatedJobs) {
   const category = job.category ? '<span class="tag">' + escapeHtml(job.category) + "</span>" : "";
   const employment = job.employment_type ? '<span class="tag">' + escapeHtml(job.employment_type) + "</span>" : "";
   const remote = job.is_remote ? '<span class="tag">Remote friendly</span>' : "";
-  const companyInfoText = String(job.company_info || "").replace(/Source:\s*[^.]+\.\s*/ig, "").trim();
+  const companyInfoText = String(job.company_info || "").replace(/Source:\s*[^.]+\.\s*/ig, "").replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig, "").replace(/\s{2,}/g, " ").trim();
   const companyInfo = companyInfoText
     ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
