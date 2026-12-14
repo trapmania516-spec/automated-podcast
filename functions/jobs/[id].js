@@ -92,11 +92,16 @@ function pageJsonLd(job) {
     }).join("") + "</ul>";
   };
 
+  const companyInfoForSchema = String(job.company_info || "")
+    .replace(/Source:\\s*[^.]+\\.\\s*/ig, "")
+    .replace(/Original(?: job)? listing:\\s*https?:\\/\\/[^\\s<>\\"']+/ig, "")
+    .replace(/\\s{2,}/g, " ")
+    .trim();
   const description = [
     job.summary ? "<p>" + escapeHtml(job.summary) + "</p>" : "",
     "<h3>Responsibilities</h3>" + listHtml(job.responsibilities),
     "<h3>Requirements</h3>" + listHtml(job.requirements),
-    job.company_info ? "<h3>Additional role information</h3><p>" + escapeHtml(job.company_info) + "</p>" : "",
+    companyInfoForSchema ? "<h3>Additional role information</h3><p>" + escapeHtml(companyInfoForSchema) + "</p>" : "",
     "<p>Location: " + escapeHtml(job.location || "") + ".</p>",
     "<p>Salary: " + escapeHtml(salaryText(job)) + ".</p>"
   ].filter(Boolean).join("");
