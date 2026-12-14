@@ -122,6 +122,10 @@ jobs:
               job_detail = handle.read()
           assert 'if (jobPostingReady) graph.unshift(jobPosting);' in job_detail, "JobPosting markup must be gated to complete individual job pages"
           assert "function fitTitle(value, limit)" in job_detail, "Long job titles must remain specific in page titles"
+          assert "Original(?: job)? listing:" in job_detail, "Server-rendered job details must strip source URL labels"
+          with open("app.js", encoding="utf-8") as handle:
+              app_source = handle.read()
+          assert "Original(?: job)? listing:" in app_source, "Client job details must strip source URL labels"
 
           with open("functions/jobs/index.js", encoding="utf-8") as handle:
               public_jobs_index = handle.read()
