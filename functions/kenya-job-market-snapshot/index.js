@@ -93,6 +93,6 @@ export async function onRequest(context) {
       "X-Content-Type-Options":"nosniff","Vary":"Accept-Encoding"
     }});
   }catch(_){
-    return new Response("<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Snapshot temporarily unavailable</title></head><body><main><h1>Kenya vacancy snapshot temporarily unavailable</h1><p>Please return to the <a href="/ke/">Kenya jobs page</a>.</p></main></body></html>",{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}});
+    return new Response('<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Snapshot temporarily unavailable</title></head><body><main><h1>Kenya vacancy snapshot temporarily unavailable</h1><p>Please return to the <a href="/ke/">Kenya jobs page</a>.</p></main></body></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}});
   }
 }
