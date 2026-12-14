@@ -33,6 +33,33 @@ jobs:
           pages_dev_key_url = f"https://workwell-764.pages.dev/{key}.txt"
           sitemap_url = f"{base}/sitemap.xml"
 
+          def verify_www_redirect():
+              from urllib.parse import urljoin, urlparse
+              from urllib.request import HTTPRedirectHandler, build_opener
+
+              class StopRedirects(HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, headers, newurl):
+                      return None
+
+              url = "https://www.casualjobskenya.co.ke/jobs/"
+              request = urllib.request.Request(url, headers={"User-Agent": "CasualJobsKenya-IndexNow/1.0"})
+              try:
+                  response = build_opener(StopRedirects).open(request, timeout=25)
+                  status = response.status
+                  location = response.headers.get("Location", "")
+              except urllib.error.HTTPError as error:
+                  status = error.code
+                  location = error.headers.get("Location", "")
+
+              target = urljoin(url, location)
+              parsed = urlparse(target)
+              print(f"WWW canonical check: HTTP {status}; Location={location!r}")
+              if status != 301 or parsed.hostname != "casualjobskenya.co.ke" or parsed.path != "/jobs/":
+                  raise SystemExit("The www host is not issuing the expected permanent redirect to the apex domain.")
+              print("WWW canonical redirect verified.")
+
+          verify_www_redirect()
+
           def fetch(url, stage):
               request = urllib.request.Request(
                   url,
@@ -107,6 +134,45 @@ jobs:
           if len(urls) > 10000:
               raise SystemExit(f"IndexNow accepts at most 10,000 URLs per batch; found {len(urls)}.")
           print(f"Validated {len(urls)} unique URLs from the production sitemap.")
+
+          # Confirm the page-indexing rules deployed with the sitemap.
+          fr_html = fetch(base + "/fr/", "Low-inventory France country page").decode("utf-8", errors="replace").lower()
+          if 'name="robots" content="noindex,follow"' not in fr_html:
+              raise SystemExit("Low-inventory France page should be noindex,follow.")
+          if 'rel="canonical" href="https://casualjobskenya.co.ke/fr/"' not in fr_html:
+              raise SystemExit("France page canonical URL is not self-referencing on the apex domain.")
+          print("Low-inventory country page noindex and canonical verified.")
+
+          us_html = fetch(base + "/us/", "USA country page").decode("utf-8", errors="replace").lower()
+          if 'name="robots" content="index,follow,max-image-preview:large"' not in us_html:
+              raise SystemExit("USA country page should remain indexable because it has sufficient active vacancies.")
+          if 'rel="canonical" href="https://casualjobskenya.co.ke/us/"' not in us_html:
+              raise SystemExit("USA page canonical URL is not self-referencing on the apex domain.")
+          print("USA country page indexability and canonical verified.")
+
+          job_urls = [url for url in urls if "/jobs/" in url]
+          if not job_urls:
+              raise SystemExit("The production sitemap contains no job detail URLs.")
+          sample_job_html = fetch(job_urls[0], "Sample job detail page").decode("utf-8", errors="replace").lower()
+          if 'name="robots" content="index,follow,max-image-preview:large"' not in sample_job_html:
+              raise SystemExit("A sitemap job-detail page is not indexable.")
+          if 'rel="canonical" href="' not in sample_job_html:
+              raise SystemExit("A sitemap job-detail page is missing its canonical tag.")
+          if "view original vacancy advert" in sample_job_html or "source_url" in sample_job_html:
+              raise SystemExit("A public job detail page appears to expose original-ad metadata.")
+          print("Sample job detail indexing, canonical, and no-external-ad checks passed.")
+
+          retired_ids = {
+              "436f1bdf-48f9-43eb-a15f-2e1f39f40ecb",
+              "62bb8455-9525-4ebb-8055-d51d942ca794",
+              "8ab769c7-bf2f-476e-891d-081db556889f",
+              "e7b9c3b8-51b7-4bb6-9380-b50feac66986",
+          }
+          sitemap_job_ids = {url.rsplit("/", 1)[-1] for url in job_urls}
+          if retired_ids & sitemap_job_ids:
+              raise SystemExit("Sitemap still contains retired job detail URLs.")
+          print("Retired job URLs are absent from the sitemap.")
+
 
           payload = {
               "host": "casualjobskenya.co.ke",
