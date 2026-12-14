@@ -1065,7 +1065,7 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   source_name=str(item.get("source_name") or "Jobicy")
   source_credit="Source: "+source_name+". Original listing: "+final
   if source_credit not in company_info:company_info=source_credit+". "+company_info
-  source_date=parse_source_publication_date(item.get("source_published_date") or j.get("source_posted_at"))
+  source_date=parse_source_publication_date(item.get("source_published_date"))
   j["source_posted_at"]=source_date or None
   if source_date and source_date not in company_info:
    company_info+=" Original source publication date: "+source_date+"."
