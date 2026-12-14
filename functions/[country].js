@@ -158,7 +158,7 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   html = html.replace('<div class="section-kicker">KENYA-FIRST JOB SEARCH</div>', '<div class="section-kicker">LOCAL JOB SEARCH · '+esc(name.toUpperCase())+'</div>');
   html = html.replace('<h2 id="seo-content-title">Find jobs in Kenya and selected international markets</h2>', '<h2 id="seo-content-title">Find current jobs in '+esc(name)+'</h2>');
   html = html.replace(/<p class="seo-intro">[\s\S]*?<\/p>/, '<p class="seo-intro">'+esc(localIntro)+'</p>');
-  html = html.replace(/<section id="kenya-hub-discovery"[\\s\\S]*?<\\/section>/, "");
+  html = html.replace(/<section id="kenya-hub-discovery"[\s\S]*?<\/section>/, "");
   const categoryLink = isKenya && nairobiJobs.length >= 3 ? '<a class="seo-country-category" href="/jobs-in-nairobi/">Jobs in Nairobi (' + nairobiJobs.length + ')</a>' : "";
   const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+categoryLink+'</div></div>\n        ';
   html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
