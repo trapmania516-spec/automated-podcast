@@ -22,7 +22,7 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,title,category,employment_type,summary,responsibilities,requirements,created_at,last_refreshed_at,country_code,location",
+    select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location",
     status: "eq.published",
     expires_at: "gt." + new Date().toISOString(),
     order: "last_refreshed_at.desc",
@@ -116,6 +116,8 @@ export async function onRequest(context) {
 
       // The job-advert safety guide is evergreen editorial guidance with official references.
       entries.push("<url><loc>" + SITE_URL + "/how-to-check-job-adverts-kenya/</loc>" + latestLastmod + "</url>");
+      entries.push("<url><loc>" + SITE_URL + "/how-we-verify-jobs/</loc>" + latestLastmod + "</url>");
+      entries.push("<url><loc>" + SITE_URL + "/kenya-job-market-snapshot/</loc>" + latestLastmod + "</url>");
     }
 
     for (const job of jobs) {
