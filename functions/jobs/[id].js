@@ -129,7 +129,6 @@ function pageJsonLd(job) {
   };
 
   const type = employmentSchema(job.employment_type);
-  if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
   if (type) jobPosting.employmentType = type;
   if (job.expires_at) {
     const expiry = new Date(job.expires_at);
@@ -150,6 +149,7 @@ function pageJsonLd(job) {
   const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided)\b/.test(completenessText);
   const sourcePostedDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
+  if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
   const jobPostingReady = Boolean(
     type &&
     job.title &&
