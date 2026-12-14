@@ -1627,10 +1627,322 @@ def enrich_existing_kenya_job_details():
  print("DETAIL ENRICHMENT COMPLETE | repaired="+str(repaired)+" | skipped="+str(skipped)+" | failed="+str(failed))
 
 
+
+def _indexing_plain_text(value):
+ parser=KenyaSourcePageParser()
+ try:
+  parser.feed(str(value or ""))
+  return re.sub(r"\s+"," "," ".join(parser.text)).strip()
+ except Exception:
+  return re.sub(r"\s+"," ",html.unescape(re.sub(r"<[^>]*>"," ",str(value or "")))).strip()
+
+
+def _jobicy_single_lookup(source_url):
+ match=re.search(r"/jobs/([0-9]+)(?:[-/?#]|$)",str(source_url or ""),re.I)
+ if not match:
+  return None,"source URL does not contain a Jobicy job ID"
+ job_id=match.group(1)
+ url="https://jobicy.com/api/jobs?"+urllib.parse.urlencode({"jobId":job_id})
+ request=urllib.request.Request(url,headers={**HEAD,"Accept":"application/json"})
+ try:
+  with urllib.request.urlopen(request,timeout=30) as response:
+   payload=json.loads(response.read(12000000))
+ except urllib.error.HTTPError as error:
+  return None,"Jobicy single-job lookup returned HTTP "+str(error.code)
+ if not isinstance(payload,dict) or payload.get("success") is False:
+  return None,"Jobicy single-job lookup did not return a successful response"
+ jobs=payload.get("jobs")
+ if not isinstance(jobs,list) or len(jobs)!=1 or not isinstance(jobs[0],dict):
+  return None,"Jobicy lookup returned no single public vacancy"
+ job=jobs[0]
+ returned_url=str(job.get("url") or "").strip().rstrip("/")
+ expected_url=str(source_url or "").strip().rstrip("/")
+ if returned_url and returned_url.lower()!=expected_url.lower():
+  returned_id=re.search(r"/jobs/([0-9]+)(?:[-/?#]|$)",returned_url,re.I)
+  if not returned_id or returned_id.group(1)!=job_id:
+   return None,"Jobicy lookup returned a different source listing"
+ return job,""
+
+
+def _gerund_action(value):
+ phrase=re.sub(r"\s+"," ",str(value or "")).strip().rstrip(".;:")
+ if not phrase:
+  return ""
+ first,sep,rest=phrase.partition(" ")
+ verb=first.lower()
+ forms={
+  "lead":"leading","manage":"managing","coordinate":"coordinating","oversee":"overseeing",
+  "support":"supporting","develop":"developing","build":"building","create":"creating",
+  "design":"designing","work":"working","provide":"providing","deliver":"delivering",
+  "implement":"implementing","maintain":"maintaining","perform":"performing","analyze":"analyzing",
+  "analyse":"analysing","drive":"driving","own":"owning","train":"training","review":"reviewing",
+  "collaborate":"collaborating","partner":"partnering","monitor":"monitoring","investigate":"investigating",
+  "assist":"assisting","conduct":"conducting","help":"helping","ensure":"ensuring","handle":"handling",
+  "prepare":"preparing","serve":"serving","write":"writing","run":"running","keep":"keeping",
+  "identify":"identifying","contribute":"contributing","take":"taking","engage":"engaging",
+  "establish":"establishing","set":"setting","define":"defining","execute":"executing",
+  "translate":"translating","test":"testing","assess":"assessing","research":"researching",
+  "map":"mapping","facilitate":"facilitating","deliver":"delivering","troubleshoot":"troubleshooting",
+  "mentor":"mentoring","supervise":"supervising","report":"reporting","sell":"selling",
+  "present":"presenting","recommend":"recommending","evaluate":"evaluating","plan":"planning",
+  "respond":"responding","resolve":"resolving","optimize":"optimizing","optimise":"optimising",
+  "integrate":"integrating","configure":"configuring","deploy":"deploying","maintain":"maintaining",
+  "collect":"collecting","analyze":"analyzing","analyzing":"analyzing","gather":"gathering"
+ }
+ converted=forms.get(verb)
+ if not converted:
+  if verb.endswith("ie"):converted=verb[:-2]+"ying"
+  elif verb.endswith("e") and not verb.endswith(("ee","ye")):converted=verb[:-1]+"ing"
+  elif len(verb)>2 and verb[-1] not in "aeiouy" and verb[-2] in "aeiou" and verb[-3] not in "aeiou":converted=verb+verb[-1]+"ing"
+  else:converted=verb+"ing"
+ return converted+(sep+rest if sep else "")
+
+
+def _trim_phrase(value,limit):
+ phrase=re.sub(r"\s+"," ",str(value or "")).strip().rstrip(".;:")
+ if len(phrase)<=limit:return phrase
+ shortened=phrase[:limit].rsplit(" ",1)[0].strip(" ,;:-")
+ return shortened or phrase[:limit].strip()
+
+
+def _grounded_summary_fallback(job):
+ title=str(job.get("title") or "This role").strip()
+ duties=job.get("responsibilities") if isinstance(job.get("responsibilities"),list) else []
+ criteria=job.get("requirements") if isinstance(job.get("requirements"),list) else []
+ if len(duties)<2 or not criteria:
+  return ""
+ first=_trim_phrase(_gerund_action(duties[0]),62)
+ second=_trim_phrase(_gerund_action(duties[1]),54)
+ criterion=_trim_phrase(criteria[0],42)
+ summary=f"The {title} role centres on {first}. The work also includes {second}, and applicants need {criterion}."
+ summary=re.sub(r"\s+"," ",summary).strip()
+ if len(summary)>220:
+  first=_trim_phrase(_gerund_action(duties[0]),48)
+  second=_trim_phrase(_gerund_action(duties[1]),40)
+  criterion=_trim_phrase(criteria[0],32)
+  summary=f"The {title} role centres on {first}. It also involves {second}, and applicants need {criterion}."
+ if len(summary)<145:
+  third=_trim_phrase(_gerund_action(duties[2]) if len(duties)>2 else "",45)
+  if third:
+   summary=f"The {title} role covers {first} and {second}. It also involves {third}, with applicants expected to meet the stated role requirements."
+ return summary[:220].rstrip(" ,;:-")
+
+
+def _usable_indexing_summary(value,title):
+ summary=re.sub(r"\s+"," ",str(value or "")).strip()
+ summary=re.sub(r"https?://\S+","",summary).strip()
+ summary=re.sub(r"\s+"," ",summary)
+ if not 145<=len(summary)<=220:
+  return ""
+ low=summary.lower()
+ if any(term in low for term in ("review the original posting","review the original source","job opportunity in","apply now","competitive salary")):
+  return ""
+ if low in {str(title or "").lower(),(str(title or "")+" job").lower()}:
+  return ""
+ # Require at least two readable clauses/sentences, rather than a title plus filler.
+ if len(re.findall(r"[.!?](?:\s|$)",summary))<2 and ";" not in summary:
+  return ""
+ return summary
+
+
+def repair_search_console_indexing_content():
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for Search Console content repair.")
+ root=pathlib.Path(__file__).resolve().parents[1]
+ ids_path=root/"search-console-affected-job-ids.json"
+ with ids_path.open(encoding="utf-8") as handle:
+  id_manifest=json.load(handle)
+ ids=id_manifest.get("active_job_ids") if isinstance(id_manifest,dict) else None
+ if not isinstance(ids,list) or len(ids)!=56 or len(set(ids))!=56:
+  raise RuntimeError("The Search Console repair manifest must contain exactly 56 unique active job IDs.")
+ market_by_code={item["code"]:item for item in load_markets()}
+ params=urllib.parse.urlencode({
+  "select":"id,title,company,location,country_code,employment_type,category,summary,responsibilities,requirements,company_info,source_url,expires_at",
+  "id":"in.("+",".join(ids)+")",
+  "status":"eq.published",
+  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
+  "order":"country_code.asc,title.asc"
+ })
+ request=urllib.request.Request(TABLE+"?"+params,headers={
+  "apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"
+ })
+ with urllib.request.urlopen(request,timeout=60) as response:
+  rows=json.loads(response.read())
+ if not isinstance(rows,list):
+  raise RuntimeError("Supabase returned an invalid affected-job list.")
+ print("SEARCH CONSOLE CONTENT REPAIR | expected active IDs:",len(ids),"| currently published and unexpired:",len(rows))
+ missing=sorted(set(ids)-{str(row.get("id")) for row in rows})
+ if missing:
+  print("SEARCH CONSOLE CONTENT REPAIR | not eligible / missing / expired:",len(missing),missing)
+ if not rows:
+  raise RuntimeError("No active affected job pages were returned by Supabase.")
+ updated=unchanged=source_missing=lookup_closed=lookup_unknown=failed=0
+ type_updated=0
+ report=[]
+ for index,row in enumerate(rows,1):
+  job_id=str(row.get("id") or "")
+  title=str(row.get("title") or "").strip()
+  source_url=str(row.get("source_url") or "").strip()
+  country_code=str(row.get("country_code") or "").strip().upper()
+  market=market_by_code.get(country_code)
+  if not market:
+   failed+=1
+   print("INDEXING REPAIR SKIP | missing market metadata |",job_id,title,country_code)
+   continue
+  source_job=None
+  source_text=""
+  source_type=""
+
+  if "jobicy.com/jobs/" in source_url.lower():
+   time.sleep(0.15)
+   try:
+    source_job,error=_jobicy_single_lookup(source_url)
+   except Exception as source_error:
+    source_job=None
+    error="Jobicy source request failed: "+str(source_error)[:180]
+   if not source_job:
+    if "HTTP 410" in error:
+     lookup_closed+=1
+    else:
+     lookup_unknown+=1
+    print("INDEXING REPAIR SOURCE UNAVAILABLE |",job_id,title,error)
+    # Do not alter a published listing on an unknown or failed source response.
+    continue
+   source_title=str(source_job.get("jobTitle") or "").strip()
+   source_company=str(source_job.get("companyName") or "").strip()
+   if source_title and clean_job_title(source_title).casefold()!=clean_job_title(title).casefold():
+    print("INDEXING REPAIR SOURCE MISMATCH | keeping existing job unchanged |",job_id,title,"=>",source_title)
+    failed+=1
+    continue
+   if source_company and row.get("company") and source_company.casefold()!=str(row.get("company")).casefold():
+    print("INDEXING REPAIR EMPLOYER MISMATCH | keeping existing employer |",job_id,row.get("company"),"=>",source_company)
+   description=_indexing_plain_text(source_job.get("jobDescription") or "")
+   excerpt=_indexing_plain_text(source_job.get("jobExcerpt") or "")
+   job_types=source_job.get("jobType") if isinstance(source_job.get("jobType"),list) else []
+   job_level=str(source_job.get("jobLevel") or "").strip()
+   industries=source_job.get("jobIndustry") if isinstance(source_job.get("jobIndustry"),list) else []
+   source_text=(
+    "Original public vacancy source: Jobicy\n"
+    "Job title: "+(source_title or title)+"\n"
+    "Employer: "+(source_company or str(row.get("company") or ""))+"\n"
+    "Location and remote eligibility: "+str(source_job.get("jobGeo") or row.get("location") or "")+"\n"
+    "Employment type stated by source: "+(", ".join(str(x) for x in job_types) or "not supplied")+"\n"
+    "Seniority stated by source: "+(job_level or "not supplied")+"\n"
+    "Industry stated by source: "+(", ".join(str(x) for x in industries) or str(row.get("category") or ""))+"\n"
+    "Source publication date: "+str(source_job.get("pubDate") or "not supplied")+"\n"
+    "Source excerpt: "+excerpt+"\n"
+    "Full original vacancy description: "+description+"\n"
+   )
+   source_type="Jobicy single-job API"
+  elif "myjobmag.co.ke" in source_url.lower():
+   try:
+    document,parser=fetch_kenya_source_page(source_url)
+    if parser and len(" ".join(parser.text))>120:
+     source_text=(
+      "Original Kenya vacancy source page: MyJobMag Kenya\n"
+      "Job title: "+title+"\nEmployer: "+str(row.get("company") or "")+"\n"
+      "Advert location: "+str(row.get("location") or "")+"\n"
+      "Original job advert content: "+" ".join(parser.text)+"\n"
+     )
+     source_type="MyJobMag original advert"
+   except Exception as source_error:
+    print("INDEXING REPAIR KENYA SOURCE FETCH ERROR",job_id,str(source_error)[:180])
+  else:
+   print("INDEXING REPAIR UNKNOWN SOURCE TYPE |",job_id,source_url)
+   source_missing+=1
+
+  current_duties=row.get("responsibilities") if isinstance(row.get("responsibilities"),list) else []
+  current_requirements=row.get("requirements") if isinstance(row.get("requirements"),list) else []
+  if not source_text:
+   # Preserve current source-derived duties and qualifications as the fallback evidence.
+   source_text=(
+    "Source-backed job facts already stored on the job board.\n"
+    "Job title: "+title+"\nEmployer: "+str(row.get("company") or "")+"\n"
+    "Location: "+str(row.get("location") or "")+"\n"
+    "Existing summary: "+str(row.get("summary") or "")+"\n"
+    "Existing responsibilities: "+"; ".join(str(x) for x in current_duties)+"\n"
+    "Existing requirements: "+"; ".join(str(x) for x in current_requirements)+"\n"
+   )
+   source_type=source_type or "existing source-derived job fields"
+
+  source_text+=(
+   "\nAlready published role facts to preserve and cross-check:\n"
+   "Responsibilities: "+"; ".join(str(x) for x in current_duties)+"\n"
+   "Requirements: "+"; ".join(str(x) for x in current_requirements)+"\n"
+   "Existing short summary: "+str(row.get("summary") or "")+"\n"
+   "IMPORTANT: write a distinctive, applicant-useful two-sentence summary between 150 and 220 characters when the source facts support it. Explain the actual work and one or two important qualifications. Do not add invented pay, location, seniority, benefits, schedule, eligibility or employer claims. Never mention the source website or provide its URL."
+  )
+  extracted={}
+  try:
+   extracted=ai_extract(title,source_url,source_text,market,[])
+  except Exception as model_error:
+   print("INDEXING REPAIR MODEL FALLBACK |",job_id,title,str(model_error)[:220])
+  summary=_usable_indexing_summary(extracted.get("summary"),title)
+  if not summary:
+   summary=_usable_indexing_summary(_grounded_summary_fallback(row),title)
+  if not summary:
+   failed+=1
+   print("INDEXING REPAIR NO VERIFIED SUMMARY |",job_id,title,"source:",source_type)
+   continue
+  patch={"summary":summary}
+  old_type=str(row.get("employment_type") or "")
+  if old_type in ("","To be confirmed","Unspecified") and source_job:
+   raw_type=" ".join(str(value) for value in (source_job.get("jobType") or [])).lower()
+   if "full" in raw_type:
+    patch["employment_type"]="Full-time"
+   elif "part" in raw_type:
+    patch["employment_type"]="Part-time"
+   elif "contract" in raw_type or "freelance" in raw_type:
+    patch["employment_type"]="Contract"
+   if "employment_type" in patch:
+    type_updated+=1
+  try:
+   if summary!=str(row.get("summary") or "") or "employment_type" in patch:
+    patch_kenya_job_row(row,patch)
+    updated+=1
+    print("INDEXING REPAIR UPDATED",index,"/",len(rows),"|",title,"| summary_chars",len(summary),"| source",source_type)
+   else:
+    unchanged+=1
+   report.append({"id":job_id,"title":title,"summary_characters":len(summary),"source":source_type,"updated":summary!=str(row.get("summary") or "")})
+  except Exception as update_error:
+   failed+=1
+   print("INDEXING REPAIR UPDATE ERROR |",job_id,title,str(update_error)[:220])
+ print(
+  "SEARCH CONSOLE CONTENT REPAIR COMPLETE"
+  " | fetched="+str(len(rows))+
+  " | updated="+str(updated)+
+  " | unchanged="+str(unchanged)+
+  " | employment_types_confirmed="+str(type_updated)+
+  " | source_missing="+str(source_missing)+
+  " | source_closed="+str(lookup_closed)+
+  " | source_unknown="+str(lookup_unknown)+
+  " | failed="+str(failed)
+ )
+ summary_path=pathlib.Path(os.getenv("GITHUB_STEP_SUMMARY","/tmp/search-console-repair-summary.md"))
+ try:
+  with summary_path.open("a",encoding="utf-8") as handle:
+   handle.write("## Search Console job-content repair\n\n")
+   handle.write(f"- Active affected records inspected: {len(rows)}\n")
+   handle.write(f"- Job descriptions updated: {updated}\n")
+   handle.write(f"- Employment types confirmed from source: {type_updated}\n")
+   handle.write(f"- Unchanged: {unchanged}\n")
+   handle.write(f"- Source lookup closed: {lookup_closed}; unknown/unavailable: {lookup_unknown}; failed: {failed}\n\n")
+   handle.write("| Job | New summary length | Source | Updated |\n|---|---:|---|---|\n")
+   for item in report:
+    handle.write("| "+item["title"].replace("|","/")+" | "+str(item["summary_characters"])+" | "+item["source"]+" | "+str(item["updated"])+" |\n")
+ except Exception as report_error:
+  print("INDEXING REPAIR SUMMARY WRITE WARNING",str(report_error)[:180])
+ if failed or lookup_unknown or source_missing:
+  print("SEARCH CONSOLE REPAIR NOTE | Check the per-job results before requesting Google validation.")
+
+
 def main():
  mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
  if mode=="enrich_existing":
   enrich_existing_kenya_job_details()
+  return
+ if mode=="repair_search_console_indexing":
+  repair_search_console_indexing_content()
   return
  if mode=="collect_kenya":
   collect_kenya_staging()
@@ -1642,7 +1954,7 @@ def main():
   scan_country_worker()
   return
  if mode not in ("legacy","publish"):
-  raise RuntimeError("SCOUT_MODE must be collect_kenya, publish_kenya, scan, publish or legacy.")
+  raise RuntimeError("SCOUT_MODE must be repair_search_console_indexing, collect_kenya, publish_kenya, scan, publish or legacy.")
  all_markets=load_markets()
  source_catalogue,source_slugs=load_job_sources()
  markets=[market for market in all_markets if market["code"] in source_slugs]
