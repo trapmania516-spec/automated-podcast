@@ -155,13 +155,13 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   html = html.replace('Explore casual, part-time and entry-level opportunities in the country you select.', 'Explore published vacancies in '+esc(name)+'. This feed is limited to local listings assigned to this country.');
   html = html.replace('New opportunities, updated often', 'Local listings for '+esc(name));
   html = html.replace('A MORE HUMAN JOB SEARCH', 'A LOCAL JOB SEARCH IN '+esc(name.toUpperCase()));
-  html = html.replace('<div class="section-kicker">YOUR WORLDWIDE JOB SEARCH</div>', '<div class="section-kicker">LOCAL JOB SEARCH · '+esc(name.toUpperCase())+'</div>');
-  html = html.replace('<h2 id="seo-content-title">Find job vacancies around the world</h2>', '<h2 id="seo-content-title">Find current jobs in '+esc(name)+'</h2>');
+  html = html.replace('<div class="section-kicker">KENYA-FIRST JOB SEARCH</div>', '<div class="section-kicker">LOCAL JOB SEARCH · '+esc(name.toUpperCase())+'</div>');
+  html = html.replace('<h2 id="seo-content-title">Find jobs in Kenya and selected international markets</h2>', '<h2 id="seo-content-title">Find current jobs in '+esc(name)+'</h2>');
   html = html.replace(/<p class="seo-intro">[\s\S]*?<\/p>/, '<p class="seo-intro">'+esc(localIntro)+'</p>');
   const categoryLink = isKenya && nairobiJobs.length >= 3 ? '<a class="seo-country-category" href="/jobs-in-nairobi/">Jobs in Nairobi (' + nairobiJobs.length + ')</a>' : "";
   const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+categoryLink+'</div></div>\n        ';
   html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
-  html = html.replace('Browse all current jobs worldwide →', 'Browse jobs in '+esc(name)+' →');
+  html = html.replace('Browse current jobs in Kenya →', 'Browse jobs in '+esc(name)+' →');
   html = html.replace(/href="\/jobs\/"/g, 'href="/'+code.toLowerCase()+'/#jobs"');
   html = html.replace('CASUAL JOBS IN KENYA AI CAREER ASSISTANT · INVITATION ONLY', 'CASUAL JOBS IN '+esc(name.toUpperCase())+' · AI CAREER ASSISTANT · INVITATION ONLY');
   html = html.replace(/<html lang="en">/,'<html lang="en-'+code.toLowerCase()+'">');
