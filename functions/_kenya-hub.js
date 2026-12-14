@@ -36,7 +36,7 @@ export const HUBS = {
     description: "Browse current casual and short-term jobs in Kenya. Check each vacancy's employer, location, terms and closing date. Applying is free.",
     h1: "Casual, temporary and part-time jobs in Kenya",
     intro: "Browse current casual, temporary and short-term work opportunities in Kenya. This page brings together eligible live vacancies and practical frontline roles. Check whether the advert describes the work as casual, temporary, part-time or contract; do not assume that the word casual means a particular pay rate or schedule.",
-    terms: /\b(casual|temporary|part[\s-]?time|short[\s-]?term|day worker|general worker|cleaner|steward|packer|loader|offloader|shop assistant|warehouse assistant|attendant|event assistant|delivery rider|motorbike courier|nanny|housekeeper|shamba boy|parking attendant)\b/i,
+    terms: /\\b(casual|temporary|part[\\s-]?time|short[\\s-]?term|weekend|seasonal|day worker)\\b/i,
     focus: "casual, temporary, part-time and short-term roles, without guessing the work terms"
   }
 };
@@ -87,14 +87,16 @@ function isNamedEntity(job) {
   return Boolean(name && !/^(employer not specified|not specified|confidential|unknown)$/i.test(name));
 }
 function traceableVerified(job) {
-  return Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && isNamedEntity(job));
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
+  return Boolean(job.source_verified && isNamedEntity(job) && (sourceType === "manual" || hasExternalSource));
 }
 function ownerMarkup(job) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
   const advertiser = String(job.advertiser || "").trim();
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
-  const badge = traceableVerified(job) ? '<span class="verified">✓ Verified source</span>' : '<span class="unverified">Source not linked</span>';
+  const badge = traceableVerified(job) ? '<span class="verified">✓ Verified</span>' : '<span class="unverified">Source not linked</span>';
   if (owner === "recruiter") {
     return '<p class="employer">Recruitment advertiser: '+esc(advertiser||company)+' '+badge+'</p>'+
       '<p class="owner-note">'+(advertiser&&company&&!sameName?'Hiring organisation named: '+esc(company):'Hiring employer not identified in the saved listing.')+'</p>';
@@ -181,7 +183,7 @@ export async function onRequestKenyaHub(context,slug) {
   if (!config) return new Response("Not found",{status:404});
   const query=new URL(SUPABASE_URL+"/rest/v1/jobs");
   query.search=new URLSearchParams({
-    select:"id,title,company,location,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,responsibilities,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,last_refreshed_at,expires_at",
+    select:"id,title,company,location,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,responsibilities,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,last_refreshed_at,expires_at",
     status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",
     order:"last_refreshed_at.desc.nullslast,created_at.desc",limit:"1000"
   }).toString();
