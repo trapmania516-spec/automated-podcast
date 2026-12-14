@@ -18,7 +18,7 @@ export const HUBS = {
     description: "Find Kenyan vacancies that explicitly state no previous experience is required. Check each recruiter, employer, location and on-the-job training details.",
     h1: "Jobs in Kenya with no previous experience required",
     intro: "These vacancies are included only when the saved job requirements explicitly state that previous experience is not required. Review the named employer or recruitment advertiser, confirmed work location, training details and other requirements before applying.",
-    terms: /\\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\\b/i,
+    terms: /\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\b/i,
     focus: "roles whose saved requirements explicitly say no previous experience is required"
   },
   "warehouse-jobs-kenya": {
@@ -45,7 +45,7 @@ export const HUBS = {
     description: "Browse current hospitality and event vacancies in Kenya, including kitchen support, stewards, waiters, event crew and restaurant roles.",
     h1: "Hospitality and event jobs in Kenya",
     intro: "Explore current hospitality, food-service and event-support roles in Kenya. Each vacancy shows the advertiser or hiring organisation recorded in the listing, the location supplied and the role requirements. Check shift details and pay only where the advert states them.",
-    terms: /\\b(hospitality|hotel|restaurant|waiter|waitress|steward|chef|cook|kitchen|barista|dishwasher|catering|event crew|event assistant|usher|stage hand|bar back|tent pitcher|chair arranger|butcher assistant)\\b/i,
+    terms: /\b(hospitality|hotel|restaurant|waiter|waitress|steward|chef|cook|kitchen|barista|dishwasher|catering|event crew|event assistant|usher|stage hand|bar back|tent pitcher|chair arranger|butcher assistant)\b/i,
     focus: "front-of-house, kitchen support and event operations"
   },
   "domestic-jobs-kenya": {
@@ -54,7 +54,7 @@ export const HUBS = {
     description: "Find current domestic, nanny, housekeeping and cleaning vacancies in Kenya. Review duties, employer identity and working location before applying.",
     h1: "Domestic and cleaning jobs in Kenya",
     intro: "Browse current housekeeping, nanny, home-support, facilities and cleaning roles. Check who is advertising the vacancy, whether the hiring household or organisation is identified, the duties, the actual work location and any live-in or schedule requirements supplied.",
-    terms: /\\b(nanny|house help|housekeeper|housekeeping|domestic|household|caregiver|cleaner|cleaning|mama fua|compound cleaner|hospital cleaner|office cleaner|school cleaner|window cleaner|carpet cleaner|garbage collector|fumigation helper|bush clearer)\\b/i,
+    terms: /\b(nanny|house help|housekeeper|housekeeping|domestic|household|caregiver|cleaner|cleaning|mama fua|compound cleaner|hospital cleaner|office cleaner|school cleaner|window cleaner|carpet cleaner|garbage collector|fumigation helper|bush clearer)\b/i,
     focus: "household, childcare, housekeeping and cleaning roles"
   },
   "delivery-driver-jobs-kenya": {
@@ -63,7 +63,7 @@ export const HUBS = {
     description: "Browse current driver, motorbike delivery and courier vacancies in Kenya. Check licence, vehicle and location requirements from the listing.",
     h1: "Driver, delivery and rider jobs in Kenya",
     intro: "Find current driver, motorbike rider, courier and delivery opportunities in Kenya. Check the stated licence class, vehicle requirements, work area, employment arrangement and compensation model before applying. Do not assume the advertiser provides a motorbike or fuel.",
-    terms: /\\b(driver|driving|delivery|motorbike|rider|courier|boda|taxi)\\b/i,
+    terms: /\b(driver|driving|delivery|motorbike|rider|courier|boda|taxi)\b/i,
     focus: "driver, motorbike rider, courier and delivery work"
   },
   "casual-jobs-in-kenya": {
@@ -72,7 +72,7 @@ export const HUBS = {
     description: "Browse current casual and short-term jobs in Kenya. Check each vacancy's employer, location, terms and closing date. Applying is free.",
     h1: "Casual, temporary and part-time jobs in Kenya",
     intro: "Browse current casual, temporary and short-term work opportunities in Kenya. This page brings together eligible live vacancies and practical frontline roles. Check whether the advert describes the work as casual, temporary, part-time or contract; do not assume that the word casual means a particular pay rate or schedule.",
-    terms: /\\b(casual|temporary|part[\\s-]?time|short[\\s-]?term|weekend|seasonal|day worker)\\b/i,
+    terms: /\b(casual|temporary|part[\s-]?time|short[\s-]?term|weekend|seasonal|day worker)\b/i,
     focus: "casual, temporary, part-time and short-term roles, without guessing the work terms"
   }
 };
@@ -88,7 +88,7 @@ export function matchesHubJob(job, slug) {
   ].join(" ");
   if (slug === "no-experience-jobs-kenya") {
     const requirements = Array.isArray(job.requirements) ? job.requirements.join(" ") : "";
-    return /\\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\\b/i.test(requirements);
+    return /\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\b/i.test(requirements);
   }
   if (slug === "casual-jobs-in-kenya") {
     // Do not infer casual work from roles such as cleaner, packer or loader.
