@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -150,12 +150,12 @@ function pageJsonLd(job) {
   const sourcePostedDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
+  const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
+  const traceableSource = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")));
+  const validHiringOwner = ownerType === "employer" || ownerType === "government";
   const jobPostingReady = Boolean(
-    type &&
-    job.title &&
-    job.company &&
-    job.location &&
-    hasSourcePostedDate &&
+    type && validHiringOwner && traceableSource &&
+    job.title && job.company && job.location && hasSourcePostedDate &&
     job.summary &&
     Array.isArray(job.responsibilities) && job.responsibilities.length &&
     Array.isArray(job.requirements) && job.requirements.length &&
@@ -224,12 +224,29 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const companyInfo = companyInfoText
     ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
-  // A non-placeholder employer name qualifies under the site owner’s verification rule.
-  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
-  const verifiedBadge = (job.source_verified || namedEmployer)
-    ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>'
+  const ownerTypeForDisplay = String(job.listing_owner_type || "unknown").toLowerCase();
+  const advertiserName = String(job.advertiser || "").trim();
+  const companyName = String(job.company || "Employer details not supplied").trim();
+  const sameAdvertiser = advertiserName && companyName && advertiserName.toLowerCase() === companyName.toLowerCase();
+  const namedSourceEntity = ownerTypeForDisplay === "recruiter" ? (advertiserName || companyName) : companyName;
+  const traceableVerification = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity));
+  const verifiedBadge = traceableVerification
+    ? '<span class="verified-badge" title="Named employer or recruitment advertiser appears in the saved source record" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Verified source</span>'
     : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
+  const ownerMarkup = ownerTypeForDisplay === "recruiter"
+    ? '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>" +
+      '<p class="owner-note">' + (advertiserName && companyName && !sameAdvertiser ? "Hiring organisation named in listing: " + escapeHtml(companyName) : "Hiring employer is not identified in the saved listing.") + "</p>"
+    : ownerTypeForDisplay === "government"
+      ? '<p class="employer">Government employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>"
+      : ownerTypeForDisplay === "employer"
+        ? '<p class="employer">Employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>" + (advertiserName && !sameAdvertiser ? '<p class="owner-note">Advertised by: ' + escapeHtml(advertiserName) + "</p>" : "")
+        : '<p class="employer">Listing contact: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>";
+  const locationEvidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+  const displayLocation = ownerTypeForDisplay === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(locationEvidence)
+    ? "Work location to be confirmed"
+    : location;
+  const sourceAttribution = advertiserName ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiserName) + "</p>" : "";
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
@@ -258,7 +275,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '.breadcrumbs{font-size:13px;color:#6a786b;margin:0 0 22px}.breadcrumbs a{color:#45654c;text-decoration:none}.breadcrumbs a:hover{text-decoration:underline}' +
     '.related-section{border-top:1px solid #e8ece6;margin-top:26px;padding-top:24px}.related-section h2{font-size:22px;margin:0 0 15px}.related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.related-grid article{background:#f7f9f5;border:1px solid #e4eae1;border-radius:12px;padding:14px}.related-grid h3{font-size:16px;margin:0 0 6px}.related-grid p{font-size:13px;color:#607163;margin:0 0 8px}.related-grid a{font-weight:700;color:#31563a;text-decoration:none}.related-all{margin:16px 0 0;font-weight:700}' +
     '.eyebrow{font-size:12px;letter-spacing:1.7px;font-weight:800;color:#66816d;text-transform:uppercase}.role-body h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-1.5px;margin:10px 0 8px}' +
-    '.employer{font-weight:700;color:#526b58;margin:0}.facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:20px 0;color:#425c49;font-weight:700}' +
+    '.employer{font-weight:700;color:#526b58;margin:0}.owner-note{font-size:13px;color:#68796b;margin:4px 0}.facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:20px 0;color:#425c49;font-weight:700}' +
     '.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}' +
     '.summary{font-size:18px;color:#455d4b;margin:24px 0}.salary{font-weight:800;font-size:17px;margin:15px 0;color:#243d2b}' +
     '.content-section{border-top:1px solid #e8ece6;padding:22px 0 2px}.content-section h2{font-size:21px;margin:0 0 10px}.content-section p{color:#4b5e50;margin:0 0 14px}.content-section ul{padding-left:22px;color:#4b5e50}.content-section li{padding:3px 0}' +
@@ -270,10 +287,11 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
-    "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + " " + verifiedBadge + premiumBadge + "</p>" +
-    '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
+    "<h1>" + escapeHtml(title) + "</h1>" + ownerMarkup + sourceAttribution +
+    '<div class="facts"><span>Work location: ' + escapeHtml(displayLocation) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
+    (postedDateLabel(job.source_posted_at) ? '<span>Originally published: ' + escapeHtml(postedDateLabel(job.source_posted_at)) + "</span>" : "") +
     (postedDateLabel(job.created_at) ? '<span>Added to Casual Jobs: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
-    (postedDateLabel(job.last_refreshed_at) ? '<span>Updated: ' + escapeHtml(postedDateLabel(job.last_refreshed_at)) + "</span>" : "") + "</div>" +
+    (postedDateLabel(job.last_refreshed_at) ? '<span>Last source check: ' + escapeHtml(postedDateLabel(job.last_refreshed_at)) + "</span>" : "") + "</div>" +
     '<div class="tags">' + category + employment + remote + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
     '<p class="summary">' + escapeHtml(description) + "</p>" +
