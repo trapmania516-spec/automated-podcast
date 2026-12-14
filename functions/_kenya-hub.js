@@ -81,7 +81,7 @@ function renderJob(job) {
   const detailUrl = "/jobs/"+encodeURIComponent(job.id);
   const image = safeImage(job.image_url);
   const verified = Boolean(job.source_verified || isNamedEmployer(job));
-  const noExperience = /\b(no (previous )?experience|required|experience not required|without experience|0 years? experience)\b/i
+  const noExperience = /\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\b/i
     .test([...(Array.isArray(job.requirements)?job.requirements:[]),job.summary||""].join(" "));
   const badge = verified
     ? '<span class="verified">✓ Verified</span>'
