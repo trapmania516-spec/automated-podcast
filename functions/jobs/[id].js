@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -151,7 +151,7 @@ function pageJsonLd(job) {
   const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
-  const traceableSource = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")));
+  const traceableSource = Boolean(job.source_verified && (String(job.source_type || "").toLowerCase() === "manual" || /^https:\/\//i.test(String(job.source_url || ""))));
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
   const jobPostingReady = Boolean(
     type && validHiringOwner && traceableSource &&
@@ -229,9 +229,11 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const companyName = String(job.company || "Employer details not supplied").trim();
   const sameAdvertiser = advertiserName && companyName && advertiserName.toLowerCase() === companyName.toLowerCase();
   const namedSourceEntity = ownerTypeForDisplay === "recruiter" ? (advertiserName || companyName) : companyName;
-  const traceableVerification = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity));
+  const sourceTypeForBadge = String(job.source_type || "").toLowerCase();
+  const hasExternalSourceForBadge = /^https:\/\//i.test(String(job.source_url || ""));
+  const traceableVerification = Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && (sourceTypeForBadge === "manual" || hasExternalSourceForBadge));
   const verifiedBadge = traceableVerification
-    ? '<span class="verified-badge" title="Named employer or recruitment advertiser appears in the saved source record" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Verified source</span>'
+    ? '<span class="verified-badge" title="Named employer or recruitment advertiser appears in the saved source record" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Verified</span>'
     : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   const ownerMarkup = ownerTypeForDisplay === "recruiter"
