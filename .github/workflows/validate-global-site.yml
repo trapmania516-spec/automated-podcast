@@ -367,7 +367,7 @@ jobs:
 
           for filename in (
               "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
-              "1886391a268c413a8ed70ee647da0932.txt",
+              "2bf3c9d1044b436f84da220a4e68b05e.txt",
               "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
