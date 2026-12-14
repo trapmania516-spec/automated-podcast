@@ -131,6 +131,10 @@ function pageJsonLd(job) {
 
   const type = employmentSchema(job.employment_type);
   if (type) jobPosting.employmentType = type;
+  if (job.expires_at) {
+    const expiry = new Date(job.expires_at);
+    if (!Number.isNaN(expiry.getTime())) jobPosting.validThrough = expiry.toISOString();
+  }
 
   // Do not publish JobPosting markup until the employment arrangement is confirmed.
   // A missing or placeholder type must not produce incomplete Google job structured data.
@@ -181,10 +185,11 @@ function pageJsonLd(job) {
   }).replace(/</g, "\\u003c");
 }
 
-function relatedJobsHtml(jobs, countryName, countryCode) {
+function relatedJobsHtml(jobs, countryName, countryCode, relatedHeading) {
   if (!Array.isArray(jobs) || !jobs.length) return "";
   const countryUrl = "/" + String(countryCode || "KE").toLowerCase() + "/";
-  return '<section class="related-section"><h2>More jobs in ' + escapeHtml(countryName) + '</h2><div class="related-grid">' +
+  const heading = relatedHeading || ("More jobs in " + countryName);
+  return '<section class="related-section"><h2>' + escapeHtml(heading) + '</h2><div class="related-grid">' +
     jobs.map(function (job) {
       const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
       return '<article><h3><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h3>' +
@@ -194,7 +199,7 @@ function relatedJobsHtml(jobs, countryName, countryCode) {
     '</div><p class="related-all"><a href="' + countryUrl + '">Browse all jobs in ' + escapeHtml(countryName) + ' →</a></p></section>';
 }
 
-function renderJobPage(job, relatedJobs) {
+function renderJobPage(job, relatedJobs, relatedHeading) {
   const title = String(job.title || "Job opportunity");
   const company = String(job.company || "Employer");
   const location = String(job.location || "");
@@ -331,44 +336,55 @@ export async function onRequest(context) {
     if (!job.country_name) job.country_name = job.country_code || "KE";
 
     let relatedJobs = [];
-    try {
+    let relatedHeading = "More jobs in " + countryName;
+    const fetchRelated = async function (filters) {
       const relatedUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-      const relatedParams = {
-        select: "id,title,company,location,category,summary",
+      relatedUrl.search = new URLSearchParams({
+        select: "id,title,company,location,category,summary,country_code",
         status: "eq.published",
-        country_code: "eq." + String(job.country_code || "KE"),
+        expires_at: "gt." + new Date().toISOString(),
         id: "neq." + id,
-        order: "created_at.desc",
-        limit: "4"
-      };
-      if (job.category) relatedParams.category = "eq." + job.category;
-      relatedUrl.search = new URLSearchParams(relatedParams).toString();
+        order: "last_refreshed_at.desc",
+        limit: "4",
+        ...filters
+      }).toString();
       const relatedResponse = await fetch(relatedUrl.toString(), {
         headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
       });
-      if (relatedResponse.ok) relatedJobs = await relatedResponse.json();
-      if (!Array.isArray(relatedJobs)) relatedJobs = [];
-      if (!relatedJobs.length) {
-        const fallbackUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-        fallbackUrl.search = new URLSearchParams({
-          select: "id,title,company,location,category,summary",
-          status: "eq.published",
+      if (!relatedResponse.ok) return [];
+      const result = await relatedResponse.json();
+      return Array.isArray(result) ? result : [];
+    };
+    try {
+      // Prefer matching vacancies in the same country.
+      if (job.category) {
+        relatedJobs = await fetchRelated({
           country_code: "eq." + String(job.country_code || "KE"),
-          id: "neq." + id,
-          order: "created_at.desc",
-          limit: "4"
-        }).toString();
-        const fallbackResponse = await fetch(fallbackUrl.toString(), {
-          headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
+          category: "eq." + job.category
         });
-        if (fallbackResponse.ok) relatedJobs = await fallbackResponse.json();
-        if (!Array.isArray(relatedJobs)) relatedJobs = [];
+      }
+      if (relatedJobs.length) {
+        relatedHeading = "More " + String(job.category || "similar") + " jobs in " + countryName;
+      } else {
+        // Thin country feeds still need crawlable paths to similar active vacancies.
+        if (job.category) {
+          relatedJobs = await fetchRelated({category: "eq." + job.category});
+          if (relatedJobs.length) relatedHeading = "More " + String(job.category) + " opportunities";
+        }
+        if (!relatedJobs.length) {
+          relatedJobs = await fetchRelated({country_code: "eq." + String(job.country_code || "KE")});
+          if (relatedJobs.length) relatedHeading = "More jobs in " + countryName;
+        }
+        if (!relatedJobs.length) {
+          relatedJobs = await fetchRelated({});
+          if (relatedJobs.length) relatedHeading = "More current job opportunities";
+        }
       }
     } catch (_) {
       relatedJobs = [];
     }
 
-    return htmlResponse(renderJobPage(job, relatedJobs), 200, {
+    return htmlResponse(renderJobPage(job, relatedJobs, relatedHeading), 200, {
       "Cache-Control": "public, max-age=60, s-maxage=180",
       "Vary": "Accept-Encoding"
     });
