@@ -113,7 +113,6 @@ function pageJsonLd(job) {
     "@type": "JobPosting",
     "title": job.title,
     "description": description,
-    "datePosted": new Date(job.created_at).toISOString(),
     "identifier": {
       "@type": "PropertyValue",
       "name": job.company,
@@ -130,13 +129,16 @@ function pageJsonLd(job) {
   };
 
   const type = employmentSchema(job.employment_type);
+  if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
   if (type) jobPosting.employmentType = type;
   if (job.expires_at) {
     const expiry = new Date(job.expires_at);
     if (!Number.isNaN(expiry.getTime())) jobPosting.validThrough = expiry.toISOString();
   }
 
-  // Do not publish JobPosting markup until the employment arrangement is confirmed.
+  // Do not publish JobPosting markup until required role details and the genuine
+  // original vacancy publication date are available. created_at records ingestion
+  // into Casual Jobs, not the employer's original posting date.
   // A missing or placeholder type must not produce incomplete Google job structured data.
   // Google does not allow incomplete job descriptions in its job-search feature.
   // Keep JobPosting markup off listings that openly disclose missing employer details.
@@ -146,12 +148,14 @@ function pageJsonLd(job) {
     Array.isArray(job.requirements) ? job.requirements.join(" ") : ""
   ].join(" ").toLowerCase();
   const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided)\b/.test(completenessText);
+  const sourcePostedDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
+  const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
   const jobPostingReady = Boolean(
     type &&
     job.title &&
     job.company &&
     job.location &&
-    job.created_at &&
+    hasSourcePostedDate &&
     job.summary &&
     Array.isArray(job.responsibilities) && job.responsibilities.length &&
     Array.isArray(job.requirements) && job.requirements.length &&
@@ -220,8 +224,8 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const companyInfo = companyInfoText
     ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
-  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
-  const verifiedBadge = (job.source_verified || namedEmployer)
+  // A named company or advertiser is not, by itself, evidence of source verification.
+  const verifiedBadge = job.source_verified === true
     ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>'
     : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
@@ -267,7 +271,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
     "<h1>" + escapeHtml(title) + "</h1><p class=\"employer\">" + escapeHtml(company) + " " + verifiedBadge + premiumBadge + "</p>" +
     '<div class="facts"><span>Location: ' + escapeHtml(location) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
-    (postedDateLabel(job.created_at) ? '<span>Posted: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
+    (postedDateLabel(job.created_at) ? '<span>Added to Casual Jobs: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
     (postedDateLabel(job.last_refreshed_at) ? '<span>Updated: ' + escapeHtml(postedDateLabel(job.last_refreshed_at)) + "</span>" : "") + "</div>" +
     '<div class="tags">' + category + employment + remote + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
