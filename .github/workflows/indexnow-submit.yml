@@ -22,6 +22,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import re
           import time
           import urllib.error
           import urllib.request
@@ -60,10 +61,10 @@ jobs:
 
           verify_www_redirect()
 
-          def fetch(url, stage):
+          def fetch(url, stage, user_agent="CasualJobsKenya-IndexNow/1.0"):
               request = urllib.request.Request(
                   url,
-                  headers={"User-Agent": "CasualJobsKenya-IndexNow/1.0"},
+                  headers={"User-Agent": user_agent},
               )
               with urllib.request.urlopen(request, timeout=25) as response:
                   content = response.read()
@@ -150,7 +151,55 @@ jobs:
               raise SystemExit("USA page canonical URL is not self-referencing on the apex domain.")
           print("USA country page indexability and canonical verified.")
 
-          job_urls = [url for url in urls if "/jobs/" in url]
+          # Prove that AI-search crawlers receive a Kenya-first server-rendered page at the root.
+          for crawler in ("OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"):
+              root_html = fetch(base + "/", f"{crawler} root response", crawler).decode("utf-8", errors="replace").lower()
+              if 'rel="canonical" href="https://casualjobskenya.co.ke/ke/"' not in root_html:
+                  raise SystemExit(f"{crawler} must receive the Kenya-first canonical root response.")
+              if "find jobs in kenya today" not in root_html:
+                  raise SystemExit(f"{crawler} must receive the server-rendered Kenya homepage at /.")
+              if "location:" in root_html and "302" in root_html:
+                  raise SystemExit(f"{crawler} appears to have been redirected away from the Kenya-first response.")
+          print("ChatGPT, Perplexity and Claude search crawler root responses verified.")
+
+          # Verify the new Kenya evidence pages are live, indexable and present in the sitemap.
+          required_kenya_pages = {
+              "/kenya-job-market-snapshot/": ("Kenya Job Market Snapshot", "Dataset"),
+              "/how-we-verify-jobs/": ("How Casual Jobs in Kenya Checks Job Listings", "employer"),
+              "/how-to-check-job-adverts-kenya/": ("How to Check if a Job Advert Is Genuine in Kenya", "NEA"),
+              "/entry-level-jobs-kenya/": ("Entry-level jobs in Kenya", "matching active"),
+              "/no-experience-jobs-kenya/": ("Jobs in Kenya with no previous experience required", "matching active"),
+              "/warehouse-jobs-kenya/": ("Warehouse and packing jobs in Kenya", "matching active"),
+              "/supermarket-jobs-kenya/": ("Supermarket and retail jobs in Kenya", "matching active"),
+              "/hospitality-jobs-kenya/": ("Hospitality and event jobs in Kenya", "matching active"),
+              "/domestic-jobs-kenya/": ("Domestic and cleaning jobs in Kenya", "matching active"),
+              "/delivery-driver-jobs-kenya/": ("Driver, delivery and rider jobs in Kenya", "matching active"),
+          }
+          for path, markers in required_kenya_pages.items():
+              page_html = fetch(base + path, f"Kenya GEO page {path}").decode("utf-8", errors="replace").lower()
+              if f'rel="canonical" href="{base}{path}"' not in page_html:
+                  raise SystemExit(f"{path} is missing its canonical URL.")
+              if 'name="robots" content="noindex' in page_html:
+                  raise SystemExit(f"{path} should have enough live inventory to be indexable.")
+              for marker in markers:
+                  if marker.lower() not in page_html:
+                      raise SystemExit(f"{path} is missing its expected content marker: {marker}")
+              if base + path not in urls:
+                  raise SystemExit(f"{path} is missing from the live sitemap.")
+          print(f"Verified {len(required_kenya_pages)} Kenya-first GEO pages are live, canonical, indexable and in the sitemap.")
+
+          # Keep weak casual-job pages out of the index until the saved listings explicitly support those work terms.
+          casual_html = fetch(base + "/casual-jobs-in-kenya/", "Casual jobs evidence gate").decode("utf-8", errors="replace").lower()
+          casual_noindex = 'name="robots" content="noindex,follow"' in casual_html
+          casual_in_sitemap = base + "/casual-jobs-in-kenya/" in urls
+          if casual_noindex == casual_in_sitemap:
+              raise SystemExit("Casual jobs page must be noindex and absent from the sitemap, or indexable and included together.")
+          print("Casual-jobs indexing follows the live evidence threshold.")
+
+          job_urls = [
+              url for url in urls
+              if re.search(r"/jobs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", url, re.I)
+          ]
           if not job_urls:
               raise SystemExit("The production sitemap contains no job detail URLs.")
           sample_job_html = fetch(job_urls[0], "Sample job detail page").decode("utf-8", errors="replace").lower()
