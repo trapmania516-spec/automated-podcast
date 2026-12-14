@@ -965,6 +965,7 @@ def publish(j,url,market,source_text=""):
   "responsibilities":[str(x) for x in j.get("responsibilities",[])][:8],
   "requirements":[str(x) for x in j.get("requirements",[])][:8],
   "company_info":str(j.get("company_info") or "Vacancy sourced from a public listing. Applicants apply through Casual Jobs; the site administrator forwards applications to the employer.")[:2000],
+  "source_posted_at":parse_source_publication_date(j.get("source_posted_at")) or None,
   "status":"published","source_type":"ai_assisted","source_url":url,"image_url":img
  }
  req=urllib.request.Request(TABLE,data=json.dumps(row).encode(),headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=representation"},method="POST")
@@ -1064,7 +1065,8 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   source_name=str(item.get("source_name") or "Jobicy")
   source_credit="Source: "+source_name+". Original listing: "+final
   if source_credit not in company_info:company_info=source_credit+". "+company_info
-  source_date=str(item.get("source_published_date") or "").strip()
+  source_date=parse_source_publication_date(item.get("source_published_date") or j.get("source_posted_at"))
+  j["source_posted_at"]=source_date or None
   if source_date and source_date not in company_info:
    company_info+=" Original source publication date: "+source_date+"."
   j["company_info"]=company_info[:2000]
@@ -1186,7 +1188,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
   return
  code=str(country_code or "KE").strip().upper()
  params=urllib.parse.urlencode({
-  "select":"id,source_url,title,status,company,is_premium,last_refreshed_at,created_at",
+  "select":"id,source_url,source_posted_at,title,status,company,is_premium,last_refreshed_at,created_at",
   "country_code":"eq."+code,
   "status":"in.(published,closed)",
   "order":"last_refreshed_at.asc"
@@ -1238,6 +1240,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
     return row,"unverified","source page unavailable at freshness check",{
      "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
     }
+   source_date=extract_kenya_source_publication_date(document,parser)
    available,note,deadline=kenya_job_availability(document,parser)
    if not available:
     return row,"closed",note,{
@@ -1247,6 +1250,8 @@ def refresh_published_kenya_jobs(country_code="KE"):
     "last_refreshed_at":now.isoformat(),
     "expires_at":(now+timedelta(days=freshness_days)).isoformat()
    }
+   if source_date and source_date != str(row.get("source_posted_at") or ""):
+    patch["source_posted_at"]=source_date
    if row.get("status")=="closed":
     patch["status"]="published"
    current_title=str(row.get("title") or "").strip()
