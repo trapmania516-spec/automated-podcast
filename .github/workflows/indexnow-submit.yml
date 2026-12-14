@@ -27,7 +27,7 @@ jobs:
           import urllib.request
           import xml.etree.ElementTree as ET
 
-          key = "1886391a268c413a8ed70ee647da0932"
+          key = "2bf3c9d1044b436f84da220a4e68b05e"
           base = "https://casualjobskenya.co.ke"
           key_url = f"{base}/{key}.txt"
           pages_dev_key_url = f"https://workwell-764.pages.dev/{key}.txt"
