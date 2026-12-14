@@ -16,6 +16,22 @@ function tally(rows,field) {
 function dateText(value) {
   return new Intl.DateTimeFormat("en-KE",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Nairobi"}).format(value);
 }
+function sourceDomain(value) {
+  try { return new URL(String(value || "")).hostname.toLowerCase().replace(/^www\\./,""); }
+  catch (_) { return ""; }
+}
+function sourceBreakdown(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    const host = sourceDomain(row.source_url);
+    if (!host) continue;
+    const current = map.get(host) || {host,count:0,dated:0};
+    current.count += 1;
+    if (row.source_posted_at) current.dated += 1;
+    map.set(host,current);
+  }
+  return Array.from(map.values()).sort((a,b)=>b.count-a.count || a.host.localeCompare(b.host));
+}
 function page(rows) {
   const now=new Date();
   const total=rows.length;
@@ -26,6 +42,8 @@ function page(rows) {
   const allCategories=tally(rows,"category");
   const categories=allCategories.slice(0,12);
   const locations=tally(rows,"location").slice(0,12);
+  const sources=sourceBreakdown(rows);
+  const sourceRows=sources.slice(0,12).map(x=>'<tr><th scope="row">'+esc(x.host)+'</th><td>'+x.count+'</td><td>'+x.dated+'</td></tr>').join("");
   const categoryRows=categories.map(([name,count])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+count+'</td><td>'+pct(count,total)+'%</td></tr>').join("");
   const locationRows=locations.map(([name,count])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+count+'</td><td>'+pct(count,total)+'%</td></tr>').join("");
   const originalRatio=pct(withOriginalDate,total);
@@ -47,8 +65,10 @@ function page(rows) {
       {"@type":"PropertyValue","name":"Currently published Kenyan vacancies","value":total},
       {"@type":"PropertyValue","name":"Listings with a saved source URL","value":withSource},
       {"@type":"PropertyValue","name":"Listings with an original source publication date","value":withOriginalDate},
-      {"@type":"PropertyValue","name":"Distinct location labels in active listings","value":uniqueLocations}
-    ]
+      {"@type":"PropertyValue","name":"Distinct location labels in active listings","value":uniqueLocations},
+      {"@type":"PropertyValue","name":"Distinct source domains","value":sources.length}
+    ],
+    "measurementTechnique":"Counts of published, unexpired Kenyan vacancy rows in the Casual Jobs production database; source domains are extracted from saved source URLs."
   };
   return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta name="robots" content="index,follow,max-image-preview:large"><meta name="description" content="'+esc(description)+'">'+
@@ -64,6 +84,7 @@ function page(rows) {
     '<article class="metric"><strong>'+allCategories.length+'</strong><span>Distinct category labels</span></article>'+
     '<article class="metric"><strong>'+uniqueLocations+'</strong><span>Distinct location labels</span></article>'+
     '<article class="metric"><strong>'+withSource+'</strong><span>Listings with a saved source URL</span></article>'+
+    '<article class="metric"><strong>'+sources.length+'</strong><span>Distinct source domains</span></article>'+
     '</section>'+
     '<section class="section"><h2>Source and date coverage</h2><p>Source transparency is shown separately from job volume. An original source date is only displayed when a date was captured from the source record.</p>'+
     '<div class="coverage"><article><strong>'+withSource+' / '+total+' ('+sourceRatio+'%)</strong><span>Published listings with a saved source URL</span><div class="bar"><i style="width:'+sourceRatio+'%"></i></div></article>'+
@@ -71,6 +92,7 @@ function page(rows) {
     '<div class="caveat">'+genericLocation+' of '+total+' listings ('+pct(genericLocation,total)+'%) currently use the broad location label “Kenya” rather than a specific town or county. Check the individual advert for the confirmed work location; recruiter office locations may not be job locations.</div></section>'+
     '<div class="split"><section class="section"><h2>Most common job categories</h2><p>Counts use the category label saved on each currently published listing.</p><div class="table-wrap"><table><thead><tr><th>Category</th><th>Jobs</th><th>Share</th></tr></thead><tbody>'+categoryRows+'</tbody></table></div></section>'+
     '<section class="section"><h2>Locations appearing in listings</h2><p>Location labels are shown as stored. “Kenya” means the source did not provide a more specific location in the current record.</p><div class="table-wrap"><table><thead><tr><th>Location label</th><th>Jobs</th><th>Share</th></tr></thead><tbody>'+locationRows+'</tbody></table></div></section></div>'+
+    '<section class="section"><h2>Source domains used for vacancy records</h2><p>These domains are extracted from saved source URLs. A source domain is the publisher or page host captured for the vacancy; it is not automatically the hiring employer. “Original dates” counts rows with an original publication date saved from that source.</p><div class="table-wrap"><table><thead><tr><th>Source domain</th><th>Listings</th><th>With original date</th></tr></thead><tbody>'+sourceRows+'</tbody></table></div><p class="note">Some live listings are manually managed and do not have a public source URL. Those records are not included in this source-domain table.</p></section>'+
     '<section class="section"><h2>How to use this snapshot</h2><p>Job seekers can use these figures to see which types of vacancies currently appear on this site. Employers and recruiters can see the site’s inventory mix. For the role itself, rely on each vacancy’s source, location, experience requirements, working terms and dates.</p>'+
     '<p>The inventory changes when new listings are published, source checks close vacancies, or closing dates pass. A listing’s “Added to Casual Jobs” date is different from the original publication date.</p></section>'+
     '<nav class="links" aria-label="Kenya job search pages"><a href="/entry-level-jobs-kenya/">Entry-level jobs</a><a href="/warehouse-jobs-kenya/">Warehouse jobs</a><a href="/supermarket-jobs-kenya/">Supermarket jobs</a><a href="/casual-jobs-in-kenya/">Casual and flexible jobs</a><a href="/how-we-verify-jobs/">How jobs are verified</a></nav>'+
