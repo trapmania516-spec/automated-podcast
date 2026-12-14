@@ -47,8 +47,9 @@ function renderJob(job, country) {
     ownerMarkup = '<p class="employer">Listing contact: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>';
   }
   const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+  const rawLocation = String(job.location || "");
   const workLocation = owner === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)
-    ? "Work location to be confirmed" : String(job.location || "");
+    ? "Work location to be confirmed" : (/^kenya$/i.test(rawLocation.trim()) ? "Kenya (specific town not stated)" : rawLocation);
   const originalDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const publishedLabel = originalDate && !Number.isNaN(originalDate.getTime()) ? originalDate.toLocaleDateString("en-KE") : "";
   const addedLabel = job.created_at ? new Date(job.created_at).toLocaleDateString("en-KE") : "";
