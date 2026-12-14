@@ -37,8 +37,8 @@ function renderListing(job) {
   const detail = job.summary || "Read the job responsibilities and requirements.";
   const countryCode = String(job.country_code || "KE").toLowerCase();
   const countryName = job.country_name || countryCode.toUpperCase();
-  const namedEmployer = Boolean(job.company && !/^employer not specified$/i.test(String(job.company).trim()));
-  const verified = Boolean(job.source_verified || namedEmployer);
+  // Only an explicit source verification flag earns the blue Verified badge.
+  const verified = job.source_verified === true;
   const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#1688e8;color:#fff;font-size:9px">✓</span>Verified</span>' : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   const updated = formatDate(job.last_refreshed_at || job.created_at);
