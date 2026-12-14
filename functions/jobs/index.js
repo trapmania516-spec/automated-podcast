@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -39,7 +39,9 @@ function hasNamedSourceEntity(job) {
   return Boolean(name && !/^(employer not specified|not specified|confidential|unknown)$/i.test(name));
 }
 function hasTraceableVerification(job) {
-  return Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && hasNamedSourceEntity(job));
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
+  return Boolean(job.source_verified && hasNamedSourceEntity(job) && (sourceType === "manual" || hasExternalSource));
 }
 function jobOwnerMarkup(job) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
@@ -47,7 +49,7 @@ function jobOwnerMarkup(job) {
   const advertiser = String(job.advertiser || "").trim();
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const verified = hasTraceableVerification(job)
-    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified source</span>' : "";
+    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
   const premium = job.is_premium ? '<span class="premium-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   if (owner === "recruiter") {
     const recruiter = advertiser || company;
