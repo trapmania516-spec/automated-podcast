@@ -1160,6 +1160,12 @@ def daily_target_for(code):
  return DAILY_TARGET_PRIORITY.get(code,DAILY_TARGET_DEFAULT)
 
 def candidate_attempt_limit_for(code):
+ override=os.getenv("SCOUT_MAX_CANDIDATE_ATTEMPTS","").strip()
+ if override:
+  try:
+   return max(1,min(30,int(override)))
+  except ValueError:
+   raise RuntimeError("SCOUT_MAX_CANDIDATE_ATTEMPTS must be a positive integer.")
  return MAX_CANDIDATE_ATTEMPTS_PRIORITY if code in DAILY_TARGET_PRIORITY else MAX_CANDIDATE_ATTEMPTS_DEFAULT
 
 def patch_kenya_job_row(row,fields):
@@ -1666,6 +1672,19 @@ def main():
   return
 
  if mode=="publish":
+  publish_country=os.getenv("SCOUT_COUNTRY_CODE","").strip().upper()
+  if publish_country:
+   if publish_country not in ordered_country_codes:
+    raise RuntimeError("SCOUT_COUNTRY_CODE is not configured for publishing: "+publish_country)
+   ordered_country_codes=[publish_country]
+   daily_targets={publish_country:daily_target_for(publish_country)}
+   today_counts={publish_country:today_counts.get(publish_country,0)}
+   active_codes={publish_country} if today_counts[publish_country]<daily_targets[publish_country] else set()
+   if not active_codes:
+    print("COUNTRY DAILY TARGET ALREADY MET",publish_country,today_counts[publish_country],"/",daily_targets[publish_country])
+    return
+   remaining_total=max(0,daily_targets[publish_country]-today_counts[publish_country])
+   print("COUNTRY-ONLY PUBLISH MODE",publish_country,"daily target",daily_targets[publish_country])
   country_groups=load_scanned_country_candidates(ordered_country_codes)
  elif mode=="legacy":
   country_groups={market["code"]:[] for market in markets}
