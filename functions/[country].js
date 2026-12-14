@@ -194,6 +194,10 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   if (isKenya) {
     const hubLinks = [
       ["/entry-level-jobs-kenya/","Entry-level jobs","Beginner-friendly roles with clear requirements."],
+      ["/no-experience-jobs-kenya/","No-experience jobs","Only listings that explicitly say experience is not required."],
+      ["/hospitality-jobs-kenya/","Hospitality & events","Kitchen, restaurant, steward and event-support roles."],
+      ["/domestic-jobs-kenya/","Domestic & cleaning","Nanny, housekeeping and cleaning roles."],
+      ["/delivery-driver-jobs-kenya/","Driver & delivery","Driving, courier and motorbike rider vacancies."],
       ["/warehouse-jobs-kenya/","Warehouse & packing","Warehouse assistants, packers and loaders."],
       ["/supermarket-jobs-kenya/","Supermarket & retail","Cashier, shop assistant and merchandising roles."],
       ["/casual-jobs-in-kenya/","Casual jobs","Casual, temporary and short-term vacancies."],
