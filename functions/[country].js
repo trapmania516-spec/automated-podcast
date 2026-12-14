@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const MIN_INDEXABLE_COUNTRY_JOBS = 10;
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,last_refreshed_at,expires_at";
 
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -30,8 +30,10 @@ function renderJob(job, country) {
   const advertiser = String(job.advertiser || "").trim();
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
-  const verified = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity));
-  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified source</span>' : "";
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
+  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && (sourceType === "manual" || hasExternalSource));
+  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>' +
