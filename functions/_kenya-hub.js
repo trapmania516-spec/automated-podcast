@@ -12,6 +12,15 @@ export const HUBS = {
     terms: /\b(cleaner|cleaning|packer|packing|loader|offloader|off-loading|general worker|general labourer|labourer|shop assistant|sales assistant|warehouse assistant|steward|attendant|brand ambassador|parking attendant|day watch|housekeeper|nanny|shamba boy|kitchen assistant|shelf stacker|cashier)\b/i,
     focus: "starter roles, clear minimum requirements and opportunities where training is stated"
   },
+  "no-experience-jobs-kenya": {
+    title: "Jobs in Kenya That Do Not Require Previous Experience",
+    seoTitle: "No Experience Jobs in Kenya | Apply Free | Casual Jobs",
+    description: "Find Kenyan vacancies that explicitly state no previous experience is required. Check each recruiter, employer, location and on-the-job training details.",
+    h1: "Jobs in Kenya with no previous experience required",
+    intro: "These vacancies are included only when the saved job requirements explicitly state that previous experience is not required. Review the named employer or recruitment advertiser, confirmed work location, training details and other requirements before applying.",
+    terms: /\\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\\b/i,
+    focus: "roles whose saved requirements explicitly say no previous experience is required"
+  },
   "warehouse-jobs-kenya": {
     title: "Warehouse and Packing Jobs in Kenya",
     seoTitle: "Warehouse & Packing Jobs in Kenya | Casual Jobs",
@@ -29,6 +38,33 @@ export const HUBS = {
     intro: "Browse current supermarket and retail vacancies in Kenya, including cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the actual employer or recruiter shown, work location, experience requirements and application steps on each listing.",
     terms: /\b(supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail|sales assistant|sales attendant|shop attendant|store attendant|customer assistant)\b/i,
     focus: "frontline retail, supermarket operations, cashier and merchandising roles"
+  },
+  "hospitality-jobs-kenya": {
+    title: "Hospitality and Event Jobs in Kenya",
+    seoTitle: "Hospitality & Event Jobs in Kenya | Casual Jobs",
+    description: "Browse current hospitality and event vacancies in Kenya, including kitchen support, stewards, waiters, event crew and restaurant roles.",
+    h1: "Hospitality and event jobs in Kenya",
+    intro: "Explore current hospitality, food-service and event-support roles in Kenya. Each vacancy shows the advertiser or hiring organisation recorded in the listing, the location supplied and the role requirements. Check shift details and pay only where the advert states them.",
+    terms: /\\b(hospitality|hotel|restaurant|waiter|waitress|steward|chef|cook|kitchen|barista|dishwasher|catering|event crew|event assistant|usher|stage hand|bar back|tent pitcher|chair arranger|butcher assistant)\\b/i,
+    focus: "front-of-house, kitchen support and event operations"
+  },
+  "domestic-jobs-kenya": {
+    title: "Domestic and Cleaning Jobs in Kenya",
+    seoTitle: "Domestic & Cleaning Jobs in Kenya | Casual Jobs",
+    description: "Find current domestic, nanny, housekeeping and cleaning vacancies in Kenya. Review duties, employer identity and working location before applying.",
+    h1: "Domestic and cleaning jobs in Kenya",
+    intro: "Browse current housekeeping, nanny, home-support, facilities and cleaning roles. Check who is advertising the vacancy, whether the hiring household or organisation is identified, the duties, the actual work location and any live-in or schedule requirements supplied.",
+    terms: /\\b(nanny|house help|housekeeper|housekeeping|domestic|household|caregiver|cleaner|cleaning|mama fua|compound cleaner|hospital cleaner|office cleaner|school cleaner|window cleaner|carpet cleaner|garbage collector|fumigation helper|bush clearer)\\b/i,
+    focus: "household, childcare, housekeeping and cleaning roles"
+  },
+  "delivery-driver-jobs-kenya": {
+    title: "Driver, Delivery and Rider Jobs in Kenya",
+    seoTitle: "Driver & Delivery Rider Jobs in Kenya | Casual Jobs",
+    description: "Browse current driver, motorbike delivery and courier vacancies in Kenya. Check licence, vehicle and location requirements from the listing.",
+    h1: "Driver, delivery and rider jobs in Kenya",
+    intro: "Find current driver, motorbike rider, courier and delivery opportunities in Kenya. Check the stated licence class, vehicle requirements, work area, employment arrangement and compensation model before applying. Do not assume the advertiser provides a motorbike or fuel.",
+    terms: /\\b(driver|driving|delivery|motorbike|rider|courier|boda|taxi)\\b/i,
+    focus: "driver, motorbike rider, courier and delivery work"
   },
   "casual-jobs-in-kenya": {
     title: "Casual, Temporary and Part-Time Jobs in Kenya",
@@ -50,6 +86,10 @@ export function matchesHubJob(job, slug) {
     ...(Array.isArray(job.responsibilities) ? job.responsibilities : []),
     ...(Array.isArray(job.requirements) ? job.requirements : [])
   ].join(" ");
+  if (slug === "no-experience-jobs-kenya") {
+    const requirements = Array.isArray(job.requirements) ? job.requirements.join(" ") : "";
+    return /\\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\\b/i.test(requirements);
+  }
   if (slug === "casual-jobs-in-kenya") {
     // Do not infer casual work from roles such as cleaner, packer or loader.
     // The employer/source must explicitly describe the terms as casual, temporary,
@@ -153,7 +193,9 @@ function pageHtml(config,slug,jobs,indexable) {
   const count=jobs.length;
   const cards=count?jobs.map(renderJob).join(""):'<section class="empty"><h2>No matching live vacancies are currently published.</h2><p>Browse all <a href="/ke/">jobs in Kenya</a> and return to this page for new matching roles. Listings are shown only while they remain published and within their recorded expiry date.</p></section>';
   const noindex=indexable?"":"<meta name=\"robots\" content=\"noindex,follow\">";
-  const faq = slug==="entry-level-jobs-kenya"
+  const faq = slug==="no-experience-jobs-kenya"
+     ? '<section class="answer"><h2>How do I know a job truly requires no experience?</h2><p>This page includes listings only when their saved requirements explicitly state that previous experience is not required. Read the full requirements; an entry-level title alone does not mean no experience is needed.</p></section>'
+     : slug==="entry-level-jobs-kenya"
     ? '<section class="answer"><h2>Do entry-level jobs in Kenya require experience?</h2><p>Not always. Requirements differ by employer and vacancy. Only treat a role as requiring no prior experience when that exact condition appears in the job requirements. Read the listing before applying.</p></section>'
     : slug==="warehouse-jobs-kenya"
     ? '<section class="answer"><h2>What should I check before applying for warehouse work?</h2><p>Check the work location, shift, physical duties, experience and education requirements, and whether transport or protective equipment is mentioned. Do not assume these conditions when the employer has not stated them.</p></section>'
