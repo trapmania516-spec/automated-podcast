@@ -103,10 +103,25 @@ jobs:
               country_page = handle.read()
           assert '"@type":"JobPosting"' not in country_page, "Country listing pages must not contain JobPosting markup"
           assert '"@type":"ItemList"' in country_page, "Country listing pages must retain their ItemList schema"
+          assert "MIN_INDEXABLE_COUNTRY_JOBS = 10" in country_page, "Thin country feeds must remain out of the search index"
+          assert 'expires_at:"gt."+new Date().toISOString()' in country_page, "Country pages must only show active vacancies"
+          assert "jobs.length < MIN_INDEXABLE_COUNTRY_JOBS" in country_page, "Country feeds below the indexing threshold must use noindex"
+
+          with open("functions/sitemap.xml.js", encoding="utf-8") as handle:
+              sitemap_function = handle.read()
+          assert 'expires_at: "gt." + new Date().toISOString()' in sitemap_function, "Sitemap must only list active vacancies"
+          assert "MIN_INDEXABLE_COUNTRY_JOBS = 10" in sitemap_function, "Sitemap must omit thin country feeds"
+          assert "stats.count < MIN_INDEXABLE_COUNTRY_JOBS" in sitemap_function, "Country sitemap entries must meet the inventory threshold"
+          assert 'last_refreshed_at' in sitemap_function, "Sitemap lastmod must reflect listing refreshes"
+
+          with open("functions/_middleware.js", encoding="utf-8") as handle:
+              canonical_middleware = handle.read()
+          assert 'www.casualjobskenya.co.ke' in canonical_middleware and 'status: 301' in canonical_middleware, "www host must permanently redirect to apex domain"
 
           with open("functions/jobs/[id].js", encoding="utf-8") as handle:
               job_detail = handle.read()
           assert 'if (jobPostingReady) graph.unshift(jobPosting);' in job_detail, "JobPosting markup must be gated to complete individual job pages"
+          assert "function fitTitle(value, limit)" in job_detail, "Long job titles must remain specific in page titles"
 
           with open("functions/jobs/index.js", encoding="utf-8") as handle:
               public_jobs_index = handle.read()
@@ -122,6 +137,7 @@ jobs:
           assert "def load_job_sources():" in scout
           assert "def fetch_jobicy_jobs(" in scout
           assert "def prepare_jobicy_candidate(" in scout
+          assert "summary(150-220 chars when supported by the source" in scout, "Job summaries should be descriptive when source evidence supports it"
           assert "def fetch_kenya_source_jobs(" in scout and "def prepare_kenya_source_candidate(" in scout
           assert "def fetch_kenya_rss_source_jobs(" in scout and "ET.fromstring(raw)" in scout
           assert 'if source.get("kind")=="rss"' in scout and "robots_allows(url)" in scout
