@@ -1,0 +1,100 @@
+name: Kenya Job Posting Cron
+
+on:
+  schedule:
+    # Run every 10 minutes in Kenya time, offset from the top of the hour.
+    - cron: "7/10 * * * *"
+      timezone: "Africa/Nairobi"
+  workflow_dispatch:
+
+concurrency:
+  group: kenya-priority-job-publisher
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  kenya-job-scout:
+    name: Kenya — scan, verify and publish new vacancies
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan Kenyan sources and refresh existing listings
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: KE
+          SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py
+
+      - name: Check the Kenya scan result
+        id: candidates
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("scout-output/KE.json")
+          if not path.is_file():
+              raise SystemExit("Kenya scan did not create scout-output/KE.json")
+          with path.open(encoding="utf-8") as handle:
+              payload = json.load(handle)
+          if payload.get("country_code") != "KE":
+              raise SystemExit("Kenya scan artifact has the wrong country code")
+          if payload.get("scan_error"):
+              raise SystemExit("Kenya source scan failed: " + str(payload["scan_error"]))
+          candidates = payload.get("candidates")
+          if not isinstance(candidates, list):
+              raise SystemExit("Kenya scan candidate data is invalid")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("candidate_count=" + str(len(candidates)), file=output)
+              print("has_candidates=" + ("true" if candidates else "false"), file=output)
+          print("Kenya fresh source candidates:", len(candidates))
+          PY
+
+      - name: Restore free local AI model cache
+        if: steps.candidates.outputs.has_candidates == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .model-cache
+          key: job-scout-local-ai-models-v3
+          restore-keys: |
+            job-scout-local-ai-models-v2
+            qwen25-3b-instruct-q4km-v1
+
+      - name: Install CPU inference runtime only when candidates exist
+        if: steps.candidates.outputs.has_candidates == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Validate publisher syntax
+        run: python -m py_compile scripts/job_scout.py
+
+      - name: Publish up to six fresh Kenyan vacancies
+        if: steps.candidates.outputs.has_candidates == 'true'
+        env:
+          SCOUT_MODE: publish
+          SCOUT_COUNTRY_CODE: KE
+          SCOUT_MAX_CANDIDATE_ATTEMPTS: "6"
+          SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+        run: python -u scripts/job_scout.py
+
+      - name: Report an empty source scan
+        if: steps.candidates.outputs.has_candidates == 'false'
+        run: echo "No new eligible Kenyan vacancies were found. Existing listings were still checked for freshness."
