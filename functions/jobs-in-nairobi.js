@@ -26,15 +26,43 @@ function renderJob(job) {
     try { const parsed = new URL(String(job.image_url || "")); return parsed.protocol === "https:" ? parsed.href : ""; }
     catch (_) { return ""; }
   })();
+  const owner = String(job.listing_owner_type || "unknown").toLowerCase();
+  const company = String(job.company || "Employer details not supplied").trim();
+  const advertiser = String(job.advertiser || "").trim();
+  const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
+  const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const externalSource = /^https:\/\//i.test(String(job.source_url || ""));
+  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && (sourceType === "manual" || externalSource));
+  const badge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
+  let ownerMarkup;
+  if (owner === "recruiter") {
+    ownerMarkup = '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiser || company) + " " + badge + "</p>" +
+      '<p class="owner-note">' + (advertiser && company && !sameName ? "Hiring organisation named in listing: " + escapeHtml(company) : "Hiring employer not identified in the saved listing.") + "</p>";
+  } else if (owner === "government") {
+    ownerMarkup = '<p class="employer">Government employer: ' + escapeHtml(company) + " " + badge + "</p>";
+  } else if (owner === "employer") {
+    ownerMarkup = '<p class="employer">Employer: ' + escapeHtml(company) + " " + badge + "</p>" +
+      (advertiser && !sameName ? '<p class="owner-note">Advertised by: ' + escapeHtml(advertiser) + "</p>" : "");
+  } else {
+    ownerMarkup = '<p class="employer">Listing contact: ' + escapeHtml(advertiser || company) + " " + badge + "</p>";
+  }
+  const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+  const location = owner === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)
+    ? "Work location to be confirmed"
+    : (/^kenya$/i.test(String(job.location || "").trim()) ? "Kenya (specific town not stated)" : String(job.location || "Nairobi, Kenya"));
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : "", job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   return '<article class="job-card">' +
     (image ? '<a class="job-image-link" href="' + escapeHtml(url) + '"><img width="640" height="360" src="' + escapeHtml(image) + '" alt="' + escapeHtml(job.title) + '" loading="lazy"></a>' : "") +
     '<div class="job-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
-    '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
-    '<p class="employer">' + escapeHtml(job.company) + '</p><p class="location">' + escapeHtml(job.location || "Nairobi, Kenya") + '</p>' +
+    '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' + ownerMarkup +
+    '<p class="location">' + escapeHtml(location) + '</p>' +
+    (advertiser ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiser) + '</p>' : "") +
     '<p class="summary">' + escapeHtml(job.summary || "Review the job responsibilities and requirements before applying.") + '</p>' +
     '<div class="tags">' + tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>' +
-    '<div class="card-footer"><strong>' + escapeHtml(formatSalary(job)) + '</strong><span>Added to Casual Jobs ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
+    '<div class="card-footer"><strong>' + escapeHtml(formatSalary(job)) + '</strong><span>' +
+    (job.source_posted_at ? 'Originally published ' + escapeHtml(formatDate(job.source_posted_at)) + ' · ' : '') +
+    'Added ' + escapeHtml(formatDate(job.created_at)) + '</span></div>' +
     '<a class="details-link" href="' + escapeHtml(url) + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function collectionSchema(jobs) {
@@ -82,7 +110,7 @@ export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
   const url=new URL(SUPABASE_URL+"/rest/v1/jobs");
   url.search=new URLSearchParams({
-    select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,image_url,status,created_at,expires_at",
+    select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,expires_at",
     status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"200"
   }).toString();
   try {
