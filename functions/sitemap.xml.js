@@ -1,3 +1,4 @@
+import { HUBS, MIN_HUB_JOBS, matchesHubJob } from "./_kenya-hub.js";
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
@@ -21,7 +22,7 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,created_at,last_refreshed_at,country_code,location",
+    select: "id,title,category,employment_type,summary,responsibilities,requirements,created_at,last_refreshed_at,country_code,location",
     status: "eq.published",
     expires_at: "gt." + new Date().toISOString(),
     order: "last_refreshed_at.desc",
@@ -66,6 +67,7 @@ export async function onRequest(context) {
         return String(item.code || "").toUpperCase();
       }));
       const countryStats = new Map();
+      const kenyaHubCounts = new Map(Object.keys(HUBS).map(function (slug) { return [slug, 0]; }));
       for (const job of jobs) {
         const code = String(job.country_code || "").toUpperCase();
         if (!/^[A-Z]{2}$/.test(code) || !validCodes.has(code)) continue;
@@ -79,6 +81,11 @@ export async function onRequest(context) {
           if (date && !Number.isNaN(date.getTime()) && (!current.nairobiLatest || date > current.nairobiLatest)) current.nairobiLatest = date;
         }
         countryStats.set(code, current);
+        if (code === "KE") {
+          for (const hubSlug of Object.keys(HUBS)) {
+            if (matchesHubJob(job, hubSlug)) kenyaHubCounts.set(hubSlug, (kenyaHubCounts.get(hubSlug) || 0) + 1);
+          }
+        }
       }
 
       for (const entry of countryStats.entries()) {
@@ -100,6 +107,15 @@ export async function onRequest(context) {
           "</url>"
         );
       }
+
+      // Add focused Kenya job hubs only when each has a useful live vacancy feed.
+      for (const hubEntry of kenyaHubCounts.entries()) {
+        if (hubEntry[1] < MIN_HUB_JOBS) continue;
+        entries.push("<url><loc>" + SITE_URL + "/" + hubEntry[0] + "/</loc>" + latestLastmod + "</url>");
+      }
+
+      // The job-advert safety guide is evergreen editorial guidance with official references.
+      entries.push("<url><loc>" + SITE_URL + "/how-to-check-job-adverts-kenya/</loc>" + latestLastmod + "</url>");
     }
 
     for (const job of jobs) {
