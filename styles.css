@@ -301,3 +301,15 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 
 .premium-badge{display:inline-flex;align-items:center;white-space:nowrap;margin-left:5px;padding:3px 7px;border-radius:999px;border:1px solid #d8e6bd;background:#f2f8e8;color:#496c25;font:800 9px/1.2 "DM Sans",Arial,sans-serif;vertical-align:middle}
 .detail-company .premium-badge{font-size:9px}
+
+/* Kenya-first job hub links on the /ke/ landing page */
+.kenya-hub-section{margin:26px 0;padding:26px;background:#fff;border:1px solid #e2e9df;border-radius:18px}
+.kenya-hub-section h2{margin:6px 0 8px;color:#1c3829;font-family:Manrope,sans-serif;font-size:clamp(21px,3vw,29px);letter-spacing:-.7px}
+.kenya-hub-section>p{max-width:760px;color:#65736a;margin:0 0 17px;font-size:14px;line-height:1.7}
+.kenya-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.kenya-hub-card{display:flex;flex-direction:column;gap:5px;min-height:92px;padding:15px;border:1px solid #e3eae1;border-radius:12px;background:#fbfcfa;transition:border-color .2s,transform .2s}
+.kenya-hub-card:hover{border-color:#a9c899;transform:translateY(-2px)}
+.kenya-hub-card strong{color:#254c31;font-size:14px}
+.kenya-hub-card span{color:#6b786e;font-size:12px;line-height:1.5}
+@media(max-width:760px){.kenya-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.kenya-hub-grid{grid-template-columns:1fr}.kenya-hub-section{padding:19px}}
