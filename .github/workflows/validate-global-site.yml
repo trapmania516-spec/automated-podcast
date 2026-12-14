@@ -317,8 +317,13 @@ jobs:
               app_tracking = handle.read()
           assert "function recordVisitorHeartbeat()" in app_tracking and "casualJobsVisitorId.v1" in app_tracking
           assert 'count:existingApplicationCount,error:countError' in app_tracking
-          assert "You have reached the 2-application limit" in app_tracking
-          assert "Each job seeker account can submit a maximum of 2 applications." in app_tracking
+          assert "You currently have two applications awaiting a decision" in app_tracking
+          assert "You may have up to two applications awaiting a decision at a time" in app_tracking
+          assert 'in("status",["pending","reviewing"])' in app_tracking
+          assert 'gt("created_at",activeSince)' in app_tracking
+          with open("supabase/functions/workwell-ai-career-assistant/index.ts", encoding="utf-8") as handle:
+              ai_application_api = handle.read()
+          assert "remainingSlots" in ai_application_api and "application_limit_reached" in ai_application_api
           assert 'class="verified-badge"' in app_tracking, "Verified badge must be displayed on employer listings"
           assert "function premiumBadge(job)" in app_tracking and "isPremium:row.is_premium===true" in app_tracking
           assert "last_refreshed_at,expires_at" in app_tracking and "Updated today" in app_tracking
