@@ -336,7 +336,7 @@ export async function onRequest(context) {
     if (!job.country_name) job.country_name = job.country_code || "KE";
 
     let relatedJobs = [];
-    let relatedHeading = "More jobs in " + countryName;
+    let relatedHeading = "More current job opportunities";
     const fetchRelated = async function (filters) {
       const relatedUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
       relatedUrl.search = new URLSearchParams({
@@ -356,29 +356,15 @@ export async function onRequest(context) {
       return Array.isArray(result) ? result : [];
     };
     try {
-      // Prefer matching vacancies in the same country.
+      // A single category lookup links thin country pages to comparable live jobs worldwide.
       if (job.category) {
-        relatedJobs = await fetchRelated({
-          country_code: "eq." + String(job.country_code || "KE"),
-          category: "eq." + job.category
-        });
+        relatedJobs = await fetchRelated({category: "eq." + job.category});
+        if (relatedJobs.length) relatedHeading = "More " + String(job.category) + " opportunities";
       }
-      if (relatedJobs.length) {
-        relatedHeading = "More " + String(job.category || "similar") + " jobs in " + countryName;
-      } else {
-        // Thin country feeds still need crawlable paths to similar active vacancies.
-        if (job.category) {
-          relatedJobs = await fetchRelated({category: "eq." + job.category});
-          if (relatedJobs.length) relatedHeading = "More " + String(job.category) + " opportunities";
-        }
-        if (!relatedJobs.length) {
-          relatedJobs = await fetchRelated({country_code: "eq." + String(job.country_code || "KE")});
-          if (relatedJobs.length) relatedHeading = "More jobs in " + countryName;
-        }
-        if (!relatedJobs.length) {
-          relatedJobs = await fetchRelated({});
-          if (relatedJobs.length) relatedHeading = "More current job opportunities";
-        }
+      // Use one global fallback only when no same-category jobs exist.
+      if (!relatedJobs.length) {
+        relatedJobs = await fetchRelated({});
+        if (relatedJobs.length) relatedHeading = "More current job opportunities";
       }
     } catch (_) {
       relatedJobs = [];
