@@ -23,7 +23,8 @@ function page(rows) {
   const withOriginalDate=rows.filter(x=>x.source_posted_at).length;
   const genericLocation=rows.filter(x=>/^kenya$/i.test(String(x.location||"").trim())).length;
   const uniqueLocations=new Set(rows.map(x=>String(x.location||"").trim()).filter(Boolean)).size;
-  const categories=tally(rows,"category").slice(0,12);
+  const allCategories=tally(rows,"category");
+  const categories=allCategories.slice(0,12);
   const locations=tally(rows,"location").slice(0,12);
   const categoryRows=categories.map(([name,count])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+count+'</td><td>'+pct(count,total)+'%</td></tr>').join("");
   const locationRows=locations.map(([name,count])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+count+'</td><td>'+pct(count,total)+'%</td></tr>').join("");
@@ -60,7 +61,7 @@ function page(rows) {
     '<section class="hero"><div class="eyebrow">FIRST-PARTY PLATFORM DATA · KENYA</div><h1>Kenya job market snapshot</h1><p>A dated snapshot of Kenyan vacancies currently published on Casual Jobs. These figures describe this website’s live inventory, not every job or employer in Kenya.</p><div class="updated">Updated '+esc(dateText(now))+' · '+esc(now.toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Nairobi"}))+' East Africa Time</div></section>'+
     '<section class="metrics" aria-label="Live vacancy metrics">'+
     '<article class="metric"><strong>'+total+'</strong><span>Published Kenyan vacancies</span></article>'+
-    '<article class="metric"><strong>'+categories.length+'</strong><span>Top job categories shown</span></article>'+
+    '<article class="metric"><strong>'+allCategories.length+'</strong><span>Distinct category labels</span></article>'+
     '<article class="metric"><strong>'+uniqueLocations+'</strong><span>Distinct location labels</span></article>'+
     '<article class="metric"><strong>'+withSource+'</strong><span>Listings with a saved source URL</span></article>'+
     '</section>'+
