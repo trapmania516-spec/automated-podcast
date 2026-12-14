@@ -194,7 +194,9 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
       ["/warehouse-jobs-kenya/","Warehouse & packing","Warehouse assistants, packers and loaders."],
       ["/supermarket-jobs-kenya/","Supermarket & retail","Cashier, shop assistant and merchandising roles."],
       ["/casual-jobs-in-kenya/","Casual jobs","Casual, temporary and short-term vacancies."],
-      ["/how-to-check-job-adverts-kenya/","Check a job advert","Learn how to verify an employer or recruiter."]
+      ["/how-to-check-job-adverts-kenya/","Check a job advert","Learn how to verify an employer or recruiter."],
+      ["/how-we-verify-jobs/","Our verification standards","See what the blue badge and source checks mean."],
+      ["/kenya-job-market-snapshot/","Kenya vacancy snapshot","Explore live listing totals, categories and source coverage."]
     ].map(item => '<a class="kenya-hub-card" href="'+item[0]+'"><strong>'+item[1]+'</strong><span>'+item[2]+'</span></a>').join("");
     const hubSection = '<section class="kenya-hub-section" aria-labelledby="kenyaHubTitle"><div class="section-kicker">KENYA JOB SEARCH</div><h2 id="kenyaHubTitle">Browse jobs by the type of work</h2><p>Go straight to current entry-level, warehouse, retail and casual vacancies, or read the job-advert safety guide.</p><div class="kenya-hub-grid">'+hubLinks+'</div></section>';
     html = html.replace('<div class="seo-help-grid">', hubSection+'<div class="seo-help-grid">');
