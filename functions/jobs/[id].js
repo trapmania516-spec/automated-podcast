@@ -153,8 +153,9 @@ function pageJsonLd(job) {
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const traceableSource = Boolean(job.source_verified && (String(job.source_type || "").toLowerCase() === "manual" || /^https:\/\//i.test(String(job.source_url || ""))));
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
+  const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()));
   const jobPostingReady = Boolean(
-    type && validHiringOwner && traceableSource &&
+    type && validHiringOwner && traceableSource && specificWorkLocation &&
     job.title && job.company && job.location && hasSourcePostedDate &&
     job.summary &&
     Array.isArray(job.responsibilities) && job.responsibilities.length &&
