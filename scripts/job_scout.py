@@ -1711,21 +1711,32 @@ def _grounded_summary_fallback(job):
  criteria=job.get("requirements") if isinstance(job.get("requirements"),list) else []
  if len(duties)<2 or not criteria:
   return ""
- first=_trim_phrase(_gerund_action(duties[0]),62)
- second=_trim_phrase(_gerund_action(duties[1]),54)
- criterion=_trim_phrase(criteria[0],42)
- summary=f"The {title} role centres on {first}. The work also includes {second}, and applicants need {criterion}."
- summary=re.sub(r"\s+"," ",summary).strip()
- if len(summary)>220:
-  first=_trim_phrase(_gerund_action(duties[0]),48)
-  second=_trim_phrase(_gerund_action(duties[1]),40)
-  criterion=_trim_phrase(criteria[0],32)
-  summary=f"The {title} role centres on {first}. It also involves {second}, and applicants need {criterion}."
- if len(summary)<145:
-  third=_trim_phrase(_gerund_action(duties[2]) if len(duties)>2 else "",45)
-  if third:
-   summary=f"The {title} role covers {first} and {second}. It also involves {third}, with applicants expected to meet the stated role requirements."
- return summary[:220].rstrip(" ,;:-")
+ # Compose two readable sentences only from the duties and criteria already
+ # stored from the source advert. Phrase lengths are balanced to stay within
+ # the 150-220 character target without cutting a sentence in half.
+ prefix=title+": "
+ middle=". The work also includes "
+ connector="; applicants should bring "
+ suffix="."
+ available=max(45,220-len(prefix)-len(middle)-len(connector)-len(suffix))
+ for first_share,second_share in ((0.42,0.28),(0.38,0.26),(0.34,0.24)):
+  first_limit=max(18,int(available*first_share))
+  second_limit=max(16,int(available*second_share))
+  requirement_limit=max(20,available-first_limit-second_limit)
+  first=_trim_phrase(_gerund_action(duties[0]),first_limit)
+  second=_trim_phrase(_gerund_action(duties[1]),second_limit)
+  requirement=_trim_phrase(criteria[0],requirement_limit)
+  summary=prefix+first+middle+second+connector+requirement+suffix
+  if 145<=len(summary)<=220:
+   return summary
+ # If very short source phrases remain, add a third fact from the advert.
+ if len(duties)>2:
+  third=_trim_phrase(_gerund_action(duties[2]),40)
+  summary=f"{title}: {first}. Other duties include {second} and {third}; applicants should bring {requirement}."
+  if len(summary)>220:
+   summary=summary[:220].rsplit(" ",1)[0].rstrip(" ,;:-")
+  return summary
+ return ""
 
 
 def _usable_indexing_summary(value,title):
