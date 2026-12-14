@@ -161,6 +161,17 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   const categoryLink = isKenya && nairobiJobs.length >= 3 ? '<a class="seo-country-category" href="/jobs-in-nairobi/">Jobs in Nairobi (' + nairobiJobs.length + ')</a>' : "";
   const categoryMarkup = '<div class="seo-category-block"><h3>Job categories in '+esc(name)+'</h3><div class="seo-category-links">'+(categories.length ? categories.map(category=>'<span class="seo-country-category">'+esc(category)+'</span>').join("") : '<span class="seo-country-category">Local categories will appear when vacancies are published.</span>')+categoryLink+'</div></div>\n        ';
   html = html.replace(/<div class="seo-category-block">[\s\S]*?(?=<div class="seo-help-grid">)/, categoryMarkup);
+  if (isKenya) {
+    const hubLinks = [
+      ["/entry-level-jobs-kenya/","Entry-level jobs","Beginner-friendly roles with clear requirements."],
+      ["/warehouse-jobs-kenya/","Warehouse & packing","Warehouse assistants, packers and loaders."],
+      ["/supermarket-jobs-kenya/","Supermarket & retail","Cashier, shop assistant and merchandising roles."],
+      ["/casual-jobs-in-kenya/","Casual jobs","Casual, temporary and short-term vacancies."],
+      ["/how-to-check-job-adverts-kenya/","Check a job advert","Learn how to verify an employer or recruiter."]
+    ].map(item => '<a class="kenya-hub-card" href="'+item[0]+'"><strong>'+item[1]+'</strong><span>'+item[2]+'</span></a>').join("");
+    const hubSection = '<section class="kenya-hub-section" aria-labelledby="kenyaHubTitle"><div class="section-kicker">KENYA JOB SEARCH</div><h2 id="kenyaHubTitle">Browse jobs by the type of work</h2><p>Go straight to current entry-level, warehouse, retail and casual vacancies, or read the job-advert safety guide.</p><div class="kenya-hub-grid">'+hubLinks+'</div></section>';
+    html = html.replace('<div class="seo-help-grid">', hubSection+'<div class="seo-help-grid">');
+  }
   html = html.replace('Browse current jobs in Kenya →', 'Browse jobs in '+esc(name)+' →');
   html = html.replace(/href="\/jobs\/"/g, 'href="/'+code.toLowerCase()+'/#jobs"');
   html = html.replace('CASUAL JOBS IN KENYA AI CAREER ASSISTANT · INVITATION ONLY', 'CASUAL JOBS IN '+esc(name.toUpperCase())+' · AI CAREER ASSISTANT · INVITATION ONLY');
