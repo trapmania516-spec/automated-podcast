@@ -211,37 +211,42 @@ grant select on public.jobs to anon, authenticated;
 grant insert, update, delete on public.jobs to authenticated;
 grant select, insert on public.applications to authenticated;
 
--- Enforce a maximum of two submitted applications per authenticated job seeker.
--- The per-user transaction lock also prevents two simultaneous submits bypassing the limit.
+-- Allow up to two applications awaiting a decision at one time.
+-- A slot is released when an application is reviewed or after seven days.
 create index if not exists applications_applicant_id_limit_idx
   on public.applications (applicant_id);
+create index if not exists applications_active_limit_window_idx
+  on public.applications (applicant_id, created_at)
+  where status in ('pending', 'reviewing');
 
 create or replace function public.enforce_two_applications_per_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $
 declare
-  existing_application_count integer;
+  outstanding_application_count integer;
 begin
   perform pg_advisory_xact_lock(hashtextextended(new.applicant_id::text, 0));
 
   select count(*)
-    into existing_application_count
+    into outstanding_application_count
   from public.applications
-  where applicant_id = new.applicant_id;
+  where applicant_id = new.applicant_id
+    and status in ('pending', 'reviewing')
+    and created_at > now() - interval '7 days';
 
-  if existing_application_count >= 2 then
+  if outstanding_application_count >= 2 then
     raise exception using
       errcode = 'P0001',
       message = 'application_limit_reached',
-      detail = 'Each job seeker account may submit a maximum of two applications.';
+      detail = 'You may have up to two applications awaiting a decision at a time. A slot opens when an application is reviewed or seven days after submission, whichever happens first.';
   end if;
 
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists applications_two_per_user_limit on public.applications;
 
