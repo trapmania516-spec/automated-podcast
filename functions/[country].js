@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const MIN_INDEXABLE_COUNTRY_JOBS = 10;
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,last_refreshed_at,expires_at";
 
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -25,14 +25,40 @@ function salary(job, country) {
 function renderJob(job, country) {
   const url = "/jobs/" + encodeURIComponent(job.id);
   const image = safeImage(job.image_url);
+  const owner = String(job.listing_owner_type || "unknown").toLowerCase();
+  const company = String(job.company || "Employer details not supplied").trim();
+  const advertiser = String(job.advertiser || "").trim();
+  const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
+  const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
+  const verified = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")) && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity));
+  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified source</span>' : "";
+  let ownerMarkup;
+  if (owner === "recruiter") {
+    ownerMarkup = '<p class="employer">Recruitment advertiser: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>' +
+      '<p class="owner-note">' + (advertiser && company && !sameName ? 'Hiring organisation named in listing: ' + esc(company) : 'Hiring employer is not identified in the saved listing.') + '</p>';
+  } else if (owner === "government") {
+    ownerMarkup = '<p class="employer">Government employer: ' + esc(company) + ' ' + verifiedBadge + '</p>';
+  } else if (owner === "employer") {
+    ownerMarkup = '<p class="employer">Employer: ' + esc(company) + ' ' + verifiedBadge + '</p>' +
+      (advertiser && !sameName ? '<p class="owner-note">Advertised by: ' + esc(advertiser) + '</p>' : '');
+  } else {
+    ownerMarkup = '<p class="employer">Listing contact: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>';
+  }
+  const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+  const workLocation = owner === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)
+    ? "Work location to be confirmed" : String(job.location || "");
+  const originalDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
+  const publishedLabel = originalDate && !Number.isNaN(originalDate.getTime()) ? originalDate.toLocaleDateString("en-KE") : "";
+  const addedLabel = job.created_at ? new Date(job.created_at).toLocaleDateString("en-KE") : "";
+  const imageHtml = image ? '<a class="job-image-link" href="' + url + '"><img class="job-card-image" width="640" height="360" src="' + esc(image) + '" alt="' + esc(job.title) + '" loading="lazy"></a>' : "";
   const tags = [job.category,job.employment_type,job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
-  return '<article class="job-card" data-job-card="' + esc(job.id) + '">' +
-    (image ? '<a class="job-image-link" href="' + url + '"><img class="job-card-image" width="640" height="360" src="' + esc(image) + '" alt="' + esc(job.title) + '" loading="lazy"></a>' : "") +
+  return '<article class="job-card" data-job-card="' + esc(job.id) + '">' + imageHtml +
     '<div class="job-card-body"><p class="category">' + esc(job.category || "Job opportunity") + '</p>' +
-    '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' +
-    '<p class="employer">' + esc(job.company) + '</p><p class="location">' + esc(job.location || "") + '</p>' +
+    '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' + ownerMarkup +
+    '<p class="location">' + esc(workLocation) + '</p>' +
+    (advertiser ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + '</p>' : '') +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
-    '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + esc(new Date(job.created_at).toLocaleDateString("en")) + '</span></div>' +
+    '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
 }
 function jsonLd(country, jobs, canonical) {
