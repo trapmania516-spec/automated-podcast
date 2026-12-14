@@ -254,3 +254,6 @@ create trigger applications_two_per_user_limit
 before insert on public.applications
 for each row
 execute function public.enforce_two_applications_per_user();
+
+-- Only the trigger should invoke this SECURITY DEFINER function.
+revoke execute on function public.enforce_two_applications_per_user() from public, anon, authenticated;
