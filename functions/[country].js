@@ -1,6 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
+const MIN_INDEXABLE_COUNTRY_JOBS = 10;
 const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at";
 
 function esc(value) {
@@ -191,7 +192,7 @@ export async function onRequest(context) {
     const country = countries.find(item => item.code === code);
     if (!country) return new Response("Country not found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});
     const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-    jobsUrl.search = new URLSearchParams({select:JOB_FIELDS,status:"eq.published",country_code:"eq."+code,order:"created_at.desc",limit:"120"}).toString();
+    jobsUrl.search = new URLSearchParams({select:JOB_FIELDS,status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq."+code,order:"last_refreshed_at.desc",limit:"120"}).toString();
     const jobsResponse = await fetch(jobsUrl.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
     if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
     const jobsData = await jobsResponse.json();
@@ -200,7 +201,7 @@ export async function onRequest(context) {
     if (!assetResponse.ok) throw new Error("Homepage template unavailable");
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
     let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
-    if (!jobs.length) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
+    if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
     const listHtml = jobs.length ? jobs.map(job=>renderJob(job,country)).join("") :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
