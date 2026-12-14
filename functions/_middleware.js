@@ -10,5 +10,40 @@ export async function onRequest(context) {
       }
     });
   }
-  return context.next();
+
+  const response = await context.next();
+  if (context.request.method !== "GET" || response.status !== 200) return response;
+
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("text/html")) return response;
+
+  const html = await response.clone().text();
+  if (!/<\/body\s*>/i.test(html) || html.includes("quarrelsomebitter.com")) return response;
+
+  // HilltopAds Zone 7729601: MultiTag Video Slider (Video Slider + Popunder).
+  const hilltopAdsCode = `<script>
+(function(nchkrtk){
+var d = document,
+    s = d.createElement('script'),
+    l = d.currentScript || d.scripts[d.scripts.length - 1];
+s.settings = nchkrtk || {};
+s.src = "//quarrelsomebitter.com/bSXKV.sKdyGOlK0xYMW/cg/deNm/9dujZvUQlzkgPuTec/3-Mkj/k-2QMODykxtINRzUcpyBO/TqYexzM/wG";
+s.async = true;
+s.referrerPolicy = 'no-referrer-when-downgrade';
+l.parentNode.insertBefore(s, l);
+})({})
+</script>`;
+
+  const updatedHtml = html.replace(/<\/body\s*>/i, hilltopAdsCode + "\\n</body>");
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.delete("etag");
+  headers.delete("content-md5");
+
+  return new Response(updatedHtml, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
