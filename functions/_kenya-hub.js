@@ -1,0 +1,175 @@
+const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
+const SITE_URL = "https://casualjobskenya.co.ke";
+export const MIN_HUB_JOBS = 3;
+export const HUBS = {
+  "entry-level-jobs-kenya": {
+    title: "Entry-Level Jobs in Kenya",
+    seoTitle: "Entry-Level Jobs in Kenya | Apply Free | Casual Jobs",
+    description: "Find current entry-level jobs in Kenya. Check real job titles, employer details, experience requirements and locations before applying free.",
+    h1: "Entry-level jobs in Kenya",
+    intro: "Explore current entry-level and beginner-friendly vacancies in Kenya, including practical roles in retail, cleaning, packing, warehousing and general work. Each listing links to its full requirements and application details. A role is labelled as requiring no previous experience only when the vacancy requirements explicitly say so.",
+    terms: /\b(cleaner|cleaning|packer|packing|loader|offloader|off-loading|general worker|general labourer|labourer|shop assistant|sales assistant|warehouse assistant|steward|attendant|brand ambassador|parking attendant|day watch|housekeeper|nanny|shamba boy|kitchen assistant|shelf stacker|cashier)\b/i,
+    focus: "starter roles, clear minimum requirements and opportunities where training is stated"
+  },
+  "warehouse-jobs-kenya": {
+    title: "Warehouse and Packing Jobs in Kenya",
+    seoTitle: "Warehouse & Packing Jobs in Kenya | Casual Jobs",
+    description: "Browse current warehouse, packing, loading and general store jobs in Kenya. See locations, requirements and application details.",
+    h1: "Warehouse and packing jobs in Kenya",
+    intro: "Find current warehouse, packing, loading, offloading and store-support vacancies across Kenya. Check the listed town, duties, physical requirements, working arrangement and any stated pay before applying. Locations are shown as provided in each vacancy.",
+    terms: /\b(warehouse|packer|packing|loader|offloader|off-loading|picker|pick(?:er|ing)|store assistant|storekeeper|stock assistant|stock controller|inventory|distribution|logistics|dispatch|forklift|goods handler|general worker)\b/i,
+    focus: "warehouse assistants, packers, loaders, offloaders, stock and distribution support"
+  },
+  "supermarket-jobs-kenya": {
+    title: "Supermarket and Retail Jobs in Kenya",
+    seoTitle: "Supermarket & Retail Jobs in Kenya | Casual Jobs",
+    description: "Find supermarket and retail jobs in Kenya, including cashier, shop assistant, merchandiser and shelf-stacking vacancies.",
+    h1: "Supermarket and retail jobs in Kenya",
+    intro: "Browse current supermarket and retail vacancies in Kenya, including cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the actual employer or recruiter shown, work location, experience requirements and application steps on each listing.",
+    terms: /\b(supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail|sales assistant|sales attendant|shop attendant|store attendant|customer assistant)\b/i,
+    focus: "frontline retail, supermarket operations, cashier and merchandising roles"
+  },
+  "casual-jobs-in-kenya": {
+    title: "Casual Jobs in Kenya",
+    seoTitle: "Casual Jobs in Kenya | Latest Vacancies | Casual Jobs",
+    description: "Browse current casual and short-term jobs in Kenya. Check each vacancy's employer, location, terms and closing date. Applying is free.",
+    h1: "Casual jobs in Kenya",
+    intro: "Browse current casual, temporary and short-term work opportunities in Kenya. This page brings together eligible live vacancies and practical frontline roles. Check whether the advert describes the work as casual, temporary, part-time or contract; do not assume that the word casual means a particular pay rate or schedule.",
+    terms: /\b(casual|temporary|part[\s-]?time|short[\s-]?term|day worker|general worker|cleaner|steward|packer|loader|offloader|shop assistant|warehouse assistant|attendant|event assistant|delivery rider|motorbike courier|nanny|housekeeper|shamba boy|parking attendant)\b/i,
+    focus: "casual, temporary, part-time and short-term roles, without guessing the work terms"
+  }
+};
+
+export function matchesHubJob(job, slug) {
+  const config = HUBS[slug];
+  if (!config || !job || String(job.country_code || "").toUpperCase() !== "KE") return false;
+  const titleAndCategory = [job.title, job.category].filter(Boolean).join(" ");
+  if (slug === "casual-jobs-in-kenya") {
+    const employment = String(job.employment_type || "");
+    return /\b(part[\s-]?time|temporary|contract)\b/i.test(employment) || config.terms.test(titleAndCategory);
+  }
+  return config.terms.test(titleAndCategory);
+}
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function safeImage(value) {
+  try { const u = new URL(String(value || "")); return u.protocol === "https:" ? u.href : ""; }
+  catch (_) { return ""; }
+}
+function dateLabel(value) {
+  const d = value ? new Date(value) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? new Intl.DateTimeFormat("en-KE",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(d)
+    : "";
+}
+function salary(job) {
+  if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
+  const currency = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : "KES";
+  const fmt = n => new Intl.NumberFormat("en-KE",{maximumFractionDigits:0}).format(Number(n));
+  if (job.salary_min != null && job.salary_max != null) return currency+" "+fmt(job.salary_min)+" – "+currency+" "+fmt(job.salary_max);
+  if (job.salary_min != null) return currency+" "+fmt(job.salary_min)+"+";
+  return "Up to "+currency+" "+fmt(job.salary_max);
+}
+function isNamedEmployer(job) {
+  const company = String(job.company || "").trim();
+  return Boolean(company && !/^(employer not specified|not specified|confidential)$/i.test(company));
+}
+function renderJob(job) {
+  const detailUrl = "/jobs/"+encodeURIComponent(job.id);
+  const image = safeImage(job.image_url);
+  const verified = Boolean(job.source_verified || isNamedEmployer(job));
+  const noExperience = /\b(no (previous )?experience|required|experience not required|without experience|0 years? experience)\b/i
+    .test([...(Array.isArray(job.requirements)?job.requirements:[]),job.summary||""].join(" "));
+  const badge = verified
+    ? '<span class="verified">✓ Verified</span>'
+    : '<span class="unverified">Employer/source not verified</span>';
+  const noExpBadge = noExperience ? '<span class="no-exp">No experience required (stated)</span>' : "";
+  return '<article class="job-card">'+
+    (image?'<a class="job-image" href="'+detailUrl+'"><img src="'+esc(image)+'" alt="'+esc(job.title)+' workplace image" loading="lazy" width="640" height="360"></a>':"")+
+    '<div class="job-content"><p class="job-type">'+esc(job.category||"Job opportunity")+'</p>'+
+    '<h2><a href="'+detailUrl+'">'+esc(job.title)+'</a></h2>'+
+    '<p class="employer">'+esc(job.company||"Employer details not supplied")+' '+badge+'</p>'+
+    '<p class="location">'+esc(job.location||"Location not supplied")+', Kenya</p>'+
+    '<p class="summary">'+esc(job.summary||"Open the listing to review responsibilities and requirements.")+'</p>'+
+    '<div class="badges">'+(job.employment_type?'<span>'+esc(job.employment_type)+'</span>':"")+
+    noExpBadge+'</div><div class="job-bottom"><strong>'+esc(salary(job))+'</strong><span>Added '+esc(dateLabel(job.created_at))+'</span></div>'+
+    '<a class="details" href="'+detailUrl+'">View requirements and apply on Casual Jobs →</a></div></article>';
+}
+function schema(config,jobs,canonical) {
+  return JSON.stringify({
+    "@context":"https://schema.org",
+    "@type":"CollectionPage",
+    "name":config.title,
+    "url":canonical,
+    "description":config.description,
+    "inLanguage":"en-KE",
+    "isPartOf":{"@type":"WebSite","name":"Casual Jobs in Kenya","url":SITE_URL+"/"},
+    "mainEntity":{"@type":"ItemList","numberOfItems":jobs.length,"itemListElement":jobs.map((job,i)=>({
+      "@type":"ListItem","position":i+1,"name":job.title,"url":SITE_URL+"/jobs/"+encodeURIComponent(job.id)
+    }))}
+  }).replace(/</g,"\\u003c");
+}
+function relatedHubLinks() {
+  return Object.entries(HUBS).map(([slug,hub])=>'<a href="/'+slug+'/">'+esc(hub.title)+'</a>').join("");
+}
+function pageHtml(config,slug,jobs,indexable) {
+  const canonical=SITE_URL+"/"+slug+"/";
+  const count=jobs.length;
+  const cards=count?jobs.map(renderJob).join(""):'<section class="empty"><h2>No matching live vacancies are currently published.</h2><p>Browse all <a href="/ke/">jobs in Kenya</a> and return to this page for new matching roles. Listings are shown only while they remain published and within their recorded expiry date.</p></section>';
+  const noindex=indexable?"":"<meta name=\"robots\" content=\"noindex,follow\">";
+  const faq = slug==="entry-level-jobs-kenya"
+    ? '<section class="answer"><h2>Do entry-level jobs in Kenya require experience?</h2><p>Not always. Requirements differ by employer and vacancy. Only treat a role as requiring no prior experience when that exact condition appears in the job requirements. Read the listing before applying.</p></section>'
+    : slug==="warehouse-jobs-kenya"
+    ? '<section class="answer"><h2>What should I check before applying for warehouse work?</h2><p>Check the work location, shift, physical duties, experience and education requirements, and whether transport or protective equipment is mentioned. Do not assume these conditions when the employer has not stated them.</p></section>'
+    : slug==="supermarket-jobs-kenya"
+    ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
+    : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
+  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<meta name="theme-color" content="#172d22">'+noindex+
+    '<meta name="description" content="'+esc(config.description)+'"><link rel="canonical" href="'+canonical+'">'+
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">'+
+    '<meta property="og:title" content="'+esc(config.seoTitle)+'"><meta property="og:description" content="'+esc(config.description)+'"><meta property="og:url" content="'+canonical+'">'+
+    '<meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(config.seoTitle)+'"><meta name="twitter:description" content="'+esc(config.description)+'">'+
+    '<title>'+esc(config.seoTitle)+'</title><script type="application/ld+json">'+schema(config,jobs,canonical)+'</script>'+
+    '<style>*{box-sizing:border-box}body{margin:0;background:#f7f9f6;color:#172d22;font:16px/1.65 Arial,Helvetica,sans-serif}a{color:inherit}.header{background:#fff;border-bottom:1px solid #e5e9e2}.header-inner{max-width:1160px;margin:auto;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font-weight:800;font-size:19px;text-decoration:none}.nav a{font-weight:700;color:#31563a;text-decoration:none;margin-left:18px}main{max-width:1160px;margin:0 auto;padding:34px 22px 72px}.crumb{font-size:13px;color:#647267;margin-bottom:18px}.crumb a{color:#31563a}.hero{background:#172d22;color:#fff;border-radius:20px;padding:34px;margin-bottom:22px}.kicker{font-size:12px;letter-spacing:1.5px;font-weight:800;color:#c5dfae;text-transform:uppercase}.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.12;letter-spacing:-1.5px;margin:9px 0 12px}.hero p{max-width:850px;color:#e2e9df;margin:0}.count{display:inline-block;background:#d7edba;color:#203b28;border-radius:30px;padding:7px 13px;margin-top:17px;font-size:13px;font-weight:800}.answer{background:#fff;border:1px solid #e3eae1;border-radius:15px;padding:20px 22px;margin:20px 0}.answer h2{font-size:19px;margin:0 0 6px}.answer p{margin:0;color:#526356}.section-head{display:flex;justify-content:space-between;gap:16px;align-items:end;margin:30px 0 14px}.section-head h2{margin:0;font-size:25px}.section-head p{margin:0;color:#728075;font-size:13px}.job-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.job-card{display:flex;flex-direction:column;background:#fff;border:1px solid #e1e9df;border-radius:16px;overflow:hidden;min-width:0}.job-image{height:160px;background:#e6ece3}.job-image img{width:100%;height:100%;display:block;object-fit:cover}.job-content{padding:18px;display:flex;flex:1;flex-direction:column}.job-type{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#71806f;font-weight:800;margin:0}.job-card h2{font-size:19px;line-height:1.25;margin:8px 0}.job-card h2 a{text-decoration:none}.employer{font-size:13px;font-weight:700;color:#4c6350;margin:0}.verified,.unverified,.no-exp,.badges span{display:inline-block;border-radius:30px;padding:4px 8px;font-size:10px;font-weight:800;margin:4px 3px 0 0}.verified{background:#eaf4ff;color:#1465a5;border:1px solid #c9e2ff}.unverified{background:#f3f3ef;color:#686f67}.location{font-size:13px;color:#6b786d;margin:8px 0}.summary{font-size:14px;color:#536256;margin:0 0 12px}.badges{margin-bottom:13px}.badges span{background:#eef3ec;color:#3c5a42}.no-exp{background:#eaf6e9;color:#326239}.job-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid #edf0eb;padding-top:11px;margin-top:auto;font-size:12px;color:#516653}.details{display:block;margin-top:12px;font-weight:800;font-size:13px;color:#31563a;text-decoration:none}.empty{background:#fff;border:1px solid #e3eae1;border-radius:15px;padding:25px;color:#526356}.empty h2{margin:0 0 8px;color:#172d22}.hub-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:30px}.hub-links a{background:#fff;border:1px solid #dfe8dc;border-radius:30px;padding:8px 13px;font-size:12px;font-weight:800;text-decoration:none;color:#31563a}.safety{background:#edf4e9;border-radius:14px;padding:18px 20px;margin-top:25px;color:#4a614c}.safety a{font-weight:700}.foot{max-width:1160px;margin:0 auto;padding:20px 22px 34px;color:#758176;font-size:13px}@media(max-width:900px){.job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.header-inner{padding:14px 16px}.nav a{margin-left:8px;font-size:12px}main{padding:23px 13px 50px}.hero{padding:24px 19px}.job-grid{grid-template-columns:1fr}.job-image{height:185px}.section-head{display:block}.section-head p{margin-top:4px}}</style></head><body>'+
+    '<header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><nav class="nav"><a href="/ke/">All Kenya jobs</a><a href="/jobs/">All countries</a></nav></div></header>'+
+    '<main><nav class="crumb"><a href="/">Home</a> › <a href="/ke/">Jobs in Kenya</a> › '+esc(config.title)+'</nav>'+
+    '<section class="hero"><div class="kicker">KENYA · LIVE VACANCIES</div><h1>'+esc(config.h1)+'</h1><p>'+esc(config.intro)+'</p><span class="count">'+count+' matching active '+(count===1?"vacancy":"vacancies")+'</span></section>'+
+    faq+
+    '<div class="section-head"><h2>Current matching vacancies</h2><p>Only published Kenyan jobs that have not expired are shown.</p></div>'+
+    '<div class="job-grid">'+cards+'</div>'+
+    '<section class="safety"><strong>Apply safely:</strong> Applying through Casual Jobs is free. Never pay a recruitment or interview fee to this platform. Check the full job details before applying.</section>'+
+    '<nav class="hub-links" aria-label="Related Kenya job searches">'+relatedHubLinks()+'<a href="/how-to-check-job-adverts-kenya/">How to check a job advert in Kenya</a></nav>'+
+    '</main><footer class="foot">Casual Jobs in Kenya · Vacancy information is based on the details published in each listing. “Added” dates refer to when a job was added to this website, not the employer’s original publication date.</footer></body></html>';
+}
+export async function onRequestKenyaHub(context,slug) {
+  if (context.request.method!=="GET" && context.request.method!=="HEAD") return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
+  const config=HUBS[slug];
+  if (!config) return new Response("Not found",{status:404});
+  const query=new URL(SUPABASE_URL+"/rest/v1/jobs");
+  query.search=new URLSearchParams({
+    select:"id,title,company,location,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,image_url,status,created_at,source_verified,last_refreshed_at,expires_at",
+    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",
+    order:"last_refreshed_at.desc.nullslast,created_at.desc",limit:"1000"
+  }).toString();
+  try{
+    const response=await fetch(query.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
+    if(!response.ok) throw new Error("Vacancy feed error "+response.status);
+    const rows=await response.json();
+    const all=Array.isArray(rows)?rows:[];
+    const jobs=all.filter(job=>matchesHubJob(job,slug)).slice(0,60);
+    const indexable=jobs.length>=MIN_HUB_JOBS;
+    const body=pageHtml(config,slug,jobs,indexable);
+    return new Response(body,{status:200,headers:{
+      "Content-Type":"text/html; charset=utf-8",
+      "Cache-Control":"public, max-age=60, s-maxage=180",
+      "X-Content-Type-Options":"nosniff",
+      "Vary":"Accept-Encoding"
+    }});
+  }catch(_){
+    return new Response("<!doctype html><html lang=\"en-KE\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Vacancies temporarily unavailable</title></head><body><main><h1>Kenya vacancies are temporarily unavailable</h1><p>Please return to the <a href=\"/ke/\">Kenya jobs page</a>.</p></main></body></html>",{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}});
+  }
+}
