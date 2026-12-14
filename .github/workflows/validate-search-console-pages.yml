@@ -113,8 +113,22 @@ jobs:
                   separator = "&" if "?" in url else "?"
                   url = url + separator + "search_console_audit=" + str(time.time_ns())
               request = urllib.request.Request(url, headers={**HEADERS, "Cache-Control": "no-cache"})
-              with urllib.request.urlopen(request, timeout=timeout) as response:
-                  return response.status, response.geturl(), response.read()
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(request, timeout=timeout) as response:
+                          return response.status, response.geturl(), response.read()
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                          raise
+                      delay = min(12, 1 + attempt * 3)
+                      print(f"Transient HTTP {error.code} for {url}; retrying in {delay}s (attempt {attempt + 1}/5)")
+                      time.sleep(delay)
+                  except urllib.error.URLError:
+                      if attempt == 4:
+                          raise
+                      delay = min(12, 1 + attempt * 3)
+                      print(f"Transient network error for {url}; retrying in {delay}s (attempt {attempt + 1}/5)")
+                      time.sleep(delay)
 
           def extract_meta(html, name):
               match = re.search(
@@ -227,7 +241,7 @@ jobs:
           print("WWW redirects OK for job and country routes.")
 
           print("Checking all 26 low-inventory country pages...")
-          with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
               checked_countries = list(pool.map(lambda code: check_country(code, False), LOW_INVENTORY_COUNTRIES))
           check_country("us", True)
           check_country("ke", True)
@@ -235,7 +249,7 @@ jobs:
 
           print("Checking all 56 still-published job pages from the report...")
           failures = []
-          with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
               futures = {pool.submit(check_job, job_id): job_id for job_id in ACTIVE_JOB_IDS}
               for future in concurrent.futures.as_completed(futures):
                   try:
