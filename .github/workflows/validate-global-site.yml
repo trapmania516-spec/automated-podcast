@@ -146,7 +146,6 @@ jobs:
           assert "Frequently asked questions" in video_learning_guide and "How to choose AI tools responsibly" in video_learning_guide
           assert "/ai-videos/" in video_learning_guide and "AI Money Classroom" in video_learning_guide
           with open("ai-videos/index.html", encoding="utf-8") as handle:
-              video_library_html = handle.read()
           assert "/ai-videos/learning-guide/" in video_library_html, "The clean video library must link to its separate learning guide"
           assert "What can you learn in the AI Money Classroom?" not in video_library_html, "Long learning-guide content must remain off the video library page"
 
