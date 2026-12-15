@@ -139,7 +139,7 @@ def google_data(urls):
         for d,k in (("query","queries"),("page","pages")): out[k]=gsc_call(c.token,prop,{**common,"dimensions":[d],"rowLimit":1000}).get("rows",[])
         out["totals"]=(gsc_call(c.token,prop,{**common,"rowLimit":1}).get("rows") or [{}])[0]
         priority=[BASE+p for p in CORE if BASE+p in urls]
-        jobs=[u for u in urls if re.fullmatch(r"https://casualjobskenya\\.co\\.ke/jobs/[0-9a-f-]{36}/?",u,re.I)]
+        jobs=[u for u in urls if re.fullmatch(r"https://casualjobskenya\.co\.ke/jobs/[0-9a-f-]{36}/?",u,re.I)]
         offset=date.today().timetuple().tm_yday%max(1,len(jobs)); rotating=[jobs[(offset+i)%len(jobs)] for i in range(min(12,len(jobs)))] if jobs else []
         inspections=[]
         for target in list(dict.fromkeys(priority+rotating))[:30]:
@@ -254,10 +254,10 @@ def main():
         "- Existing IndexNow workflow continues to notify search engines after code/content changes.",
         "- Gmail browser sign-in is not available inside GitHub Actions; mailbox verification needs a separate Gmail API OAuth secret.","",
         "## Files","- page-audit.csv","- keyword-suggestions.csv","- keyword-target-coverage.csv","- Google Search Console exports when connected","- bing-webmaster.json","- directory-status.json"])
-    (OUT/"daily-report.md").write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+    (OUT/"daily-report.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     output=os.getenv("GITHUB_OUTPUT")
     if output:
-        with open(output,"a",encoding="utf-8") as f: f.write("critical="+("true" if critical else "false")+"\\n")
+        with open(output,"a",encoding="utf-8") as f: f.write("critical="+("true" if critical else "false")+"\n")
     print(json.dumps(summary,indent=2))
     if not rows: raise SystemExit("No pages were audited; sitemap fetch returned no URLs.")
 
