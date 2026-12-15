@@ -432,7 +432,7 @@ async function openApplicationPage(jobId,preserveRoute=false){
      :activeCount===1
       ?"You can submit one more application while this one is awaiting review."
       :"You have reached the current limit. A slot opens when an application is reviewed or its seven-day window expires.";
-    usageNode.innerHTML='<strong>Your current applications:</strong> '+activeCount+' of 2 awaiting a decision. '+explanation;
+    usageNode.innerHTML='<strong>Your current applications:</strong> '+activeCount+' of 2 awaiting a decision. '+explanation+' You may have up to two applications awaiting a decision at a time; that is the maximum, not the number already submitted to your account.';
    }catch(error){
     console.warn("Could not read current application usage",error);
     usageNode.textContent="We could not check your current application count. The limit will be checked securely when you submit.";
