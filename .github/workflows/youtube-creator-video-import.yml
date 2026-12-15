@@ -12,12 +12,6 @@ on:
         type: boolean
         default: true
 
-  # One-time bootstrap trigger for this requested full-catalogue pass. It will
-  # be removed after the import run has started and completed.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/youtube-creator-video-import.yml"
 
 permissions:
   contents: read
