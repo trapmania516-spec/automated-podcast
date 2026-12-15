@@ -193,6 +193,7 @@ def upload_to_library(
     channel_id: str,
     channel_name: str,
     source_url: str,
+    thumbnail_url: str,
 ) -> None:
     file_size = file_path.stat().st_size
     created = edge_post({
@@ -266,6 +267,7 @@ def upload_to_library(
             "sourceChannelId": channel_id,
             "sourceChannelName": channel_name[:200],
             "sourceVideoUrl": source_url,
+            "thumbnailUrl": thumbnail_url,
         })
         if result.get("success") is not True:
             raise RuntimeError("The video service did not confirm the completed upload.")
@@ -303,6 +305,26 @@ def import_one_video(
     title = str(details.get("title") or entry.get("title") or "AI learning video").strip()
     description = str(details.get("description") or "").strip()
     video_channel_name = str(details.get("channel") or details.get("uploader") or channel_name).strip()
+    # Prefer the creator's actual highest-resolution YouTube video thumbnail.
+    # Only use YouTube's image CDN; fall back to its standard hq thumbnail.
+    thumbnail_candidates = []
+    if details.get("thumbnail"):
+        thumbnail_candidates.append(details["thumbnail"])
+    for item in details.get("thumbnails") or []:
+        if isinstance(item, dict) and item.get("url"):
+            thumbnail_candidates.append(item["url"])
+    thumbnail_url = ""
+    for candidate in reversed(thumbnail_candidates):
+        try:
+            from urllib.parse import urlparse
+            parsed = urlparse(str(candidate))
+            if parsed.scheme == "https" and parsed.hostname == "i.ytimg.com" and parsed.path.startswith("/vi/"):
+                thumbnail_url = str(candidate)
+                break
+        except Exception:
+            continue
+    if not thumbnail_url:
+        thumbnail_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
     title = title[:140] if len(title) >= 3 else ("AI learning video " + video_id)
     description = description[:4000]
 
@@ -313,7 +335,7 @@ def import_one_video(
         make_fast_start_mp4(downloaded, mp4_path)
         upload_to_library(
             mp4_path, title, description, str(channel["category"]),
-            video_id, channel_id, video_channel_name or channel_name, source_url,
+            video_id, channel_id, video_channel_name or channel_name, source_url, thumbnail_url,
         )
     log("Published: " + title)
     return True
