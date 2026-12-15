@@ -145,6 +145,19 @@ jobs:
           if f'rel="canonical" href="{video_hub_url}"' not in hub_html:
               raise SystemExit("The AI video library is missing its canonical URL.")
 
+          guide_url = base + "/ai-videos/learning-guide/"
+          if guide_url not in urls:
+              raise SystemExit("The AI Learning Guide is missing from the production sitemap.")
+          guide_html = fetch(guide_url, "AI Learning Guide").decode("utf-8", errors="replace").lower()
+          if 'name="robots" content="index,follow,max-image-preview:large"' not in guide_html:
+              raise SystemExit("The AI Learning Guide must remain indexable.")
+          if f'rel="canonical" href="{guide_url}"' not in guide_html:
+              raise SystemExit("The AI Learning Guide is missing its canonical URL.")
+          if "frequently asked questions" not in guide_html or "how to choose ai tools responsibly" not in guide_html:
+              raise SystemExit("The AI Learning Guide is missing its moved educational content.")
+          if guide_url not in hub_html and "/ai-videos/learning-guide/" not in hub_html:
+              raise SystemExit("The AI video library must link visitors to the separate learning guide.")
+
           watch_pages = sorted(url for url in urls if url.startswith(base + "/ai-videos/watch/"))
           if watch_pages and 'class="yt-video-card"' not in hub_html:
               raise SystemExit("The AI video library must server-render its published video cards.")
