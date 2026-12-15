@@ -23,6 +23,14 @@ function videoDescription(video) {
     String(video.category || "AI learning") +
     " tutorial from AI Money Classroom by Casual Jobs Kenya. This practical educational video is for learners in Kenya and beyond. It does not promise a particular income or outcome.";
 }
+function searchSnippet(value, maxLength) {
+  const clean = String(value || "").replace(/\\s+/g, " ").trim();
+  if (clean.length <= maxLength) return clean;
+  const cut = clean.slice(0, maxLength - 1);
+  const boundary = cut.lastIndexOf(" ");
+  const safeCut = boundary >= Math.floor(maxLength * 0.55) ? cut.slice(0, boundary) : cut;
+  return safeCut.replace(/[ ,;:—-]+$/g, "").trimEnd() + "…";
+}
 function safeHttpsUrl(value) {
   try {
     const url = new URL(String(value || ""));
@@ -156,11 +164,12 @@ export async function onRequest(context) {
     const category = String(video.category || "AI learning").trim().slice(0, 60);
     const sourceName = "Casual Jobs Kenya";
     const description = videoDescription(video);
-    const metaDescription = description.slice(0, 300);
+    const metaDescription = searchSnippet(description, 160);
     const uploadDate = video.createdAt && !Number.isNaN(Date.parse(video.createdAt))
       ? new Date(video.createdAt).toISOString()
       : "";
-    const pageTitle = (title.length > 58 ? title.slice(0, 58).trim() : title) + " | AI Money Classroom";
+    const brandSuffix = " | AI Money Classroom";
+    const pageTitle = searchSnippet(title, 70 - brandSuffix.length) + brandSuffix;
 
     const templateResponse = await context.env.ASSETS.fetch(new URL("/ai-videos/watch/index.html", context.request.url));
     if (!templateResponse.ok) throw new Error("Watch-page template could not be loaded.");
@@ -178,11 +187,11 @@ export async function onRequest(context) {
     html = setMeta(html, "name", "author", "Casual Jobs Kenya");
     html = setMeta(html, "property", "og:type", "video.other");
     html = setMeta(html, "property", "og:site_name", "Casual Jobs Kenya");
-    html = setMeta(html, "property", "og:title", title);
+    html = setMeta(html, "property", "og:title", pageTitle);
     html = setMeta(html, "property", "og:description", metaDescription);
     html = setMeta(html, "property", "og:url", canonical);
     html = setMeta(html, "name", "twitter:card", "summary_large_image");
-    html = setMeta(html, "name", "twitter:title", title);
+    html = setMeta(html, "name", "twitter:title", pageTitle);
     html = setMeta(html, "name", "twitter:description", metaDescription);
     if (thumbnail) {
       html = setMeta(html, "property", "og:image", thumbnail);
