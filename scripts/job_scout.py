@@ -1654,7 +1654,7 @@ def enrich_existing_kenya_job_details():
   return
  queue_by_url={}
  urls=[str(row.get("source_url") or "").strip() for row in jobs]
- urls=[url for url in dict.fromkeys(url) if url.startswith("https://")]
+ urls=[url for url in dict.fromkeys(urls) if url.startswith("https://")]
  for offset in range(0,len(urls),30):
   batch=urls[offset:offset+30]
   filter_value="("+",".join(json.dumps(url,ensure_ascii=False) for url in batch)+")"
