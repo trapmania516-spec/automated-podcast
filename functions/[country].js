@@ -22,6 +22,15 @@ function salary(job, country) {
   if (job.salary_min != null) return amount(job.salary_min) + "+";
   return "Up to " + amount(job.salary_max);
 }
+function renderPinnedLearningListing() {
+  return '<a class="job-card pinned-learning-card" href="/ai-videos/" aria-label="Explore free AI tutorials">' +
+    '<div class="pinned-learning-art"><span class="pinned-learning-label">FREE AI TUTORIALS</span><span class="pinned-learning-pin">★ PINNED PREMIUM</span><strong>AI</strong><span class="pinned-learning-art-caption">LEARN · BUILD · EARN</span></div>' +
+    '<div class="card-top"><div class="company-mark pinned-learning-mark">CJ</div><div class="job-headline"><h3 class="job-title">Learn how to make money using AI</h3><div class="company-line"><span>Casual Jobs Kenya</span><span class="dot-separator">·</span><span>Free tutorials</span></div></div><span class="premium-badge">Premium</span></div>' +
+    '<p class="job-summary">Explore free, practical tutorials on AI tools, freelancing, content creation, side hustles and online business.</p>' +
+    '<div class="job-tags"><span class="job-tag">AI tools</span><span class="job-tag">Freelancing</span><span class="job-tag">Online business</span></div>' +
+    '<div class="card-bottom"><span class="salary">Free learning</span><span class="pinned-learning-cta">Explore free tutorials ↗</span></div>' +
+    '</a>';
+}
 function renderJob(job, country) {
   const url = "/jobs/" + encodeURIComponent(job.id);
   const image = safeImage(job.image_url);
@@ -249,8 +258,8 @@ export async function onRequestCountry(context, requestedCode) {
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
     let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
-    const listHtml = jobs.length ? jobs.map(job=>renderJob(job,country)).join("") :
-      '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
+    const listHtml = renderPinnedLearningListing() + (jobs.length ? jobs.map(job=>renderJob(job,country)).join("") :
+      '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>');
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
     html = html.replace('<script type="application/ld+json">','<script type="application/ld+json">' + jsonLd(country,jobs,SITE_URL+"/"+code.toLowerCase()+"/") + '</script><script type="application/ld+json">');
