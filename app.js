@@ -37,7 +37,8 @@ function posted(date){const d=Math.floor((Date.now()-new Date(date).getTime())/8
 function splitLines(value){return String(value||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
 function unconfirmedRecruiterLocation(row){
  const owner=String(row.listing_owner_type||"").toLowerCase();
- if(owner!=="recruiter")return false;
+ const ownerConfirmedNairobi=String(row.source_type||"").toLowerCase()==="manual"&&row.source_verified===true&&["emj limited","pacific overseas recruits"].includes(String(row.company||"").trim().toLowerCase())&&/^nairobi, kenya$/i.test(String(row.location||"").trim());
+ if(ownerConfirmedNairobi||owner!=="recruiter")return false;
  const evidence=[row.company_info||"",...(Array.isArray(row.requirements)?row.requirements:[])].join(" ").toLowerCase();
  return /(?:destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) ||
   /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence);
