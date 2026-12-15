@@ -1,0 +1,1 @@
+Run a full end-to-end test: fetch one permitted creator video through Invidious local proxy, download video/audio tracks, merge and validate MP4. Do not publish or upload to R2.
