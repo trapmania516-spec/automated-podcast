@@ -111,7 +111,7 @@ def audit(url):
             expected_root_canonical=(requested_path=="/" and canonical_path=="/ke")
             if canonical_path!=requested_path and not expected_root_canonical:
                 row["issues"].append("canonical_mismatch")
-            elif requested_path=="/" and canonical_path!="/ke/":
+            elif requested_path=="/" and not expected_root_canonical:
                 row["issues"].append("root_geo_canonical_mismatch")
         if "noindex" in row["robots"].lower(): row["issues"].append("noindex_url_in_sitemap")
         if row["h1_count"]==0: row["issues"].append("missing_h1")
