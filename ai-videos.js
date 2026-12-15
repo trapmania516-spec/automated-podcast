@@ -89,18 +89,19 @@
     }
   }
 
-  function card(video) {
+  function card(video, index) {
     const title = safe(video.title);
     const channel = "Casual Jobs Kenya";
     const href = watchHref(video);
+    const eager = index === 0;
     const thumbnail = video.thumbnailUrl
-      ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
+      ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async">'
       : '<div class="yt-thumbnail-no-poster" aria-label="No video thumbnail available yet"></div>';
     const featuredBadge = video.isFeatured
       ? '<span class="yt-featured-badge">FEATURED</span>'
       : "";
 
-    return '<a class="yt-video-card" href="' + href + '" aria-label="Watch ' + title + '">' +
+    return '<a class="yt-video-card" href="' + href + '">' +
       '<div class="yt-video-thumbnail">' + thumbnail + featuredBadge +
       '<span class="yt-video-play" aria-hidden="true">▶</span></div>' +
       '<div class="yt-video-card-meta">' +
