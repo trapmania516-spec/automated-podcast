@@ -839,7 +839,7 @@ def normalize_job_category(value,title=""):
   (r"engineering|technical|automotive|maintenance|repair|manufacturing|quality","Engineering & Technical"),
   (r"content|creative|design|translation|writing|media|ux","Creative, Media & Communications"),
   (r"sales & marketing|marketing|advertising|promotions","Sales & Marketing"),
-  (r"customer service|customer support|client service","Sales & Business Development"),
+  (r"customer service|customer support|client service","Sales & Customer Service"),
   (r"sales|business development|sales enablement","Sales & Business Development"),
   (r"government|public service|environmental ngo|social services","Government & Public Service"),
   (r"administration|office|facilities|knowledge management","Administration & Office Support"),
