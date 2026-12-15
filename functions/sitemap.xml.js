@@ -35,7 +35,6 @@ export async function onRequest(context) {
       url.search = new URLSearchParams({
         select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location,listing_owner_type",
         status: "eq.published",
-        expires_at: "gt." + new Date().toISOString(),
         order: "last_refreshed_at.desc",
         limit: String(pageSize),
         offset: String(offset)
