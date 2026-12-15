@@ -297,8 +297,9 @@ jobs:
               ai_video_cards = handle.read()
           assert "ai-hub-thumbnail-image" in ai_video_cards and "video.thumbnailUrl" in ai_video_cards
           assert "yt-topbar" in Path("ai-videos/index.html").read_text(encoding="utf-8"), "AI video library must use YouTube-style navigation"
-          assert "youtubeEmbedUrl" in ai_video_watch, "YouTube videos must use the embedded player"
-          assert "ai_learning_video_comments" in ai_video_watch, "Video watch pages must include comments"
+          watch_script = Path("ai-videos-watch.js").read_text(encoding="utf-8")
+          assert "youtubeEmbedUrl" in watch_script, "YouTube videos must use the embedded player"
+          assert "ai_learning_video_comments" in watch_script, "Video watch pages must include comments"
           assert "learningYoutubeVideoForm" in Path("admin/index.html").read_text(encoding="utf-8"), "Admin must accept individual YouTube links"
           assert "learning-video-youtube-add" in Path("admin/admin-dashboard-v6.js").read_text(encoding="utf-8"), "Admin must save linked YouTube videos"
           with open("ai-videos-watch.js", encoding="utf-8") as handle:
