@@ -35,7 +35,7 @@ function setMeta(html, attribute, key, value) {
   const marker = attribute + '="' + key + '"';
   const index = html.toLowerCase().indexOf(marker.toLowerCase());
   const tag = '<meta ' + attribute + '="' + escapeHtml(key) + '" content="' + escapeHtml(value) + '">';
-  if (index < 0) return html.replace("</head>", "  " + tag + "\\n</head>");
+  if (index < 0) return html.replace("</head>", "  " + tag + "\n</head>");
   const start = html.lastIndexOf("<meta", index);
   const end = html.indexOf(">", index);
   return start >= 0 && end >= 0 ? html.slice(0, start) + tag + html.slice(end + 1) : html;
@@ -121,9 +121,7 @@ export async function onRequest(context) {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
   }
   const slug = String(context.params && context.params.slug || "");
-  const lastDash = slug.lastIndexOf("-");
-  if (lastDash < 0) return notFound();
-  const id = slug.slice(lastDash + 1).toLowerCase();
+  const id = slug.slice(-36).toLowerCase();
   if (!UUID_RE.test(id)) return notFound();
 
   try {
@@ -191,7 +189,7 @@ export async function onRequest(context) {
       html = setMeta(html, "property", "og:image", thumbnail);
       html = setMeta(html, "property", "og:image:alt", title);
       html = setMeta(html, "name", "twitter:image", thumbnail);
-      html = html.replace("</head>", '<link rel="preload" as="image" href="' + escapeHtml(thumbnail) + '" fetchpriority="high">\\n</head>');
+      html = html.replace("</head>", '<link rel="preload" as="image" href="' + escapeHtml(thumbnail) + '" fetchpriority="high">\n</head>');
     }
     if (contentUrl) {
       html = setMeta(html, "property", "og:video", contentUrl);
@@ -201,7 +199,7 @@ export async function onRequest(context) {
 
     const schema = buildSchema(video, canonical, thumbnail, contentUrl, embedUrl, description, uploadDate, category, sourceName);
     const schemaScript = '<script id="videoObjectStructuredData" type="application/ld+json">' + safeJson(schema) + '</script>';
-    html = html.replace("</head>", schemaScript + "\\n</head>");
+    html = html.replace("</head>", schemaScript + "\n</head>");
 
     const dateText = uploadDate
       ? "Published " + new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "long" }).format(new Date(uploadDate))
