@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-9">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
-  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-8"></script>
+  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-10"></script>
 </head>
 <body class="ai-video-hub youtube-library-page youtube-watch-page">
 <header class="yt-topbar">
@@ -53,15 +53,10 @@
       <a class="yt-chip" href="/ai-videos/?category=Beginner%20Guides">Beginner guides</a>
     </nav>
     <div id="watchLoading" class="ai-watch-loading">Loading video…</div>
-    <div id="watchError" class="ai-watch-error" hidden>
-      <h1>This video is unavailable</h1>
-      <p id="watchErrorCopy">It may have been removed or is no longer published.</p>
-      <a href="/ai-videos/">Browse all AI videos</a>
-    </div>
     <div id="watchLayout" class="ai-watch-layout" hidden>
       <article class="ai-watch-primary">
         <div class="ai-watch-player-wrap">
-          <video id="watchPlayer" controls autoplay muted playsinline preload="auto"></video>
+          <video id="watchPlayer" controls autoplay playsinline preload="auto"></video>
           <iframe id="watchYoutubePlayer" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
         </div>
         <p id="watchPlaybackStatus" class="yt-playback-status" role="status" aria-live="polite">Preparing video…</p>
