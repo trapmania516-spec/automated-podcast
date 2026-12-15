@@ -150,3 +150,7 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .yt-featured-poster-foot{color:#d0dfce;font-size:8px;letter-spacing:.11em}
 .yt-featured-badge{position:absolute;z-index:3;top:11px;left:11px;border-radius:5px;background:#c9f46a;color:#172d22;padding:6px 8px;font-size:8px;font-weight:900;letter-spacing:.1em}
 @media(max-width:620px){.yt-featured-poster{padding:18px}.yt-featured-poster-title{font-size:23px}.yt-featured-poster-kicker{font-size:8px}}
+
+.yt-featured-video-thumb{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s ease;background:#172d22}
+.yt-featured-video-thumb.is-ready{opacity:1}
+.yt-video-play{z-index:2}
