@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-12">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-13">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
-  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-11"></script>
+  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-13"></script>
 </head>
 <body class="ai-video-hub youtube-library-page youtube-watch-page">
 <header class="yt-topbar">
@@ -29,29 +29,13 @@
 <div class="yt-app-shell">
   <aside id="ytSidebar" class="yt-sidebar" aria-label="Video navigation">
     <div class="yt-sidebar-section">
-      <a class="yt-sidebar-link" href="/ai-videos/"><span>⌂</span> Home</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=AI%20Side%20Hustles"><span>✦</span> AI side hustles</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=AI%20Tools"><span>⚙</span> AI tools</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=Freelancing"><span>↗</span> Freelancing</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=Content%20Creation"><span>▣</span> Content creation</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=Automation"><span>⌘</span> Automation</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=Online%20Business"><span>◈</span> Online business</a>
-      <a class="yt-sidebar-link" href="/ai-videos/?category=Beginner%20Guides"><span>◎</span> Beginner guides</a>
+      <a class="yt-sidebar-link active" href="/ai-videos/"><span>⌂</span> Home</a>
     </div>
     <div class="yt-sidebar-divider"></div>
     <div class="yt-sidebar-note"><strong>AI Money Classroom</strong><p>Practical tutorials. Watch and learn at your own pace.</p><a href="/">Visit Casual Jobs Kenya</a></div>
   </aside>
   <main class="yt-main">
-    <nav class="yt-category-strip" aria-label="Video categories">
-      <a class="yt-chip" href="/ai-videos/">All</a>
-      <a class="yt-chip" href="/ai-videos/?category=AI%20Side%20Hustles">AI side hustles</a>
-      <a class="yt-chip" href="/ai-videos/?category=AI%20Tools">AI tools</a>
-      <a class="yt-chip" href="/ai-videos/?category=Freelancing">Freelancing</a>
-      <a class="yt-chip" href="/ai-videos/?category=Content%20Creation">Content creation</a>
-      <a class="yt-chip" href="/ai-videos/?category=Automation">Automation</a>
-      <a class="yt-chip" href="/ai-videos/?category=Online%20Business">Online business</a>
-      <a class="yt-chip" href="/ai-videos/?category=Beginner%20Guides">Beginner guides</a>
-    </nav>
+
     <div id="watchLoading" class="ai-watch-loading">Loading video…</div>
     <div id="watchLayout" class="ai-watch-layout" hidden>
       <article class="ai-watch-primary">
@@ -61,7 +45,6 @@
         </div>
         <p id="watchPlaybackStatus" class="yt-playback-status" role="status" aria-live="polite">Preparing video…</p>
         <div class="ai-watch-info">
-          <span id="watchCategory" class="ai-watch-category"></span>
           <h1 id="watchTitle"></h1>
           <div id="watchDate" class="ai-watch-date"></div>
           <p id="watchDescription" class="ai-watch-description"></p>
