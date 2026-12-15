@@ -373,7 +373,6 @@ jobs:
               admin_api = handle.read()
           assert "creatorVideoReviewPanel" in admin_video_html and "creatorVideoReviewRows" in admin_video_html, "Admin dashboard must show the private creator-video review queue"
           assert 'data-admin-section="video-stats"' in admin_video_html and 'data-admin-view="video-stats"' in admin_video_html, "Admin dashboard must expose a dedicated video statistics workspace"
-          assert "totalVideoComments" in admin_api and "videosAwaitingReview" in admin_api and "recentVideos" in admin_api, "Private admin metrics must expose real video library and comment counts"
           assert 'id="videoTotal"' in admin_video_html and 'id="videoPublished"' in admin_video_html and 'id="videoPendingReview"' in admin_video_html and 'id="videoComments"' in admin_video_html, "Video statistics workspace must show real video and comment metrics"
           assert "Playback views are not available" in admin_video_html, "Do not show fake video view counts when playback tracking is unavailable"
           assert "featured-video-multipart-create" not in admin_video_ui and "learning-video-set-published" in admin_video_ui and "youtube-channel-add" not in admin_video_ui, "Admin dashboard must only expose the explicit publish control for imported creator videos"
@@ -463,6 +462,7 @@ jobs:
           assert "decisionMessage" in admin_api and "reviewed_at" in admin_api, "Application review decisions must save an applicant-facing message and reviewed timestamp"
           assert "applicant_phone" in admin_api and "recent applications" in admin_api, "Admin API must expose applicant phone details"
           assert 'if (action === "learning-video-list")' in admin_api and 'if (action === "learning-video-set-published")' in admin_api, "Admin API must provide authenticated creator-video review and publish actions"
+          assert "totalVideoComments" in admin_api and "videosAwaitingReview" in admin_api and "recentVideos" in admin_api, "Private admin metrics must expose real video library and comment counts"
           with open("supabase/schema.sql", encoding="utf-8") as handle:
               database_schema = handle.read()
           assert "applications_two_per_user_limit" in database_schema
