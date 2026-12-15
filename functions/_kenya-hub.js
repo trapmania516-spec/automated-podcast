@@ -36,7 +36,7 @@ export const HUBS = {
     description: "Find supermarket attendant and line attendant jobs in Kenya, plus cashier, shop assistant, shelf-stacking and retail vacancies. Check employer and shift details before applying free.",
     h1: "Supermarket attendant and retail jobs in Kenya",
     intro: "Browse current supermarket attendant, line attendant and retail vacancies in Kenya, alongside cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the named employer or recruiter, branch or work location, shift details, experience requirements and application steps on each listing.",
-    terms: /\\b(supermarket attendant|line attendant|supermarket|cashier|till operator|shelf[\\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail associate|sales assistant|sales attendant|shop attendant|store attendant|customer assistant|stock assistant|stock controller|receiving clerk|trolley collector|price tagger|packer|bagger|inventory clerk|bakery helper|butchery helper|kiosk attendant)\\b/i,
+    terms: /\b(supermarket attendant|line attendant|supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail associate|sales assistant|sales attendant|shop attendant|store attendant|customer assistant|stock assistant|stock controller|receiving clerk|trolley collector|price tagger|packer|bagger|inventory clerk|bakery helper|butchery helper|kiosk attendant)\b/i,
     focus: "supermarket attendants, line attendants, cashier roles, retail floor operations and merchandising"
   },
   "hospitality-jobs-kenya": {
@@ -86,7 +86,12 @@ export function matchesHubJob(job, slug) {
     ...(Array.isArray(job.responsibilities) ? job.responsibilities : []),
     ...(Array.isArray(job.requirements) ? job.requirements : [])
   ].join(" ");
-  if (slug === "supermarket-jobs-kenya") {\n    // Keep this landing page focused on retail role titles. Searching all advert\n    // descriptions was pulling in unrelated banking and management vacancies.\n    return config.terms.test(String(job.title || ""));\n  }\n  if (slug === "no-experience-jobs-kenya") {
+  if (slug === "supermarket-jobs-kenya") {
+    // Match retail role titles only. Searching full advert descriptions
+    // was pulling unrelated banking and management vacancies into this hub.
+    return config.terms.test(String(job.title || ""));
+  }
+  if (slug === "no-experience-jobs-kenya") {
     const requirements = Array.isArray(job.requirements) ? job.requirements.join(" ") : "";
     return /\b(no (previous |prior )?experience (is )?required|experience not required|without experience|0 years? experience)\b/i.test(requirements);
   }
