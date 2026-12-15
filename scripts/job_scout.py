@@ -2244,17 +2244,17 @@ def publish_usa_backfill():
  summary_path=pathlib.Path(os.getenv("GITHUB_STEP_SUMMARY","/tmp/usa-backfill-summary.md"))
  try:
   with summary_path.open("a",encoding="utf-8") as handle:
-   handle.write("# USA open-jobs backfill\\n\\n")
-   handle.write("- Feed: Jobicy US remote-work feed only\\n")
-   handle.write("- Target: "+str(target)+"\\n")
-   handle.write("- Published: "+str(published)+"\\n")
-   handle.write("- Unique source URLs scanned: "+str(len(candidates))+"\\n")
-   handle.write("- Already published duplicates: "+str(already_published)+"\\n")
-   handle.write("- Source detail checks passed: "+str(live_checked)+"\\n")
-   handle.write("- Unavailable or mismatched: "+str(live_unavailable)+"\\n")
-   handle.write("- Rejected unclear job titles: "+str(skipped)+"\\n")
-   handle.write("- Publishing failures: "+str(failed)+"\\n")
-   handle.write("\\nOnly currently retrievable Jobicy adverts were considered; this is not an all-sector US job-market feed.\\n")
+   handle.write("# USA open-jobs backfill\n\n")
+   handle.write("- Feed: Jobicy US remote-work feed only\n")
+   handle.write("- Target: "+str(target)+"\n")
+   handle.write("- Published: "+str(published)+"\n")
+   handle.write("- Unique source URLs scanned: "+str(len(candidates))+"\n")
+   handle.write("- Already published duplicates: "+str(already_published)+"\n")
+   handle.write("- Source detail checks passed: "+str(live_checked)+"\n")
+   handle.write("- Unavailable or mismatched: "+str(live_unavailable)+"\n")
+   handle.write("- Rejected unclear job titles: "+str(skipped)+"\n")
+   handle.write("- Publishing failures: "+str(failed)+"\n")
+   handle.write("\nOnly currently retrievable Jobicy adverts were considered; this is not an all-sector US job-market feed.\n")
  except Exception as summary_error:
   print("USA BACKFILL SUMMARY WARNING",str(summary_error)[:160])
 
