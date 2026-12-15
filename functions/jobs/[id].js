@@ -74,7 +74,7 @@ function seoJobTitle(job, countryName) {
   const location = String(job.location || "").split(",")[0].trim() || countryName;
   const maxBase = 60 - suffix.length;
   function fitTitle(value, limit) {
-    const clean = String(value || "").replace(/\\s+/g, " ").trim();
+    const clean = String(value || "").replace(/\s+/g, " ").trim();
     if (clean.length <= limit) return clean;
     const cut = clean.slice(0, Math.max(8, limit - 1));
     const boundary = cut.lastIndexOf(" ");
@@ -121,9 +121,9 @@ function pageJsonLd(job) {
   };
 
   const companyInfoForSchema = String(job.company_info || "")
-    .replace(/Source:\\s*[^.]+\\.\\s*/ig, "")
-    .replace(/Original(?: job)? listing:\\s*https?:\\/\\/[^\\s<>"']+/ig, "")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/Source:\s*[^.]+\.\s*/ig, "")
+    .replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig, "")
+    .replace(/\s{2,}/g, " ")
     .trim();
   const responsibilities = listHtml(job.responsibilities);
   const requirements = listHtml(job.requirements);
