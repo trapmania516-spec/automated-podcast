@@ -68,6 +68,12 @@ export async function onRequest(context) {
       "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
       "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
+    // Keep each jobs collection page discoverable while limiting the number of
+    // listings rendered into any one page.
+    const jobsPageCount = Math.ceil(jobs.length / 50);
+    for (let pageNumber = 2; pageNumber <= jobsPageCount; pageNumber += 1) {
+      entries.push("<url><loc>" + SITE_URL + "/jobs/?page=" + pageNumber + "</loc>" + latestLastmod + "</url>");
+    }
 
     // Add one crawlable watch URL for each published, playable lesson.
     // The public feed only returns videos that are published.
