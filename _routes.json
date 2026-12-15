@@ -19,8 +19,6 @@
     "/*.woff2",
     "/*.ttf",
     "/*.map",
-    "/admin/*",
-    "/ai-videos",
-    "/ai-videos/*"
+    "/admin/*"
   ]
 }
