@@ -12,6 +12,11 @@ on:
         type: boolean
         default: true
 
+  # Temporary retry trigger, limited to a single marker file.
+  push:
+    paths:
+      - "scripts/run-creator-scan.trigger"
+
 
 
 
