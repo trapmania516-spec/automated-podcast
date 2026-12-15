@@ -144,7 +144,7 @@ jobs:
                               row["audio_local_proxy_probe"] = probe_stream(local_audio, ["audio/"])
                       direct_ok = row["video_probe"]["ok"] and row["audio_probe"]["ok"]
                       local_ok = row.get("video_local_proxy_probe", {}).get("ok") and row.get("audio_local_proxy_probe", {}).get("ok")
-row["status"] = "PASS" if direct_ok or local_ok else "STREAM_BLOCKED"
+                      row["status"] = "PASS" if direct_ok or local_ok else "STREAM_BLOCKED"
               except Exception as exc:
                   row["reason"] = str(exc)[:300]
               return row
