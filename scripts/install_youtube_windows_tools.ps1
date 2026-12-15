@@ -22,10 +22,10 @@ Expand-Archive -LiteralPath $archivePath -DestinationPath $extractPath -Force
 $ffmpegExe = Get-ChildItem -Path $extractPath -Filter "ffmpeg.exe" -Recurse -File | Select-Object -First 1
 if (-not $ffmpegExe) { throw "FFmpeg archive did not contain ffmpeg.exe." }
 $sourceBin = $ffmpegExe.Directory.FullName
+# Copy the DLLs as well as the executables; this FFmpeg build depends on them.
+Get-ChildItem -LiteralPath $sourceBin -File | Copy-Item -Destination $ffmpegBinPath -Force
 foreach ($name in @("ffmpeg.exe", "ffprobe.exe")) {
-    $sourceFile = Join-Path $sourceBin $name
-    if (-not (Test-Path $sourceFile)) { throw "FFmpeg archive did not contain $name." }
-    Copy-Item -LiteralPath $sourceFile -Destination $ffmpegBinPath -Force
+    if (-not (Test-Path (Join-Path $ffmpegBinPath $name))) { throw "FFmpeg archive did not contain $name." }
 }
 
 Write-Host "Checking installed tools..."
