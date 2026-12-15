@@ -29,7 +29,7 @@ export async function onRequest(context) {
 
   const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
   url.search = new URLSearchParams({
-    select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location",
+    select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location,listing_owner_type",
     status: "eq.published",
     expires_at: "gt." + new Date().toISOString(),
     order: "last_refreshed_at.desc",
@@ -106,7 +106,11 @@ export async function onRequest(context) {
         const dateValue = job.last_refreshed_at || job.created_at;
         const date = dateValue ? new Date(dateValue) : null;
         if (date && !Number.isNaN(date.getTime()) && (!current.latest || date > current.latest)) current.latest = date;
-        if (code === "KE" && /nairobi/i.test(String(job.location || ""))) {
+        const recruiterEvidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+        const unconfirmedRecruiterLocation = String(job.listing_owner_type || "").toLowerCase() === "recruiter" &&
+          (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(recruiterEvidence) ||
+           /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(recruiterEvidence));
+        if (code === "KE" && /nairobi/i.test(String(job.location || "")) && !unconfirmedRecruiterLocation) {
           current.nairobiCount += 1;
           if (date && !Number.isNaN(date.getTime()) && (!current.nairobiLatest || date > current.nairobiLatest)) current.nairobiLatest = date;
         }
