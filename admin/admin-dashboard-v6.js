@@ -319,11 +319,26 @@
     }
   }
 
+  function renderTopVideoViews(rows) {
+    const body = $("topVideoRows");
+    if (!body) return;
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty">No qualified views yet. Views appear after a video has played for 10 seconds.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((item) =>
+      "<tr><td><strong>" + safe(item.title || "Untitled video") + "</strong></td>" +
+      '<td><strong class="video-view-number">' + safe(Number(item.view_count || 0).toLocaleString("en-KE")) + "</strong></td>" +
+      "<td>" + safe(Number(item.views_today || 0).toLocaleString("en-KE")) + "</td>" +
+      "<td>" + safe(Number(item.views_last_7_days || 0).toLocaleString("en-KE")) + "</td></tr>"
+    ).join("");
+  }
+
   function renderRecentVideos(rows) {
     const body = $("recentVideoRows");
     if (!body) return;
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="5" class="empty">No videos have been added yet.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="empty">No videos have been added yet.</td></tr>';
       return;
     }
     body.innerHTML = rows.map((item) => {
@@ -338,6 +353,7 @@
           : '<span class="video-status unpublished">Unpublished</span>';
       return "<tr><td><strong>" + safe(item.title || "Untitled video") + "</strong></td>" +
         "<td>" + safe(source) + "</td><td>" + status + "</td>" +
+        "<td>" + safe(Number(item.view_count || 0).toLocaleString("en-KE")) + "</td>" +
         "<td>" + safe(fileSize(item.file_size)) + "</td>" +
         "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>";
     }).join("");
@@ -367,6 +383,10 @@
       $("videoComments").textContent = String(m.totalVideoComments ?? 0);
       $("videoCommentsNote").textContent = String(m.videoCommentsToday ?? 0) + " posted today";
       $("videoAddedThisWeek").textContent = String(m.videosLast7Days ?? 0);
+      $("videoViewsTotal").textContent = Number(m.totalVideoViews ?? 0).toLocaleString("en-KE");
+      $("videoViewsToday").textContent = Number(m.videoViewsToday ?? 0).toLocaleString("en-KE");
+      $("videoViewsWeek").textContent = Number(m.videoViewsLast7Days ?? 0).toLocaleString("en-KE");
+      renderTopVideoViews(data.topVideoViews || []);
       renderRecentVideos(data.recentVideos || []);
       renderApplications(data.recentApplications || []);
       renderAccounts(data.recentAccounts || []);
