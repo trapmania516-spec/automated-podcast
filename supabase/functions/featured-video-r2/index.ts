@@ -87,7 +87,8 @@ function validLearningPath(path:string){
 function validMultipartPath(path:string){
   return validFeaturedPath(path) || validLearningPath(path);
 }
-function videoUrl(path:string){
+function videoUrl(path:string|null|undefined){
+  if(!path)return "";
   if(path.startsWith("r2/")){
     if(!R2_PUBLIC_URL)throw new Error("R2_PUBLIC_URL_NOT_CONFIGURED");
     return R2_PUBLIC_URL+"/"+path.split("/").map(encodeURIComponent).join("/");
@@ -100,7 +101,8 @@ async function readVideo(){
   if(error)throw error;
   return data;
 }
-async function removeOld(path:string){
+async function removeOld(path:string|null|undefined){
+  if(!path)return;
   try{
     if(path.startsWith("r2/"))await r2().send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path}));
     else {
@@ -296,6 +298,63 @@ function normalizeYouTubeChannelUrl(value:string){
   if(!validHandle.test(pathname)&&!validChannel.test(pathname)&&!validCustom.test(pathname))return null;
   return "https://www.youtube.com"+pathname+"/videos";
 }
+
+async function createYoutubeLearningVideo(body:any,origin:string){
+  const suppliedUrl=String(body.videoUrl||"").trim();
+  const category=String(body.category||"AI Side Hustles").trim();
+  const description=String(body.description||"").trim();
+  if(description.length>4000)return reply({error:"Description must be 4,000 characters or fewer."},400,origin);
+  if(category.length<2||category.length>60)return reply({error:"Choose a valid video category."},400,origin);
+
+  let parsed:URL;
+  try{parsed=new URL(suppliedUrl);}catch{return reply({error:"Paste a valid YouTube video link."},400,origin);}
+  const host=parsed.hostname.toLowerCase().replace(/^www\./,"");
+  if(!["youtube.com","m.youtube.com","youtu.be"].includes(host)){
+    return reply({error:"Only YouTube video links are supported."},400,origin);
+  }
+  let videoId="";
+  if(host==="youtu.be")videoId=parsed.pathname.split("/").filter(Boolean)[0]||"";
+  else videoId=parsed.searchParams.get("v")||parsed.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/)?.[1]||"";
+  if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return reply({error:"The link must point to an individual YouTube video."},400,origin);
+
+  const canonicalUrl="https://www.youtube.com/watch?v="+videoId;
+  const {data:existing,error:existingError}=await db.from("ai_learning_videos")
+    .select("id,title").eq("source_platform","youtube").eq("source_video_id",videoId).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing)return reply({error:"This YouTube video is already in your library."},409,origin);
+
+  const metadataResponse=await fetch("https://www.youtube.com/oembed?url="+encodeURIComponent(canonicalUrl)+"&format=json",{
+    headers:{"User-Agent":"CasualJobsAIClassroom/1.0"}
+  });
+  if(!metadataResponse.ok)return reply({error:"YouTube could not read that video. Check that the link is public and try again."},422,origin);
+  const metadata=await metadataResponse.json();
+  const originalTitle=String(metadata.title||"").trim();
+  const title=originalTitle.length>140?originalTitle.slice(0,137).trimEnd()+"…":originalTitle;
+  if(title.length<3)return reply({error:"YouTube did not return a usable video title."},422,origin);
+  const possibleThumbnail=String(metadata.thumbnail_url||"");
+  let thumbnailUrl="https://i.ytimg.com/vi/"+videoId+"/hqdefault.jpg";
+  try{
+    const thumb=new URL(possibleThumbnail);
+    if(thumb.protocol==="https:"&&thumb.hostname==="i.ytimg.com"&&thumb.pathname.startsWith("/vi/"+videoId+"/")){
+      thumbnailUrl=thumb.toString();
+    }
+  }catch{}
+
+  const row={
+    title,description,category,storage_path:null,file_type:null,file_size:null,
+    is_published:true,source_platform:"youtube",source_video_id:videoId,
+    source_channel_name:String(metadata.author_name||"").trim().slice(0,200)||null,
+    source_video_url:canonicalUrl,thumbnail_url:thumbnailUrl,updated_at:new Date().toISOString()
+  };
+  const {data,error}=await db.from("ai_learning_videos").insert(row)
+    .select("id,title,category,source_channel_name,thumbnail_url,created_at").single();
+  if(error)throw error;
+  return reply({success:true,video:{
+    id:data.id,title:data.title,category:data.category,sourceChannelName:data.source_channel_name,
+    thumbnailUrl:data.thumbnail_url,createdAt:data.created_at
+  }},201,origin);
+}
+
 async function runAction(body:any,origin:string){
   const action=String(body.action||"");
   if(action==="youtube-channel-list"){
@@ -344,16 +403,19 @@ async function runAction(body:any,origin:string){
     if(!data)return reply({error:"YouTube channel not found."},404,origin);
     return reply({success:true},200,origin);
   }
+  if(action==="learning-video-youtube-add")return await createYoutubeLearningVideo(body,origin);
   if(action==="learning-video-list"){
     const {data,error}=await db.from("ai_learning_videos")
-      .select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at,updated_at")
+      .select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at,updated_at,source_platform,source_video_id,source_channel_name,source_video_url,thumbnail_url")
       .order("created_at",{ascending:false}).limit(200);
     if(error)throw error;
     return reply({videos:(data||[]).map((video:any)=>({
       id:video.id,title:video.title,description:video.description,category:video.category,
-      storagePath:video.storage_path,videoUrl:videoUrl(video.storage_path),
+      storagePath:video.storage_path,videoUrl:videoUrl(video.storage_path)||null,
       fileType:video.file_type,fileSize:video.file_size,isPublished:video.is_published,
-      createdAt:video.created_at,updatedAt:video.updated_at
+      sourcePlatform:video.source_platform,sourceVideoId:video.source_video_id,
+      sourceVideoUrl:video.source_video_url,sourceChannelName:video.source_channel_name,
+      thumbnailUrl:video.thumbnail_url,createdAt:video.created_at,updatedAt:video.updated_at
     }))},200,origin);
   }
   if(action==="learning-video-multipart-create")return await createLearningUpload(body,origin);

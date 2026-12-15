@@ -27,8 +27,8 @@ function reply(data: unknown, status: number, origin: string) {
     headers: { ...cors(origin), "Content-Type": "application/json" }
   });
 }
-function videoUrl(path: string) {
-  if (!path.startsWith("r2/") || !R2_PUBLIC_URL) return "";
+function videoUrl(path: string | null | undefined) {
+  if (!path || !path.startsWith("r2/") || !R2_PUBLIC_URL) return "";
   return R2_PUBLIC_URL + "/" + path.split("/").map(encodeURIComponent).join("/");
 }
 function publicVideo(row: any) {
@@ -37,8 +37,16 @@ function publicVideo(row: any) {
     title: row.title,
     description: row.description,
     category: row.category,
-    thumbnailUrl: row.thumbnail_url || null,
-    videoUrl: videoUrl(row.storage_path),
+    thumbnailUrl: row.thumbnail_url || (row.source_video_id ? "https://i.ytimg.com/vi/" + row.source_video_id + "/hqdefault.jpg" : null),
+    videoUrl: videoUrl(row.storage_path) || null,
+    videoType: row.source_platform === "youtube" ? "youtube" : "file",
+    youtubeEmbedUrl: row.source_platform === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(row.source_video_id || "")
+      ? "https://www.youtube-nocookie.com/embed/" + row.source_video_id + "?rel=0&modestbranding=1"
+      : null,
+    sourcePlatform: row.source_platform || null,
+    sourceVideoId: row.source_video_id || null,
+    sourceVideoUrl: row.source_video_url || null,
+    sourceChannelName: row.source_channel_name || null,
     fileType: row.file_type,
     fileSize: row.file_size,
     createdAt: row.created_at
@@ -50,13 +58,13 @@ Deno.serve(async (req: Request) => {
   if (!ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "GET") return reply({ error: "Method not allowed." }, 405, origin);
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !R2_PUBLIC_URL) {
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return reply({ error: "The video library is temporarily unavailable." }, 503, origin);
   }
   try {
     const url = new URL(req.url);
     const id = (url.searchParams.get("id") || "").trim();
-    const fields = "id,title,description,category,storage_path,file_type,file_size,created_at,thumbnail_url";
+    const fields = "id,title,description,category,storage_path,file_type,file_size,created_at,thumbnail_url,source_platform,source_video_id,source_video_url,source_channel_name";
     if (id) {
       if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Video not found." }, 404, origin);
       const { data, error } = await db.from("ai_learning_videos")

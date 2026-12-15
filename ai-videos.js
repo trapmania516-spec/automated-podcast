@@ -9,7 +9,8 @@ function date(v){if(!v)return"";const d=new Date(v);return Number.isNaN(d.getTim
 function initials(n){return String(n||"AI Money Classroom").trim().split(/\s+/).slice(0,2).map(p=>p[0]||"").join("").toUpperCase();}
 function card(v){
  const title=safe(v.title),channel=safe(v.sourceChannelName||"AI Money Classroom");
- const thumb=v.thumbnailUrl?'<img class="yt-video-thumbnail-image" src="'+safe(v.thumbnailUrl)+'" alt="" loading="lazy" decoding="async">':'<span class="yt-thumbnail-unavailable">Thumbnail unavailable</span>';
+ const video=v;
+ const thumb=video.thumbnailUrl?'<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="'+safe(video.thumbnailUrl)+'" alt="" loading="lazy" decoding="async">':'<span class="yt-thumbnail-unavailable">Thumbnail unavailable</span>';
  return '<a class="yt-video-card" href="/ai-videos/watch/?v='+encodeURIComponent(v.id)+'" aria-label="Watch '+title+'"><div class="yt-video-thumbnail">'+thumb+'<span class="yt-video-play" aria-hidden="true">▶</span></div><div class="yt-video-card-meta"><span class="yt-channel-avatar" aria-hidden="true">'+safe(initials(channel))+'</span><div class="yt-video-card-copy"><h2 title="'+title+'">'+title+'</h2><p class="yt-video-channel">'+channel+'</p><p class="yt-video-date">'+safe(date(v.createdAt))+'</p></div><span class="yt-video-more" aria-hidden="true">⋮</span></div></a>';
 }
 function filtered(){
