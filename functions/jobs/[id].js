@@ -143,10 +143,26 @@ function pageJsonLd(job) {
     const expiry = new Date(job.expires_at);
     if (!Number.isNaN(expiry.getTime())) jobPosting.validThrough = expiry.toISOString();
   }
+  const salaryMinimum = job.salary_min == null ? null : Number(job.salary_min);
+  const salaryMaximum = job.salary_max == null ? null : Number(job.salary_max);
+  const salaryValue = {};
+  if (salaryMinimum != null && Number.isFinite(salaryMinimum)) salaryValue.minValue = salaryMinimum;
+  if (salaryMaximum != null && Number.isFinite(salaryMaximum)) salaryValue.maxValue = salaryMaximum;
+  if (Object.keys(salaryValue).length) {
+    if (salaryMinimum != null && salaryMaximum != null && salaryMinimum === salaryMaximum) {
+      delete salaryValue.minValue;
+      delete salaryValue.maxValue;
+      salaryValue.value = salaryMinimum;
+    }
+    jobPosting.baseSalary = {
+      "@type": "MonetaryAmount",
+      "currency": String(job.currency || "KES"),
+      "value": { "@type": "QuantitativeValue", ...salaryValue }
+    };
+  }
 
-  // Do not publish JobPosting markup until required role details and the genuine
-  // original vacancy publication date are available. created_at records ingestion
-  // into Casual Jobs, not the employer's original posting date.
+  // Use the employer's original source date for imported vacancies. For a direct
+  // employer/government submission, created_at is the date it was first posted here.
   // A missing or placeholder type must not produce incomplete Google job structured data.
   // Google does not allow incomplete job descriptions in its job-search feature.
   // Keep JobPosting markup off listings that openly disclose missing employer details.
