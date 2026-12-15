@@ -1,1 +1,0 @@
-Run full Money Talk With Leon and Jordan Welch catalogues using Piped fallback after Invidious failure. Skip existing source IDs and stage all new MP4s unpublished.
