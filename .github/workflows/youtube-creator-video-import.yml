@@ -5,12 +5,6 @@ on:
     # 04:20 East Africa Time (UTC+3). GitHub may start scheduled runs a little later.
     - cron: "20 1 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/youtube-import-start-20261215.txt"
-      - "scripts/youtube_creator_import.py"
-      - ".github/workflows/youtube-creator-video-import.yml"
 
 permissions:
   contents: read
@@ -42,7 +36,7 @@ jobs:
       - name: Install HTTP client
         run: python -m pip install --disable-pip-version-check "requests==2.32.5"
 
-      - name: Stage first ten creator videos as hidden MP4s in R2
+      - name: Stage new creator videos as hidden MP4s in R2
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
