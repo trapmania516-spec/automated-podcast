@@ -16,6 +16,32 @@
     $("signOutButton").classList.toggle("hidden", view !== "dashboard");
   }
 
+  const adminViewDetails = {
+    overview: { eyebrow: "Casual Jobs · operations overview", title: "Overview", description: "A clear view of site activity and the work that needs attention." },
+    applications: { eyebrow: "Recruitment workspace", title: "Applications", description: "Review applicant information and manage application decisions." },
+    users: { eyebrow: "Account management", title: "Users", description: "Monitor new registrations and users currently signed in." },
+    videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
+    security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
+  };
+
+  function navigateAdmin(view) {
+    if (!Object.prototype.hasOwnProperty.call(adminViewDetails, view)) view = "overview";
+    if (mustChangePassword && view !== "security") view = "security";
+    document.querySelectorAll("[data-admin-section]").forEach((section) => {
+      section.classList.toggle("hidden", section.dataset.adminSection !== view);
+    });
+    document.querySelectorAll("#adminNavigation [data-admin-view]").forEach((button) => {
+      const active = button.dataset.adminView === view;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-current", active ? "page" : "false");
+      button.disabled = mustChangePassword && button.dataset.adminView !== "security";
+    });
+    const details = adminViewDetails[view];
+    $("adminViewEyebrow").textContent = details.eyebrow;
+    $("adminViewTitle").textContent = details.title;
+    $("adminViewDescription").textContent = details.description;
+  }
+
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -347,10 +373,14 @@
       sessionStorage.setItem("casualJobsAdminMustChange", mustChangePassword ? "true" : "false");
       formElement.reset();
       show("dashboard");
-      $("passwordPanel").classList.toggle("hidden", false);
+      $("securityRequirement").classList.toggle("hidden", !mustChangePassword);
+      $("securityIntro").textContent = mustChangePassword
+        ? "Replace the temporary password before you can access the admin workspace."
+        : "Change your admin password at any time. Use a unique password with at least 12 characters.";
       setMessage("passwordMessage", mustChangePassword
-        ? "This is your one-time password. Replace it now to unlock the dashboard."
-        : "You can change your admin password here at any time.", mustChangePassword);
+        ? "Change your one-time password to unlock the dashboard."
+        : "", false);
+      navigateAdmin(mustChangePassword ? "security" : "overview");
       startRefresh();
     } catch (error) {
       setMessage("authMessage", error.message);
@@ -374,12 +404,21 @@
     }
     $("changePasswordButton").disabled = true;
     setMessage("passwordMessage", "");
+    const wasRequired = mustChangePassword;
     try {
       await api("change-password", { currentPassword, newPassword });
       mustChangePassword = false;
       sessionStorage.setItem("casualJobsAdminMustChange", "false");
+      $("securityRequirement").classList.add("hidden");
+      $("securityIntro").textContent = "Change your admin password at any time. Use a unique password with at least 12 characters.";
       $("changePasswordForm").reset();
-      setMessage("passwordMessage", "Password changed. Your admin dashboard is unlocked.", true);
+      setMessage("passwordMessage", "Password changed successfully.", true);
+      if (wasRequired) {
+        $("dashboardAlert").textContent = "Your password has been updated. The admin workspace is now unlocked.";
+        navigateAdmin("overview");
+      } else {
+        navigateAdmin("security");
+      }
       if ($("temporaryPasswordNotice")) $("temporaryPasswordNotice").classList.add("hidden");
       startRefresh();
     } catch (error) {
@@ -405,7 +444,11 @@
     }
     mustChangePassword = sessionStorage.getItem("casualJobsAdminMustChange") === "true";
     show("dashboard");
-    $("passwordPanel").classList.remove("hidden");
+    $("securityRequirement").classList.toggle("hidden", !mustChangePassword);
+    $("securityIntro").textContent = mustChangePassword
+      ? "Replace the temporary password before you can access the admin workspace."
+      : "Change your admin password at any time. Use a unique password with at least 12 characters.";
+    navigateAdmin(mustChangePassword ? "security" : "overview");
     if (mustChangePassword) {
       setMessage("passwordMessage", "Change your one-time password to unlock the dashboard.");
       return;
@@ -430,6 +473,14 @@
     $("signInForm").addEventListener("submit", signIn);
     $("changePasswordForm").addEventListener("submit", changePassword);
     $("refreshButton").addEventListener("click", loadDashboard);
+    $("adminNavigation").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-admin-view]");
+      if (button && !button.disabled) navigateAdmin(button.dataset.adminView);
+    });
+    $("overviewView").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-admin-view]");
+      if (button) navigateAdmin(button.dataset.adminView);
+    });
     $("creatorVideoReviewRows").addEventListener("click", (event) => {
       const button = event.target.closest("[data-publish-learning-video]");
       if (button) publishCreatorVideo(button.dataset.publishLearningVideo, button);
