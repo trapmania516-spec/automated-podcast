@@ -16,6 +16,7 @@ function slug(value) {
 }
 
 function formatDate(value) {
+  if (value == null || String(value).trim() === "") return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
@@ -39,9 +40,8 @@ function hasNamedSourceEntity(job) {
   return Boolean(name && !/^(employer not specified|not specified|confidential|unknown)$/i.test(name));
 }
 function hasTraceableVerification(job) {
-  const sourceType = String(job.source_type || "").toLowerCase();
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
-  return Boolean(job.source_verified && hasNamedSourceEntity(job) && (sourceType === "manual" || hasExternalSource));
+  return Boolean(job.source_verified && hasNamedSourceEntity(job) && hasExternalSource);
 }
 function jobOwnerMarkup(job) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
@@ -49,26 +49,28 @@ function jobOwnerMarkup(job) {
   const advertiser = String(job.advertiser || "").trim();
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const verified = hasTraceableVerification(job)
-    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
+    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>' : "";
+  const manualReviewed = String(job.source_type || "").toLowerCase() === "manual" && Boolean(job.source_verified && hasNamedSourceEntity(job));
+  const reviewed = !verified && manualReviewed ? '<span class="verified-badge" title="Listing details were manually reviewed; no public source URL was supplied" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f3f3ef;border:1px solid #deded7;color:#59645b;font-size:10px;font-weight:800">Details reviewed</span>' : "";
   const premium = job.is_premium ? '<span class="premium-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   if (owner === "recruiter") {
     const recruiter = advertiser || company;
     const employerLine = company && advertiser && !sameName
       ? '<span style="display:block;color:#66766a;font-size:12px;margin-top:3px">Hiring organisation named in listing: ' + escapeHtml(company) + '</span>'
       : '<span style="display:block;color:#66766a;font-size:12px;margin-top:3px">Hiring employer: not identified in the saved listing</span>';
-    return '<div style="margin-bottom:5px"><p class="employer">Recruitment advertiser: ' + escapeHtml(recruiter) + ' ' + verified + premium + '</p>' + employerLine + '</div>';
+    return '<div style="margin-bottom:5px"><p class="employer">Recruitment advertiser: ' + escapeHtml(recruiter) + ' ' + verified + reviewed + premium + '</p>' + employerLine + '</div>';
   }
-  if (owner === "government") return '<p class="employer">Government employer: ' + escapeHtml(company) + ' ' + verified + premium + '</p>';
+  if (owner === "government") return '<p class="employer">Government employer: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>';
   if (owner === "employer") {
     const advertiserLine = advertiser && !sameName ? '<span style="display:block;color:#66766a;font-size:12px;margin-top:3px">Advertised by: ' + escapeHtml(advertiser) + '</span>' : "";
     return '<div style="margin-bottom:5px"><p class="employer">Employer: ' + escapeHtml(company) + ' ' + verified + premium + '</p>' + advertiserLine + '</div>';
   }
-  return '<p class="employer">Listing contact: ' + escapeHtml(advertiser || company) + ' ' + verified + premium + '</p>';
+  return '<p class="employer">Listing contact: ' + escapeHtml(advertiser || company) + ' ' + verified + reviewed + premium + '</p>';
 }
 function jobWorkLocation(job) {
   const owner = String(job.listing_owner_type || "").toLowerCase();
   const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
-  if (owner === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)) return "Work location to be confirmed";
+  if (owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence))) return "Work location to be confirmed";
   const location = String(job.location || "Location to be confirmed");
   return /^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location;
 }
@@ -80,6 +82,7 @@ function renderListing(job) {
   const updated = formatDate(job.last_refreshed_at || job.created_at);
   const originalDate = formatDate(job.source_posted_at);
   const sourceLabel = String(job.advertiser || "").trim();
+  const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
     try { const parsed = new URL(String(job.image_url || "")); return parsed.protocol === "https:" ? parsed.href : ""; }
@@ -91,7 +94,7 @@ function renderListing(job) {
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     jobOwnerMarkup(job) +
     '<p class="location">' + escapeHtml(jobWorkLocation(job)) + ' · <a href="/' + countryCode + '/">' + escapeHtml(countryName) + '</a></p>' +
-    (sourceLabel ? '<p style="display:block;color:#66766a;font-size:12px;margin-top:3px">Source / advertiser: ' + escapeHtml(sourceLabel) + '</p>' : "") +
+    (sourceLabel ? '<p style="display:block;color:#66766a;font-size:12px;margin-top:3px">Source / advertiser: ' + escapeHtml(sourceLabel) + (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : "") +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
     '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>' + (originalDate ? 'Originally published ' + escapeHtml(originalDate) + ' · ' : '') + 'Added ' + escapeHtml(formatDate(job.created_at)) + ' · checked ' + escapeHtml(updated) + '</span></div>' +
@@ -193,29 +196,31 @@ export async function onRequest(context) {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
   }
 
-  const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
-  url.search = new URLSearchParams({
-    select: JOB_FIELDS,
-    status: "eq.published",
-    expires_at: "gt." + new Date().toISOString(),
-    order: "last_refreshed_at.desc",
-    limit: "500"
-  }).toString();
-
   try {
-    const response = await fetch(url.toString(), {
-      headers: {
-        "apikey": SUPABASE_KEY,
-        "Accept": "application/json"
+    const rows = [];
+    const pageSize = 500;
+    for (let offset = 0; offset < 50000; offset += pageSize) {
+      const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
+      url.search = new URLSearchParams({
+        select: JOB_FIELDS,
+        status: "eq.published",
+        expires_at: "gt." + new Date().toISOString(),
+        order: "last_refreshed_at.desc",
+        limit: String(pageSize),
+        offset: String(offset)
+      }).toString();
+      const response = await fetch(url.toString(), {
+        headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
+      });
+      if (!response.ok) {
+        return htmlResponse("<!doctype html><title>Jobs temporarily unavailable</title><meta name=\\\"robots\\\" content=\\\"noindex\\\">The jobs list is temporarily unavailable. Please return to the homepage.", 503, { "Retry-After": "60", "Cache-Control": "no-store" });
       }
-    });
-
-    if (!response.ok) {
-      return htmlResponse("<!doctype html><title>Jobs temporarily unavailable</title><meta name=\"robots\" content=\"noindex\">The jobs list is temporarily unavailable. Please return to the homepage.", 503, { "Retry-After": "60", "Cache-Control": "no-store" });
+      const page = await response.json();
+      if (!Array.isArray(page) || !page.length) break;
+      rows.push(...page);
+      if (page.length < pageSize) break;
     }
 
-    const jobs = await response.json();
-    const rows = Array.isArray(jobs) ? jobs : [];
     // Use the bundled public ISO country catalogue; do not depend on the countries table being exposed via REST.
     try {
       const countryResponse = await context.env.ASSETS.fetch(new URL("/country-catalog.json", context.request.url));
