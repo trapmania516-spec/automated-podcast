@@ -326,6 +326,7 @@ jobs:
           assert "FULL_CATALOGUE_SCAN" in youtube_importer and "CATALOGUE_SCAN_LIMIT" in youtube_importer
           assert "relevance_reason" in youtube_importer and "catalogue_matches" in youtube_importer
           assert "business_model" in youtube_importer and "shopify" in youtube_importer and "dropship" in youtube_importer
+          assert r"a\.i" in youtube_importer, "Dotted AI titles must be included in the creator topic filter"
           assert "Topic filter kept" in youtube_importer
           assert "channel_existing_ids" in youtube_importer and "total_existing + staged" in youtube_importer
           assert "initial_target_met" in youtube_importer and "Candidate skips are warnings" in youtube_importer
