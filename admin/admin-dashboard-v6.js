@@ -7,6 +7,8 @@
   let loading = false;
   let config = null;
   let activeApplicationId = null;
+  let featuredVideo = null;
+  let featuredVideoUploading = false;
 
   function show(view) {
     $("loginPanel").classList.toggle("hidden", view !== "login");
@@ -242,6 +244,197 @@
     $("applicationDetailContent").innerHTML = "";
   }
 
+
+  function humanFileSize(bytes) {
+    const value = Number(bytes || 0);
+    return value < 1024 * 1024
+      ? Math.max(1, Math.round(value / 1024)) + " KB"
+      : (value / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function setFeaturedVideoStatus(message, success = false) {
+    const node = $("featuredVideoStatus");
+    if (!node) return;
+    node.textContent = message || "";
+    node.style.color = success ? "#2f754a" : "";
+  }
+
+  function renderFeaturedVideo(video) {
+    featuredVideo = video || null;
+    const current = $("featuredVideoCurrent");
+    const file = $("featuredVideoFile");
+    const title = $("featuredVideoTitle");
+    const preview = $("featuredVideoPreview");
+    const toggle = $("toggleFeaturedVideoButton");
+    if (!current || !file || !title || !preview || !toggle) return;
+
+    if (!featuredVideo) {
+      current.classList.add("hidden");
+      title.value = "The EASIEST Ways to Make Money With AI in 2027";
+      preview.pause();
+      preview.removeAttribute("src");
+      preview.load();
+      toggle.disabled = true;
+      return;
+    }
+
+    title.value = featuredVideo.title || title.value;
+    current.classList.remove("hidden");
+    $("featuredVideoCurrentTitle").textContent = featuredVideo.title || "Featured video";
+    $("featuredVideoCurrentState").textContent = featuredVideo.isActive ? "Published on website" : "Hidden from website";
+    $("featuredVideoCurrentState").style.background = featuredVideo.isActive ? "#edf5e8" : "#fff4da";
+    $("featuredVideoCurrentState").style.color = featuredVideo.isActive ? "#355d37" : "#8a671c";
+    if (preview.src !== featuredVideo.videoUrl) preview.src = featuredVideo.videoUrl;
+    toggle.textContent = featuredVideo.isActive ? "Hide from website" : "Show on website";
+    toggle.disabled = false;
+  }
+
+  async function loadFeaturedVideo() {
+    if (!token || mustChangePassword) return;
+    setFeaturedVideoStatus("Loading featured video settings…");
+    try {
+      const data = await api("featured-video-details");
+      renderFeaturedVideo(data.video || null);
+      setFeaturedVideoStatus(data.video
+        ? (data.video.isActive ? "The featured video is live on the homepage." : "A video is saved but currently hidden.")
+        : "No featured video has been uploaded yet.", true);
+    } catch (error) {
+      setFeaturedVideoStatus("Video settings could not be loaded: " + error.message);
+    }
+  }
+
+  function ensureTusClient() {
+    if (window.tus && typeof window.tus.Upload === "function") return Promise.resolve(window.tus);
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-tus-client="true"]');
+      if (existing) {
+        existing.addEventListener("load", () => window.tus?.Upload ? resolve(window.tus) : reject(new Error("The resumable upload library did not load.")), { once: true });
+        existing.addEventListener("error", () => reject(new Error("Could not load the video upload library.")), { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js";
+      script.async = true;
+      script.dataset.tusClient = "true";
+      script.onload = () => window.tus?.Upload ? resolve(window.tus) : reject(new Error("The resumable upload library did not load."));
+      script.onerror = () => reject(new Error("Could not load the video upload library."));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function uploadWithTus(tus, file, signedUpload, onProgress) {
+    return new Promise((resolve, reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: "https://alsdctyhfabyuuiephlh.storage.supabase.co/storage/v1/upload/resumable",
+        headers: {
+          apikey: config.SUPABASE_ANON_KEY,
+          "x-signature": signedUpload.token
+        },
+        uploadDataDuringCreation: true,
+        removeFingerprintOnSuccess: true,
+        chunkSize: 6 * 1024 * 1024,
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        metadata: {
+          bucketName: "featured-videos",
+          objectName: signedUpload.path,
+          contentType: file.type,
+          cacheControl: "3600"
+        },
+        onError(error) {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        },
+        onProgress(bytesUploaded, bytesTotal) {
+          const percent = bytesTotal ? Math.min(100, Math.round(bytesUploaded / bytesTotal * 100)) : 0;
+          onProgress(percent, bytesUploaded, bytesTotal);
+        },
+        onSuccess() {
+          resolve();
+        }
+      });
+      upload.start();
+    });
+  }
+
+  async function uploadFeaturedVideo(event) {
+    event.preventDefault();
+    if (featuredVideoUploading) return;
+    const title = String($("featuredVideoTitle").value || "").trim();
+    const file = $("featuredVideoFile").files?.[0];
+    const allowedTypes = ["video/mp4", "video/webm", "video/quicktime"];
+    const maxBytes = 50 * 1024 * 1024;
+    if (title.length < 3 || title.length > 140) {
+      setFeaturedVideoStatus("Enter a title between 3 and 140 characters.");
+      return;
+    }
+    if (!file) {
+      setFeaturedVideoStatus("Choose a video file to upload.");
+      return;
+    }
+    if (!allowedTypes.includes(file.type)) {
+      setFeaturedVideoStatus("Choose an MP4, WebM or MOV video.");
+      return;
+    }
+    if (file.size > maxBytes) {
+      setFeaturedVideoStatus("This video is " + humanFileSize(file.size) + ". The current Free storage limit is 50 MB.");
+      return;
+    }
+
+    featuredVideoUploading = true;
+    const button = $("featuredVideoUploadButton");
+    const progressWrap = $("featuredVideoProgressWrap");
+    const progress = $("featuredVideoProgress");
+    const progressLabel = $("featuredVideoProgressLabel");
+    button.disabled = true;
+    progressWrap.classList.remove("hidden");
+    progress.style.width = "0%";
+    progressLabel.textContent = "0%";
+    setFeaturedVideoStatus("Preparing a secure upload…");
+    try {
+      const signed = await api("featured-video-upload-url", {
+        title,
+        fileType: file.type,
+        fileSize: file.size
+      });
+      const tus = await ensureTusClient();
+      setFeaturedVideoStatus("Uploading " + file.name + " (" + humanFileSize(file.size) + ")…");
+      await uploadWithTus(tus, file, signed, (percent, bytesUploaded, bytesTotal) => {
+        progress.style.width = percent + "%";
+        progressLabel.textContent = percent + "%";
+        setFeaturedVideoStatus("Uploading video · " + humanFileSize(bytesUploaded) + " of " + humanFileSize(bytesTotal));
+      });
+      setFeaturedVideoStatus("Upload complete. Publishing the homepage banner…");
+      await api("featured-video-publish", { title, path: signed.path });
+      $("featuredVideoForm").reset();
+      $("featuredVideoTitle").value = title;
+      await loadFeaturedVideo();
+      setFeaturedVideoStatus("Video uploaded and published. The watch banner is now live.", true);
+    } catch (error) {
+      setFeaturedVideoStatus("Upload failed: " + error.message);
+    } finally {
+      featuredVideoUploading = false;
+      button.disabled = false;
+      progressWrap.classList.add("hidden");
+    }
+  }
+
+  async function toggleFeaturedVideo() {
+    if (!featuredVideo) return;
+    const button = $("toggleFeaturedVideoButton");
+    button.disabled = true;
+    setFeaturedVideoStatus("Updating homepage video…");
+    try {
+      const data = await api("featured-video-set-active", { active: !featuredVideo.isActive });
+      renderFeaturedVideo(data.video || null);
+      setFeaturedVideoStatus(data.video?.isActive
+        ? "The video is now visible on the homepage."
+        : "The video is hidden from the homepage.", true);
+    } catch (error) {
+      setFeaturedVideoStatus("Could not update the video: " + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadDashboard() {
     if (!token || mustChangePassword || loading) return;
     loading = true;
@@ -275,7 +468,10 @@
   function startRefresh() {
     if (refreshTimer) clearInterval(refreshTimer);
     refreshTimer = setInterval(loadDashboard, 30000);
-    if (!mustChangePassword) loadDashboard();
+    if (!mustChangePassword) {
+      loadDashboard();
+      loadFeaturedVideo();
+    }
   }
 
   async function signIn(event) {
@@ -377,6 +573,8 @@
     $("signInForm").addEventListener("submit", signIn);
     $("changePasswordForm").addEventListener("submit", changePassword);
     $("refreshButton").addEventListener("click", loadDashboard);
+    $("featuredVideoForm").addEventListener("submit", uploadFeaturedVideo);
+    $("toggleFeaturedVideoButton").addEventListener("click", toggleFeaturedVideo);
     $("recentApplications").addEventListener("click", (event) => {
       const button = event.target.closest("[data-view-application]");
       if (button) viewApplication(button.dataset.viewApplication);
@@ -395,7 +593,10 @@
     $("signOutButton").addEventListener("click", signOut);
     $("deniedSignOut").addEventListener("click", signOut);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") loadDashboard();
+      if (document.visibilityState === "visible") {
+        loadDashboard();
+        loadFeaturedVideo();
+      }
     });
     await restoreSession();
   }
