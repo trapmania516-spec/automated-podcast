@@ -298,6 +298,9 @@ jobs:
           assert '"isPublished": False' in youtube_importer, "Creator imports must be staged hidden for admin review"
           assert "yt-dlp" not in youtube_importer and "YOUTUBE_COOKIES_BASE64" not in youtube_importer
           assert "INVIDIOUS_STREAM_READ_TIMEOUT" in youtube_importer and "retrying once" in youtube_importer
+          assert '["-c:a", "copy"]' in youtube_importer, "AAC audio must be stream-copied rather than re-encoded"
+          assert "YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer and "duration_seconds > YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer
+          assert "INITIAL_IMPORT_SCAN_LIMIT" in youtube_importer and "completed >= target" in youtube_importer
           assert "learning-video-multipart-create" in youtube_importer
           assert "thumbnail_url" in youtube_importer
           with open("ai-videos.js", encoding="utf-8") as handle:
@@ -329,8 +332,10 @@ jobs:
           assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"' in youtube_workflow
           assert 'YOUTUBE_MAX_VIDEO_HEIGHT: "480"' in youtube_workflow
           assert 'YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "120"' in youtube_workflow
+          assert 'YOUTUBE_INITIAL_SCAN_LIMIT: "30"' in youtube_workflow
+          assert 'YOUTUBE_MAX_DURATION_SECONDS: "7200"' in youtube_workflow
           assert 'timeout-minutes: 350' in youtube_workflow
-          assert 'cancel-in-progress: false' in youtube_workflow
+          assert 'cancel-in-progress: true' in youtube_workflow
           assert "Stage first ten creator videos as hidden MP4s in R2" in youtube_workflow
           assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
