@@ -493,6 +493,17 @@ async function metrics(origin: string) {
   const pending = await run("pending applications", adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"));
   const weekly = await run("accounts in past seven days", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week));
 
+  const totalVideos = await run("total video library records", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }));
+  const publishedVideos = await run("published videos", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }).eq("is_published", true));
+  const videosAwaitingReview = await run("creator videos awaiting review", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true })
+    .eq("source_platform", "youtube").eq("is_published", false).eq("file_type", "video/mp4"));
+  const totalVideoComments = await run("total video comments", adminDb.from("ai_learning_video_comments").select("id", { count: "exact", head: true }));
+  const videoCommentsToday = await run("video comments today", adminDb.from("ai_learning_video_comments").select("id", { count: "exact", head: true }).gte("created_at", today));
+  const videosLast7Days = await run("videos added in past seven days", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }).gte("created_at", week));
+  const recentVideoRows = await run("recent video library records", adminDb.from("ai_learning_videos")
+    .select("id,title,source_platform,source_channel_name,is_published,file_type,file_size,created_at")
+    .order("created_at", { ascending: false }).limit(10));
+
   const recentApplicantIds = Array.from(new Set((recentApps.data ?? []).map((item: any) => item.applicant_id).filter(Boolean)));
   const applicationProfiles = recentApplicantIds.length
     ? await run("recent application applicant profiles", adminDb.from("profiles").select("id,phone").in("id", recentApplicantIds))
@@ -558,8 +569,15 @@ async function metrics(origin: string) {
       accountsToday: accountsToday.count ?? 0,
       applicationsToday: applicationsToday.count ?? 0,
       pendingApplications: pending.count ?? 0,
-      accountsLast7Days: weekly.count ?? 0
+      accountsLast7Days: weekly.count ?? 0,
+      totalVideos: totalVideos.count ?? 0,
+      publishedVideos: publishedVideos.count ?? 0,
+      videosAwaitingReview: videosAwaitingReview.count ?? 0,
+      totalVideoComments: totalVideoComments.count ?? 0,
+      videoCommentsToday: videoCommentsToday.count ?? 0,
+      videosLast7Days: videosLast7Days.count ?? 0
     },
+    recentVideos: recentVideoRows.data ?? [],
     recentApplications,
     recentAccounts,
     activeUsers,
