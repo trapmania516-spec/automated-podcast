@@ -227,6 +227,7 @@ function jobImage(job,className){
     parsed.searchParams.set("cs","tinysrgb");
     parsed.searchParams.set("w",String(imageWidth));
     parsed.searchParams.set("q",imageWidth>640?"80":"75");
+    return "/image-proxy?src="+encodeURIComponent(parsed.pathname+parsed.search);
    }
    return parsed.href;
   }catch(_){return value;}
