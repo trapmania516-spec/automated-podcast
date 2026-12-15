@@ -28,3 +28,5 @@ Disallow: /admin/
 
 Sitemap: https://casualjobskenya.co.ke/sitemap.xml
 Sitemap: https://casualjobskenya.co.ke/video-sitemap.xml
+
+# Public search and AI crawlers are allowed; private administration remains excluded.
