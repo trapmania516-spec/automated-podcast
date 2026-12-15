@@ -9,6 +9,7 @@
   let activeApplicationId = null;
   let featuredVideo = null;
   let featuredVideoUploading = false;
+  let featuredThumbnailAutoAttemptedUrl = null;
   let learningVideoUploading = false;
 
   function show(view) {
@@ -290,9 +291,9 @@
     $("featuredVideoCurrentState").textContent = featuredVideo.isActive ? "Published on website" : "Hidden from website";
     $("featuredVideoCurrentState").style.background = featuredVideo.isActive ? "#edf5e8" : "#fff4da";
     $("featuredVideoCurrentState").style.color = featuredVideo.isActive ? "#355d37" : "#8a671c";
-    preview.crossOrigin = "anonymous";
     preview.preload = "metadata";
     if (preview.src !== featuredVideo.videoUrl) preview.src = featuredVideo.videoUrl;
+    if (!featuredVideo.thumbnailUrl) void autoSaveFeaturedThumbnail(featuredVideo.videoUrl);
     toggle.textContent = featuredVideo.isActive ? "Hide from website" : "Show on website";
     toggle.disabled = false;
   }
@@ -391,6 +392,73 @@
       video.removeAttribute("src");
       video.load();
       URL.revokeObjectURL(url);
+    }
+  }
+
+  async function createRemoteVideoThumbnailDataUrl(videoUrl) {
+    const video = document.createElement("video");
+    video.crossOrigin = "anonymous";
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    const waitFor = (eventName, timeoutMs = 18000) => new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        cleanup();
+        reject(new Error("The saved video did not provide a thumbnail frame."));
+      }, timeoutMs);
+      const onReady = () => { cleanup(); resolve(); };
+      const onError = () => { cleanup(); reject(new Error("The saved video host did not allow thumbnail extraction.")); };
+      function cleanup() {
+        window.clearTimeout(timer);
+        video.removeEventListener(eventName, onReady);
+        video.removeEventListener("error", onError);
+      }
+      video.addEventListener(eventName, onReady, { once: true });
+      video.addEventListener("error", onError, { once: true });
+    });
+    try {
+      const metadata = waitFor("loadedmetadata");
+      video.src = videoUrl;
+      video.load();
+      await metadata;
+      if (video.readyState < 2) await waitFor("loadeddata");
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const frameTime = Math.min(2, Math.max(0.4, video.duration * 0.06));
+        const seeked = waitFor("seeked");
+        video.currentTime = frameTime;
+        await seeked;
+      }
+      const width = video.videoWidth || 1280;
+      const height = video.videoHeight || 720;
+      const scale = Math.min(1, 1280 / width, 720 / height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("The thumbnail canvas is unavailable.");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+  }
+
+  async function autoSaveFeaturedThumbnail(videoUrl) {
+    if (!videoUrl || featuredThumbnailAutoAttemptedUrl === videoUrl) return;
+    featuredThumbnailAutoAttemptedUrl = videoUrl;
+    try {
+      const thumbnailDataUrl = await createRemoteVideoThumbnailDataUrl(videoUrl);
+      const result = await api("featured-video-thumbnail-save", { thumbnailDataUrl });
+      if (featuredVideo && featuredVideo.videoUrl === videoUrl) {
+        featuredVideo.thumbnailUrl = result.thumbnailUrl || null;
+      }
+      setMessage("featuredVideoThumbnailStatus", "A real frame from the saved video has been generated and saved.", true);
+      $("generateFeaturedThumbnailButton").textContent = "Change thumbnail using current frame";
+    } catch (error) {
+      setMessage("featuredVideoThumbnailStatus",
+        "Automatic frame capture was blocked by the video host. You can still choose a frame in the preview or upload the original file again.");
     }
   }
 
