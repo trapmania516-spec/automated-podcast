@@ -455,7 +455,7 @@ async function setFeaturedVideoActive(active: boolean, origin: string) {
 async function metrics(origin: string) {
   const today = nairobiMidnightIso();
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const activeSince = new Date(Date.now() - 30 * 60 * 1000).toISOString();
 
   async function run(label: string, request: Promise<any>) {
     try {
