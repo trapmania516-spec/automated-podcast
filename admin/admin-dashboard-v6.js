@@ -245,6 +245,53 @@
   }
 
 
+
+  function renderCreatorVideoReview(rows) {
+    const target = $("creatorVideoReviewRows");
+    if (!rows.length) {
+      target.innerHTML = '<p class="creator-video-empty">No unpublished creator videos are waiting for approval.</p>';
+      $("creatorVideoReviewSummary").textContent = "All caught up";
+      return;
+    }
+    $("creatorVideoReviewSummary").textContent = rows.length + " video" + (rows.length === 1 ? "" : "s") + " waiting for your approval";
+    target.innerHTML = rows.map((item) => {
+      const thumbnail = item.thumbnail_url
+        ? '<img class="creator-video-thumb" src="' + safe(item.thumbnail_url) + '" alt="' + safe(item.title) + ' thumbnail" loading="lazy">'
+        : '<div class="creator-video-thumb creator-video-no-thumb">No thumbnail</div>';
+      const size = fileSize(item.file_size);
+      return '<article class="creator-video-card">' + thumbnail +
+        '<div class="creator-video-info"><div class="creator-video-creator">' + safe(item.source_channel_name || "YouTube creator") + '</div>' +
+        '<h3>' + safe(item.title || "Untitled video") + '</h3>' +
+        '<div class="creator-video-meta">' + safe(item.category || "AI Money") + (size ? " · " + safe(size) : "") + ' · ' + safe(formatDate(item.created_at)) + '</div>' +
+        '<div class="creator-video-actions">' +
+        (item.source_video_url ? '<a href="' + safe(item.source_video_url) + '" target="_blank" rel="noopener noreferrer">View source</a>' : "") +
+        '<button class="view-app" type="button" data-publish-learning-video="' + safe(item.id) + '">Publish video</button>' +
+        '</div></div></article>';
+    }).join("");
+  }
+
+  async function loadCreatorVideoReview() {
+    const data = await api("learning-video-list");
+    renderCreatorVideoReview(Array.isArray(data.videos) ? data.videos : []);
+  }
+
+  async function publishCreatorVideo(videoId, button) {
+    if (!videoId || button?.disabled) return;
+    button.disabled = true;
+    button.textContent = "Publishing…";
+    try {
+      await api("learning-video-set-published", { videoId, isPublished: true });
+      await loadCreatorVideoReview();
+      $("creatorVideoReviewFeedback").textContent = "Video published to the AI videos library.";
+      $("creatorVideoReviewFeedback").style.color = "#2f754a";
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Publish video";
+      $("creatorVideoReviewFeedback").textContent = error.message || "Could not publish this video.";
+      $("creatorVideoReviewFeedback").style.color = "";
+    }
+  }
+
   async function loadDashboard() {
     if (!token || mustChangePassword || loading) return;
     loading = true;
@@ -266,6 +313,7 @@
       renderApplications(data.recentApplications || []);
       renderAccounts(data.recentAccounts || []);
       renderActiveUsers(data.activeUsers || []);
+      await loadCreatorVideoReview();
       $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
       $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
@@ -382,6 +430,10 @@
     $("signInForm").addEventListener("submit", signIn);
     $("changePasswordForm").addEventListener("submit", changePassword);
     $("refreshButton").addEventListener("click", loadDashboard);
+    $("creatorVideoReviewRows").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-publish-learning-video]");
+      if (button) publishCreatorVideo(button.dataset.publishLearningVideo, button);
+    });
     $("recentApplications").addEventListener("click", (event) => {
       const button = event.target.closest("[data-view-application]");
       if (button) viewApplication(button.dataset.viewApplication);
