@@ -9,6 +9,7 @@
   let activeApplicationId = null;
   let featuredVideo = null;
   let featuredVideoUploading = false;
+  let learningVideoUploading = false;
 
   function show(view) {
     $("loginPanel").classList.toggle("hidden", view !== "login");
@@ -48,7 +49,7 @@
     };
     if (includeToken && token) headers.Authorization = "Bearer " + token;
 
-    const functionName = action.startsWith("featured-video-") ? "featured-video-r2" : "admin-console";
+    const functionName = (action.startsWith("featured-video-") || action.startsWith("learning-video-")) ? "featured-video-r2" : "admin-console";
     const response = await fetch(config.SUPABASE_URL + "/functions/v1/" + functionName, {
       method: "POST",
       headers,
@@ -464,6 +465,188 @@
     }
   }
 
+
+  function setLearningVideoStatus(message, success = false) {
+    setMessage("learningVideoStatus", message, success);
+  }
+
+  function renderLearningVideos(rows) {
+    const list = $("learningVideoList");
+    if (!list) return;
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">No AI learning videos yet. Upload your first lesson above.</div>';
+      return;
+    }
+    list.innerHTML = rows.map((video) => {
+      const published = video.isPublished === true;
+      return \`<article class="learning-video-item">
+        <div><strong>\${safe(video.title)}</strong><small>\${safe(video.category)} · \${safe(formatDate(video.createdAt))} · \${humanFileSize(Number(video.fileSize || 0))}</small></div>
+        <span class="status \${published ? "" : "pending"}">\${published ? "Published" : "Hidden"}</span>
+        <div class="learning-video-item-actions">
+          <button class="learning-video-action toggle" type="button" data-learning-action="toggle" data-id="\${safe(video.id)}" data-published="\${published}">\${published ? "Hide" : "Publish"}</button>
+          <button class="learning-video-action delete" type="button" data-learning-action="delete" data-id="\${safe(video.id)}">Delete</button>
+        </div>
+      </article>\`;
+    }).join("");
+  }
+
+  async function loadLearningVideos() {
+    if (!token || mustChangePassword) return;
+    try {
+      const data = await api("learning-video-list");
+      const rows = Array.isArray(data.videos) ? data.videos : [];
+      renderLearningVideos(rows);
+      setLearningVideoStatus(rows.length + (rows.length === 1 ? " video in the AI library." : " videos in the AI library."), true);
+    } catch (error) {
+      $("learningVideoList").innerHTML = '<div class="empty">The video library could not be loaded.</div>';
+      setLearningVideoStatus("Could not load the AI video library: " + error.message);
+    }
+  }
+
+  async function uploadLearningVideo(event) {
+    event.preventDefault();
+    if (learningVideoUploading) return;
+    const title = String($("learningVideoTitle").value || "").trim();
+    const description = String($("learningVideoDescription").value || "").trim();
+    const category = String($("learningVideoCategory").value || "").trim();
+    const file = $("learningVideoFile").files?.[0];
+    const allowedTypes = ["video/mp4", "video/webm", "video/quicktime"];
+    if (title.length < 3 || title.length > 140) {
+      setLearningVideoStatus("Enter a title between 3 and 140 characters.");
+      return;
+    }
+    if (description.length > 4000) {
+      setLearningVideoStatus("Keep the description under 4,000 characters.");
+      return;
+    }
+    if (!file) {
+      setLearningVideoStatus("Choose a video file to upload.");
+      return;
+    }
+    if (!allowedTypes.includes(file.type)) {
+      setLearningVideoStatus("Choose an MP4, WebM or MOV video.");
+      return;
+    }
+
+    learningVideoUploading = true;
+    const button = $("learningVideoUploadButton");
+    const progressWrap = $("learningVideoProgressWrap");
+    const progress = $("learningVideoProgress");
+    const progressLabel = $("learningVideoProgressLabel");
+    let multipart = null;
+    button.disabled = true;
+    progressWrap.classList.remove("hidden");
+    progress.style.width = "0%";
+    progressLabel.textContent = "0%";
+    setLearningVideoStatus("Preparing a secure Cloudflare R2 upload…");
+
+    try {
+      multipart = await api("learning-video-multipart-create", {
+        title, description, category, fileType: file.type, fileSize: file.size
+      });
+      const partCount = Number(multipart.partCount);
+      const partSize = Number(multipart.partSize);
+      if (!multipart.path || !multipart.uploadId || !Number.isInteger(partCount) || partCount < 1 || !partSize) {
+        throw new Error("R2 did not return valid multipart upload details.");
+      }
+
+      const loaded = new Array(partCount).fill(0);
+      const completed = new Array(partCount);
+      let next = 0;
+
+      function refreshProgress() {
+        const sent = loaded.reduce((sum, value) => sum + value, 0);
+        const pct = Math.min(100, Math.round(sent / file.size * 100));
+        progress.style.width = pct + "%";
+        progressLabel.textContent = pct + "%";
+        setLearningVideoStatus("Uploading directly to R2 · " + humanFileSize(sent) + " of " + humanFileSize(file.size));
+      }
+
+      async function uploadOne(index) {
+        const offset = index * partSize;
+        const chunk = file.slice(offset, Math.min(file.size, offset + partSize), file.type);
+        let lastError = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            loaded[index] = 0;
+            const signed = await api("learning-video-part-url", {
+              path: multipart.path, uploadId: multipart.uploadId, partNumber: index + 1
+            });
+            const etag = await uploadPart(signed.uploadUrl, chunk, (bytes) => {
+              loaded[index] = Math.min(bytes, chunk.size);
+              refreshProgress();
+            });
+            loaded[index] = chunk.size;
+            completed[index] = { PartNumber: index + 1, ETag: etag };
+            refreshProgress();
+            return;
+          } catch (error) {
+            lastError = error;
+            loaded[index] = 0;
+            refreshProgress();
+            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, [1500, 3500, 7000][attempt]));
+          }
+        }
+        throw lastError || new Error("A video part could not be uploaded.");
+      }
+
+      async function worker() {
+        while (true) {
+          const index = next++;
+          if (index >= partCount) return;
+          await uploadOne(index);
+        }
+      }
+
+      setLearningVideoStatus("Uploading " + file.name + " (" + humanFileSize(file.size) + ") to R2…");
+      await Promise.all(Array.from({ length: Math.min(3, partCount) }, () => worker()));
+      setLearningVideoStatus("Upload complete. Verifying and publishing to the AI video library…");
+      await api("learning-video-multipart-complete", {
+        title, description, category, fileType: file.type, fileSize: file.size,
+        path: multipart.path, uploadId: multipart.uploadId, partSize, parts: completed
+      });
+
+      $("learningVideoForm").reset();
+      await loadLearningVideos();
+      setLearningVideoStatus("Video uploaded to R2 and published on the AI Videos page.", true);
+    } catch (error) {
+      if (multipart?.uploadId && multipart?.path) {
+        await api("learning-video-multipart-abort", {
+          path: multipart.path, uploadId: multipart.uploadId
+        }).catch(() => {});
+      }
+      setLearningVideoStatus("Upload failed: " + (error?.message || "Unknown error"));
+    } finally {
+      learningVideoUploading = false;
+      button.disabled = false;
+      progressWrap.classList.add("hidden");
+    }
+  }
+
+  async function handleLearningVideoAction(event) {
+    const button = event.target.closest("[data-learning-action]");
+    if (!button) return;
+    const id = button.dataset.id;
+    const action = button.dataset.learningAction;
+    button.disabled = true;
+    try {
+      if (action === "delete") {
+        if (!window.confirm("Delete this video from the AI Videos library? This cannot be undone.")) return;
+        await api("learning-video-delete", { id });
+        setLearningVideoStatus("Video deleted from the AI library.", true);
+      } else if (action === "toggle") {
+        const isPublished = button.dataset.published === "true";
+        await api("learning-video-set-published", { id, isPublished: !isPublished });
+        setLearningVideoStatus(!isPublished ? "Video published on the AI Videos page." : "Video hidden from the AI Videos page.", true);
+      }
+      await loadLearningVideos();
+    } catch (error) {
+      setLearningVideoStatus("Could not update the video: " + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadDashboard() {
     if (!token || mustChangePassword || loading) return;
     loading = true;
@@ -500,6 +683,7 @@
     if (!mustChangePassword) {
       loadDashboard();
       loadFeaturedVideo();
+      loadLearningVideos();
     }
   }
 
@@ -604,6 +788,8 @@
     $("refreshButton").addEventListener("click", loadDashboard);
     $("featuredVideoForm").addEventListener("submit", uploadFeaturedVideo);
     $("toggleFeaturedVideoButton").addEventListener("click", toggleFeaturedVideo);
+    $("learningVideoForm").addEventListener("submit", uploadLearningVideo);
+    $("learningVideoList").addEventListener("click", handleLearningVideoAction);
     $("recentApplications").addEventListener("click", (event) => {
       const button = event.target.closest("[data-view-application]");
       if (button) viewApplication(button.dataset.viewApplication);
@@ -625,6 +811,7 @@
       if (document.visibilityState === "visible") {
         loadDashboard();
         loadFeaturedVideo();
+        loadLearningVideos();
       }
     });
     await restoreSession();
