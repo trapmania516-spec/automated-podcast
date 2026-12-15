@@ -389,7 +389,7 @@ async function submitPost(form){const data=postFormData(form);if(data.salaryMin!
 function pendingApplicationRoute(){const m=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(m){try{return decodeURIComponent(m[1]);}catch(error){return m[1];}}try{return sessionStorage.getItem("workwell.pendingApplyJob")||null;}catch(error){return null;}}
 function clearPendingApplicationRoute(){try{sessionStorage.removeItem("workwell.pendingApplyJob");}catch(error){}if(String(window.location.hash||"").startsWith("#apply/"))history.replaceState({}, "", window.location.pathname+window.location.search+"#jobs");pendingApplyJobId=null;}
 function closeApplicationPage(updateLocation=true){$("applicationPage").hidden=true;$("main").hidden=false;$("siteFooter").hidden=false;document.body.classList.remove("application-page-open");if(updateLocation&&String(window.location.hash||"").startsWith("#apply/"))history.pushState({}, "", window.location.pathname+window.location.search+"#jobs");try{sessionStorage.removeItem("workwell.pendingApplyJob");}catch(error){}pendingApplyJobId=null;}
-function openApplicationPage(jobId,preserveRoute=false){
+async function openApplicationPage(jobId,preserveRoute=false){
  const job=jobs.find(item=>String(item.id)===String(jobId));if(!job){toast("This job is no longer available. Please choose another listing.");closeApplicationPage();return;}
  pendingApplyJobId=job.id;try{sessionStorage.setItem("workwell.pendingApplyJob",String(job.id));}catch(error){}
  if(!preserveRoute)history.pushState({}, "", window.location.pathname+window.location.search+"#apply/"+encodeURIComponent(job.id));
