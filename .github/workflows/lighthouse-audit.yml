@@ -1,4 +1,5 @@
 name: Mobile Lighthouse SEO and Performance Audit
+# Keep the final verification run alive through the deployment settle period.
 
 on:
   push:
@@ -18,7 +19,7 @@ permissions:
 
 concurrency:
   group: mobile-lighthouse-audit
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   lighthouse:
