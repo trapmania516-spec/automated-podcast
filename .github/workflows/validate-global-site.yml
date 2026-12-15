@@ -300,7 +300,7 @@ jobs:
           assert "ai-hub-thumbnail-image" in ai_video_cards and "video.thumbnailUrl" in ai_video_cards
           with open("ai-videos-watch.js", encoding="utf-8") as handle:
               ai_video_watch = handle.read()
-          assert "if (video.thumbnailUrl) player.poster = video.thumbnailUrl;" in ai_video_watch
+          assert "if(v.thumbnailUrl)player.poster=v.thumbnailUrl;" in ai_video_watch
           with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
               ai_video_feed = handle.read()
           assert "thumbnail_url" in ai_video_feed
