@@ -205,3 +205,14 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .youtube-watch-page .ai-watch-error p{color:#aaa}
 @media(max-width:1100px){.youtube-watch-page .ai-watch-layout{grid-template-columns:minmax(0,1fr) 280px}.youtube-watch-page .ai-watch-related-card{grid-template-columns:120px minmax(0,1fr)}}
 @media(max-width:760px){.youtube-watch-page .ai-watch-layout{display:block}.youtube-watch-page .ai-watch-related{position:static;margin-top:26px}.youtube-watch-page .ai-watch-related-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.youtube-watch-page .ai-watch-related-card{display:block}.youtube-watch-page .ai-watch-related-card .ai-hub-thumbnail{margin-bottom:7px}.youtube-watch-page .ai-comments{padding:15px 12px}}
+
+
+/* One-time visitor username for AI Money Classroom comments */
+.youtube-watch-page .ai-comment-name-entry{display:grid;gap:6px;margin-bottom:10px}
+.youtube-watch-page .ai-comment-name-entry input{width:min(100%,360px);height:40px;border:1px solid #dce4db;border-radius:8px;padding:0 11px;background:#fff;color:#233329;font:12px "DM Sans",sans-serif}
+.youtube-watch-page .ai-comment-name-entry small{color:#89938a;font-size:10px}
+.youtube-watch-page .ai-comment-identity{display:flex;align-items:center;gap:10px;margin:0 0 11px;color:#c9f46a;font-size:11px;font-weight:700}
+.youtube-watch-page .ai-comment-identity[hidden]{display:none!important}
+.youtube-watch-page .ai-comment-identity button{margin:0;padding:3px 8px;border:1px solid #4b574d;border-radius:12px;background:transparent;color:#d1d1d1;font-size:10px;font-weight:600;cursor:pointer}
+.youtube-watch-page .ai-comment-identity button:hover{background:#303030;color:#fff}
+.youtube-watch-page .ai-comment-name-entry[hidden]{display:none!important}
