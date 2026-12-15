@@ -37,6 +37,7 @@ function publicVideo(row: any) {
     title: row.title,
     description: row.description,
     category: row.category,
+    thumbnailUrl: row.thumbnail_url || null,
     videoUrl: videoUrl(row.storage_path),
     fileType: row.file_type,
     fileSize: row.file_size,
@@ -55,7 +56,7 @@ Deno.serve(async (req: Request) => {
   try {
     const url = new URL(req.url);
     const id = (url.searchParams.get("id") || "").trim();
-    const fields = "id,title,description,category,storage_path,file_type,file_size,created_at";
+    const fields = "id,title,description,category,storage_path,file_type,file_size,created_at,thumbnail_url";
     if (id) {
       if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Video not found." }, 404, origin);
       const { data, error } = await db.from("ai_learning_videos")
