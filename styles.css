@@ -359,3 +359,16 @@ body.featured-video-modal-open{overflow:hidden}
 .job-list-more .button{min-width:180px}
 .job-list-more span,.job-list-more p{margin:0;color:#526356;font-size:12px}
 @media(max-width:700px){.job-list-more{flex-direction:column;gap:9px}.job-list-more .button{width:100%}}
+
+/* WCAG AA contrast corrections for filters, helper copy and decorative labels. */
+.filters-top .text-button{color:#456b25}
+.filters-panel .check-row{color:#526356}
+.filters-panel .check-count{color:#526356}
+.filters-panel .filter-tip p{color:#526356}
+.feed-end{color:#526356}
+.how-step .step-number{color:#4b6b2b}
+.how-step p{color:#526356}
+.kenya-hub-card span{color:#526356}
+.ai-feature-copy h2 span{color:#456b25}
+.ai-feature-copy>p,.ai-feature-note{color:#526356}
+.ai-art-kicker{color:#526356}
