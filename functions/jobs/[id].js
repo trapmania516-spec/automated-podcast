@@ -170,15 +170,11 @@ function pageJsonLd(job) {
 
   // Use the employer's original source date for imported vacancies. For a direct
   // employer/government submission, created_at is the date it was first posted here.
-  // A missing or placeholder type must not produce incomplete Google job structured data.
-  // Google does not allow incomplete job descriptions in its job-search feature.
-  // Keep JobPosting markup off listings that openly disclose missing employer details.
-  // It will be added automatically when the required listing information is completed.
-  const completenessText = [
-    job.company_info || "",
-    Array.isArray(job.requirements) ? job.requirements.join(" ") : ""
-  ].join(" ").toLowerCase();
-  const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided|did not include|not included|not stated)\b/.test(completenessText);
+  // Keep JobPosting markup only where Google's core properties can be supplied
+  // truthfully: a real hiring organisation, original publication date, full role
+  // description and a specific physical work location. Optional facts such as
+  // employment type, salary or exact worksite details are omitted when unknown;
+  // they must never be guessed merely to force eligibility.
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const sourceType = String(job.source_type || "").toLowerCase();
   const directEmployerSubmission = sourceType === "manual" && (ownerType === "employer" || ownerType === "government");
@@ -192,12 +188,11 @@ function pageJsonLd(job) {
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
   const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()) && !unconfirmedRecruiterWorkLocation(job));
   const jobPostingReady = Boolean(
-    type && validHiringOwner && traceableSource && specificWorkLocation &&
+    validHiringOwner && traceableSource && specificWorkLocation &&
     job.title && job.company && job.location && hasSourcePostedDate &&
     job.summary &&
     Array.isArray(job.responsibilities) && job.responsibilities.length &&
-    Array.isArray(job.requirements) && job.requirements.length &&
-    !hasUnconfirmedDetails
+    Array.isArray(job.requirements) && job.requirements.length
   );
 
   const pageUrl = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
