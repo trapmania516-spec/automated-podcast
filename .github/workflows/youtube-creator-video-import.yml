@@ -31,7 +31,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
+
+      - name: Install Deno JavaScript runtime for full YouTube support
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
       - name: Install FFmpeg
         run: |
@@ -40,7 +44,7 @@ jobs:
 
       - name: Install pinned video importer dependencies
         run: |
-          python -m pip install --disable-pip-version-check "yt-dlp==2026.12.12" "requests==2.32.5"
+          python -m pip install --disable-pip-version-check "yt-dlp[default]==2026.12.12" "yt-dlp-ejs" "requests==2.32.5"
 
       - name: Check creator channels and import new videos
         env:
