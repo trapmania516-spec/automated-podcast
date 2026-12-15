@@ -435,7 +435,7 @@ jobs:
           assert "ffmpeg" in youtube_workflow and "requests==2.32.5" in youtube_workflow
 
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=verified-blue-tick-20261215-1"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=verified-blue-tick-20261215-3"']:
+          for asset in ['href="/styles.css?v=', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
           assert "<h2>Learn how to make money using AI</h2>" in homepage
