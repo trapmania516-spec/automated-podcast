@@ -29,8 +29,7 @@
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=featured-video-no-bucket-cap-20261215"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=featured-video-r2-multipart-20261215"></script>
 </head>
 <body>
   <header class="topbar">
@@ -82,6 +81,7 @@
             <input id="featuredVideoTitle" type="text" maxlength="140" required value="The EASIEST Ways to Make Money With AI in 2027">
             <label for="featuredVideoFile">Choose video (MP4, WebM or MOV)</label>
             <input id="featuredVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+            <p class="intro">Large videos upload directly to Cloudflare R2 in resumable parts.</p>
             <div class="featured-video-actions">
               <button id="featuredVideoUploadButton" class="button button-primary" type="submit">Upload and publish video</button>
               <span id="featuredVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span>
