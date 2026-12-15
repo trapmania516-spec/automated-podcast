@@ -51,11 +51,7 @@ function showVideo(v){
 }
 function commentStatus(msg,ok){const n=$("commentStatus");if(n){n.textContent=msg||"";n.style.color=ok?"#317447":"";}}
 function signInStatus(msg){const n=$("commentSignInStatus");if(n)n.textContent=msg||"";}
-function updateAuth(session){
- const yes=Boolean(session?.user);
- $("commentSignedOut").hidden=yes;$("commentSignedIn").hidden=!yes;
- if(yes){$("commentSignedInAs").textContent="Commenting as "+(session.user.email||"your account");signInStatus("");}
-}
+function updateAuth(_session){ /* Guest comments are enabled; no sign-in required. */ }
 async function loadComments(){
  if(!db||!activeVideoId)return;
  try{
@@ -75,33 +71,28 @@ async function initComments(){
  if(!/^[0-9a-f-]{36}$/i.test(activeVideoId)){section.hidden=true;return;}
  section.hidden=false;
  if(!db){
-  $("commentSignedOut").hidden=false;$("commentSignedIn").hidden=true;
-  signInStatus("Sign-in service unavailable. Refresh the page and try again.");
+  $("commentCompose").hidden=true;
   $("commentList").innerHTML='<p class="ai-watch-loading">Comments are temporarily unavailable.</p>';return;
  }
- $("commentSignInForm").addEventListener("submit",async e=>{
-  e.preventDefault();const b=$("commentSignInButton");b.disabled=true;signInStatus("Signing in…");
-  try{
-   const r=await db.auth.signInWithPassword({email:String($("commentEmail").value||"").trim(),password:String($("commentPassword").value||"")});
-   if(r.error)throw r.error;signInStatus("");
-  }catch(error){signInStatus(error.message||"Sign-in failed. Check your email and password.");}
-  finally{b.disabled=false;}
- });
  $("videoCommentForm").addEventListener("submit",async e=>{
-  e.preventDefault();const body=String($("videoCommentText").value||"").trim();
+  e.preventDefault();
+  const displayName=String($("commentDisplayName").value||"").trim();
+  const body=String($("videoCommentText").value||"").trim();
+  if(displayName.length<2||displayName.length>40){commentStatus("Your name must be between 2 and 40 characters.",false);return;}
   if(body.length<2||body.length>1000){commentStatus("Comments must be between 2 and 1,000 characters.",false);return;}
   const b=$("postVideoCommentButton");b.disabled=true;commentStatus("Posting comment…",false);
   try{
-   const u=await db.auth.getUser();if(u.error)throw u.error;if(!u.data.user)throw new Error("Sign in before posting a comment.");
-   const r=await db.from("ai_learning_video_comments").insert({video_id:activeVideoId,user_id:u.data.user.id,body});
+   const sessionResult=await db.auth.getSession();
+   if(sessionResult.error)throw sessionResult.error;
+   const user=sessionResult.data?.session?.user||null;
+   const r=await db.from("ai_learning_video_comments").insert({
+    video_id:activeVideoId,user_id:user?.id||null,display_name:displayName,body
+   });
    if(r.error)throw r.error;
    $("videoCommentText").value="";commentStatus("Your comment has been posted.",true);await loadComments();
   }catch(error){commentStatus(error.message||"Your comment could not be posted.",false);}
   finally{b.disabled=false;}
  });
- const session=await db.auth.getSession();if(session.error)signInStatus(session.error.message);
- updateAuth(session.data?.session||null);
- db.auth.onAuthStateChange((_event,next)=>updateAuth(next));
  await loadComments();
 }
 function related(v){
