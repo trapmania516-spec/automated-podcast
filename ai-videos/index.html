@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-5">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-6">
   <script src="/config.js"></script>
-  <script defer src="/ai-videos.js?v=ai-youtube-classroom-20261215-5"></script>
+  <script defer src="/ai-videos.js?v=ai-youtube-classroom-20261215-6"></script>
 </head>
 <body class="ai-video-hub youtube-library-page">
 <header class="yt-topbar">
@@ -36,7 +36,7 @@
       <button type="button" class="yt-sidebar-link" data-category="Online Business"><span>◈</span> Online business</button>
       <button type="button" class="yt-sidebar-link" data-category="Beginner Guides"><span>◎</span> Beginner guides</button>
     </div>
-    <div class="yt-sidebar-divider"></div><div class="yt-sidebar-note"><strong>AI Money Classroom</strong><p>Practical tutorials. Real video previews. Learn at your own pace.</p><a href="/">Visit Casual Jobs Kenya</a></div>
+    <div class="yt-sidebar-divider"></div><div class="yt-sidebar-note"><strong>AI Money Classroom</strong><p>Practical tutorials. Watch and learn at your own pace.</p><a href="/">Visit Casual Jobs Kenya</a></div>
   </aside>
   <main class="yt-main">
     <nav class="yt-category-strip" aria-label="Filter videos">
@@ -49,6 +49,20 @@
       <button type="button" class="yt-chip" data-category="Online Business" aria-pressed="false">Online business</button>
       <button type="button" class="yt-chip" data-category="Beginner Guides" aria-pressed="false">Beginner guides</button>
     </nav>
+    <section id="ytFeaturedSection" class="yt-featured-section" aria-label="Featured video" hidden>
+      <div class="yt-featured-player-column">
+        <div class="yt-featured-player-frame">
+          <video id="ytFeaturedPlayer" autoplay muted playsinline controls preload="auto"></video>
+        </div>
+      </div>
+      <div class="yt-featured-details">
+        <span class="yt-featured-label">NOW PLAYING</span>
+        <h1 id="ytFeaturedTitle">AI Money Classroom</h1>
+        <p id="ytFeaturedChannel">AI Money Classroom</p>
+        <p id="ytFeaturedPlaybackHint">Autoplay starts muted. Turn on sound using the player controls.</p>
+        <a id="ytFeaturedOpen" href="/ai-videos/watch/?featured=1">Open video page</a>
+      </div>
+    </section>
     <section class="yt-feed" aria-labelledby="ytFeedTitle">
       <div class="yt-feed-heading"><div><h1 id="ytFeedTitle">Videos</h1><p id="videoResultCount">Loading videos…</p></div><label class="yt-sort">Sort <select id="videoSort" aria-label="Sort videos"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label></div>
       <div id="videoGrid" class="yt-video-grid" aria-live="polite"><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div></div>
