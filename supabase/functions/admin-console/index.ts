@@ -503,6 +503,33 @@ async function metrics(origin: string) {
   const recentVideoRows = await run("recent video library records", adminDb.from("ai_learning_videos")
     .select("id,title,source_platform,source_channel_name,is_published,file_type,file_size,created_at")
     .order("created_at", { ascending: false }).limit(10));
+  const videoLibraryForViews = await run("video library titles for view analytics", adminDb.from("ai_learning_videos")
+    .select("id,title,source_platform,source_channel_name,is_published,created_at")
+    .order("created_at", { ascending: false }).limit(500));
+  const videoViewStats = await run("qualified video playback view counts", adminDb.rpc("admin_ai_learning_video_view_counts"));
+  const viewStatsRows = videoViewStats.data ?? [];
+  const viewsByVideoId = new Map(viewStatsRows.map((item: any) => [item.video_id, item]));
+  const videoMetadataById = new Map((videoLibraryForViews.data ?? []).map((item: any) => [item.id, item]));
+  const totalVideoViews = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.view_count || 0), 0);
+  const videoViewsToday = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.views_today || 0), 0);
+  const videoViewsLast7Days = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.views_last_7_days || 0), 0);
+  const topVideoViews = viewStatsRows.map((item: any) => {
+    const video = videoMetadataById.get(item.video_id) ?? {};
+    return {
+      id: item.video_id,
+      title: (video as any).title ?? "Video no longer in library",
+      source_platform: (video as any).source_platform ?? null,
+      source_channel_name: (video as any).source_channel_name ?? null,
+      is_published: (video as any).is_published === true,
+      view_count: Number(item.view_count || 0),
+      views_today: Number(item.views_today || 0),
+      views_last_7_days: Number(item.views_last_7_days || 0)
+    };
+  }).sort((a: any, b: any) => b.view_count - a.view_count).slice(0, 10);
+  const recentVideosWithViews = (recentVideoRows.data ?? []).map((item: any) => ({
+    ...item,
+    view_count: Number((viewsByVideoId.get(item.id) as any)?.view_count || 0)
+  }));
 
   const recentApplicantIds = Array.from(new Set((recentApps.data ?? []).map((item: any) => item.applicant_id).filter(Boolean)));
   const applicationProfiles = recentApplicantIds.length
@@ -575,9 +602,13 @@ async function metrics(origin: string) {
       videosAwaitingReview: videosAwaitingReview.count ?? 0,
       totalVideoComments: totalVideoComments.count ?? 0,
       videoCommentsToday: videoCommentsToday.count ?? 0,
-      videosLast7Days: videosLast7Days.count ?? 0
+      videosLast7Days: videosLast7Days.count ?? 0,
+      totalVideoViews,
+      videoViewsToday,
+      videoViewsLast7Days
     },
-    recentVideos: recentVideoRows.data ?? [],
+    recentVideos: recentVideosWithViews,
+    topVideoViews,
     recentApplications,
     recentAccounts,
     activeUsers,
