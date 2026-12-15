@@ -152,7 +152,7 @@ function related(v){
  const thumb=v.thumbnailUrl
   ?'<img class="ai-hub-thumbnail-image" src="'+safe(v.thumbnailUrl)+'" alt="'+safe(v.title)+'" loading="lazy" decoding="async">'
   :'<div class="yt-thumbnail-no-poster"></div>';
- const slug=String(v.title||"ai-learning-video").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,72).replace(/-+$/g,"")||"ai-learning-video";
+ const slug=String(v.title||"ai-learning-video").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,72).replace(/-+$/g,"")||"ai-learning-video";
  return '<a class="ai-watch-related-card" href="/ai-videos/watch/'+slug+'-'+encodeURIComponent(v.id)+'/"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+safe(v.sourceChannelName||"AI Money Classroom")+' · '+safe(date(v.createdAt))+'</small></div></a>';
 }
 async function loadRelated(){
