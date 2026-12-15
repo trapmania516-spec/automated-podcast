@@ -269,12 +269,12 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const namedSourceEntity = ownerTypeForDisplay === "recruiter" ? (advertiserName || companyName) : companyName;
   const sourceTypeForBadge = String(job.source_type || "").toLowerCase();
   const hasExternalSourceForBadge = /^https:\/\//i.test(String(job.source_url || ""));
-  const traceableVerification = Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && hasExternalSourceForBadge);
   const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
-  const verifiedBadge = traceableVerification
-    ? '<span class="verified-badge" title="The saved listing has a public source URL and a recorded verification status" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Source linked</span>'
-    : ownerConfirmedManual
-      ? '<span class="verified-badge" title="Manually verified by the website owner" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#eff7ff;border:1px solid #c6dcff;color:#1659a8;font-size:10px;font-weight:800;white-space:nowrap"><span aria-hidden="true" style="color:#1688e8;font-size:15px;line-height:1;font-weight:900">✓</span>Verified</span>'
+  const traceableVerification = !ownerConfirmedManual && Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && hasExternalSourceForBadge);
+  const verifiedBadge = ownerConfirmedManual
+    ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+    : traceableVerification
+      ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
       : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   const ownerMarkup = ownerTypeForDisplay === "recruiter"
