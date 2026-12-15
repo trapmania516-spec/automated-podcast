@@ -49,6 +49,9 @@ async function authenticate(req:Request,origin:string){
   const auth=req.headers.get("authorization")||"";
   const token=auth.startsWith("Bearer ")?auth.slice(7).trim():"";
   if(token.length<32)return {error:reply({error:"Sign-in required."},401,origin)};
+  // GitHub Actions uses the existing server-only Supabase service key for the
+  // scheduled creator importer. Never expose this credential in browser code.
+  if(token===SERVICE_ROLE_KEY)return {ok:true,automation:true};
   const hash=await hashToken(token);
   const {data,error}=await db.from("admin_credentials")
     .select("session_token_hash,session_expires_at,must_change_password")
@@ -208,9 +211,29 @@ async function completeLearningUpload(body:any,origin:string){
   const type=String(body.fileType||"").toLowerCase();
   const size=Number(body.fileSize||0),partSize=Number(body.partSize||0);
   const supplied=Array.isArray(body.parts)?body.parts:[];
+  const sourcePlatform=String(body.sourcePlatform||"").trim()||null;
+  const sourceVideoId=String(body.sourceVideoId||"").trim()||null;
+  const sourceChannelId=String(body.sourceChannelId||"").trim()||null;
+  const sourceChannelName=String(body.sourceChannelName||"").trim().slice(0,200)||null;
+  const sourceVideoUrl=String(body.sourceVideoUrl||"").trim()||null;
   if(!validLearningPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
   if(!TYPES[type]||title.length<3||title.length>140||description.length>4000||category.length<2||category.length>60){
     return reply({error:"Invalid video title, description, category or format."},400,origin);
+  }
+  if(sourcePlatform!==null){
+    if(sourcePlatform!=="youtube"||!sourceVideoId||!sourceChannelId||!sourceVideoUrl||
+      !/^[A-Za-z0-9_-]{6,64}$/.test(sourceVideoId)||!/^[A-Za-z0-9_-]{6,64}$/.test(sourceChannelId)){
+      return reply({error:"Invalid YouTube source details."},400,origin);
+    }
+    try{
+      const sourceUrl=new URL(sourceVideoUrl);
+      if(!["youtube.com","www.youtube.com","m.youtube.com"].includes(sourceUrl.hostname)||
+        !/^\/watch$/.test(sourceUrl.pathname)||sourceUrl.searchParams.get("v")!==sourceVideoId){
+        return reply({error:"Invalid YouTube source URL."},400,origin);
+      }
+    }catch(_){
+      return reply({error:"Invalid YouTube source URL."},400,origin);
+    }
   }
   if(!Number.isSafeInteger(size)||size<1||size>MAX_UPLOAD||!Number.isSafeInteger(partSize)||partSize<5*MIB||partSize>MAX_PART){
     return reply({error:"Invalid video upload size."},400,origin);
@@ -234,7 +257,9 @@ async function completeLearningUpload(body:any,origin:string){
     throw new Error("R2_VIDEO_VERIFICATION_FAILED");
   }
   const {data,error}=await db.from("ai_learning_videos").insert({
-    title,description,category,storage_path:path,file_type:type,file_size:size,is_published:true
+    title,description,category,storage_path:path,file_type:type,file_size:size,is_published:true,
+    source_platform:sourcePlatform,source_video_id:sourceVideoId,source_channel_id:sourceChannelId,
+    source_channel_name:sourceChannelName,source_video_url:sourceVideoUrl
   }).select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at").single();
   if(error){
     await client.send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path})).catch(()=>{});
@@ -247,8 +272,67 @@ async function completeLearningUpload(body:any,origin:string){
   }},200,origin);
 }
 
+function normalizeYouTubeChannelUrl(value:string){
+  let parsed:URL;
+  try{parsed=new URL(value.trim());}catch(_){return null;}
+  if(parsed.protocol!=="https:"||!["youtube.com","www.youtube.com","m.youtube.com"].includes(parsed.hostname.toLowerCase())||
+    parsed.search||parsed.hash)return null;
+  let pathname=parsed.pathname.replace(/\\/+$/,"");
+  if(pathname.endsWith("/videos"))pathname=pathname.slice(0,-7);
+  const validHandle=/^\/@[A-Za-z0-9._-]{3,50}$/;
+  const validChannel=/^\/channel\/UC[A-Za-z0-9_-]{20,30}$/;
+  const validCustom=/^\/(c|user)\/[A-Za-z0-9._-]{2,80}$/;
+  if(!validHandle.test(pathname)&&!validChannel.test(pathname)&&!validCustom.test(pathname))return null;
+  return "https://www.youtube.com"+pathname+"/videos";
+}
 async function runAction(body:any,origin:string){
   const action=String(body.action||"");
+  if(action==="youtube-channel-list"){
+    const {data,error}=await db.from("youtube_channel_sources")
+      .select("id,channel_url,channel_id,channel_name,category,is_active,initial_import_complete,last_checked_at,last_error,created_at")
+      .order("created_at",{ascending:true});
+    if(error)throw error;
+    return reply({channels:data||[]},200,origin);
+  }
+  if(action==="youtube-channel-add"){
+    const channelUrl=normalizeYouTubeChannelUrl(String(body.channelUrl||""));
+    const category=String(body.category||"AI Side Hustles").trim();
+    const allowed=["AI Side Hustles","Freelancing","Content Creation","AI Tools","Automation","Online Business","Beginner Guides"];
+    if(!channelUrl)return reply({error:"Enter a valid YouTube channel URL or @handle URL."},400,origin);
+    if(!allowed.includes(category))return reply({error:"Choose a valid AI learning category."},400,origin);
+    const {data:existing,error:existingError}=await db.from("youtube_channel_sources")
+      .select("id").eq("channel_url",channelUrl).maybeSingle();
+    if(existingError)throw existingError;
+    if(existing)return reply({error:"This YouTube channel is already registered."},409,origin);
+    const {count,error:countError}=await db.from("youtube_channel_sources")
+      .select("id",{count:"exact",head:true});
+    if(countError)throw countError;
+    if((count||0)>=3)return reply({error:"The importer is limited to the three creator channels you have permission to use."},400,origin);
+    const {data,error}=await db.from("youtube_channel_sources")
+      .insert({channel_url:channelUrl,category,is_active:true,initial_import_complete:false})
+      .select("id,channel_url,category,is_active,initial_import_complete,created_at").single();
+    if(error)throw error;
+    return reply({success:true,channel:data},201,origin);
+  }
+  if(action==="youtube-channel-set-active"){
+    const id=String(body.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:"Invalid channel id."},400,origin);
+    const {data,error}=await db.from("youtube_channel_sources")
+      .update({is_active:body.isActive===true,updated_at:new Date().toISOString()})
+      .eq("id",id).select("id,channel_url,is_active").maybeSingle();
+    if(error)throw error;
+    if(!data)return reply({error:"YouTube channel not found."},404,origin);
+    return reply({success:true,channel:data},200,origin);
+  }
+  if(action==="youtube-channel-delete"){
+    const id=String(body.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:"Invalid channel id."},400,origin);
+    const {data,error}=await db.from("youtube_channel_sources")
+      .delete().eq("id",id).select("id").maybeSingle();
+    if(error)throw error;
+    if(!data)return reply({error:"YouTube channel not found."},404,origin);
+    return reply({success:true},200,origin);
+  }
   if(action==="learning-video-list"){
     const {data,error}=await db.from("ai_learning_videos")
       .select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at,updated_at")
