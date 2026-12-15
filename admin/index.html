@@ -24,27 +24,11 @@
     .detail-backdrop{position:fixed;inset:0;z-index:1000;background:#102018a8;display:grid;place-items:center;padding:18px}.detail-card{width:min(920px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 25px 90px #0004}.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}.detail-head h2{font:800 22px Manrope,sans-serif;margin:7px 0 0}.detail-close{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer}.detail-section{margin:20px 0}.detail-section h3{font:700 14px Manrope,sans-serif;margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.detail-item{border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0}.detail-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#859087;font-weight:800}.detail-value{font-size:13px;line-height:1.5;color:#1c2d23;overflow-wrap:anywhere;margin-top:5px;white-space:pre-wrap}.detail-answer{border-top:1px solid #edf0ec;padding:12px 0}.detail-answer .detail-label{display:block}.detail-answer .detail-value{margin-top:5px}.document-list{display:grid;gap:8px}.document-link{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);padding:12px;border-radius:10px;color:#1f4931;text-decoration:none;font-size:13px}.document-link:hover{background:#f5f9f3}.document-meta{color:#879188;font-size:11px}.detail-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f4;border-radius:10px;padding:14px;font-size:11px;line-height:1.55;max-height:320px;overflow:auto}
     .decision-box{background:#f8faf7;border:1px solid var(--line);border-radius:13px;padding:17px}.decision-box .intro{margin:7px 0 12px}.decision-box textarea{display:block;width:100%;resize:vertical;border:1px solid #dce4db;border-radius:10px;padding:12px;font:13px/1.5 "DM Sans",sans-serif;outline:none;margin-top:7px}.decision-box textarea:focus{border-color:#78995d;box-shadow:0 0 0 3px #c9f46a44}.decision-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.decision-action{border:0;border-radius:9px;padding:10px 14px;font:700 12px "DM Sans",sans-serif;cursor:pointer}.decision-action:disabled{opacity:.55;cursor:wait}.decision-muted{background:#edf2ff;color:#425987}.decision-warning{background:#fff2dc;color:#865a1b}.decision-success{background:#e8f5df;color:#3f6f35}.decision-danger{background:#f8e9e9;color:#963e3e}
 
-    .featured-video-form{max-width:760px}.featured-video-form input[type=file]{padding:10px 12px;background:#fafcf9}.featured-video-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}.featured-video-status{font-size:12px;color:#65736a;line-height:1.45}.featured-video-progress-wrap{display:flex;align-items:center;gap:12px;margin-top:13px}.featured-video-progress-track{height:9px;flex:1;max-width:520px;background:#e7eee4;border-radius:99px;overflow:hidden}.featured-video-progress{height:100%;width:0;background:#83a94c;transition:width .15s ease}.featured-video-progress-wrap span{font-size:11px;color:#65736a;min-width:36px}.featured-video-current{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;max-width:760px}.featured-video-current-copy{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.featured-video-current-copy strong{font:700 14px Manrope,sans-serif}.featured-video-current video{display:block;width:min(100%,680px);max-height:340px;background:#111;border-radius:12px}.featured-video-current .featured-video-actions{margin-top:12px}
-    .learning-video-form{max-width:760px}
-    .learning-video-form textarea{display:block;width:100%;min-height:88px;resize:vertical;border:1px solid #dce4db;border-radius:10px;padding:12px 14px;font:13px/1.5 "DM Sans",sans-serif;background:#fff;outline:none}
-    .learning-video-form textarea:focus{border-color:#78995d;box-shadow:0 0 0 3px #c9f46a44}
-    .learning-video-list{display:grid;gap:9px;margin-top:20px}
-    .learning-video-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#fff}
-    .learning-video-item strong{display:block;font:700 12px Manrope,sans-serif;line-height:1.45}
-    .learning-video-item small{display:block;margin-top:5px;color:#879188;font-size:10px}
-    .learning-video-item-actions{display:flex;gap:7px;align-items:center}
-    .learning-video-action{border:0;border-radius:8px;padding:8px 10px;font:700 10px "DM Sans",sans-serif;cursor:pointer}
-    .learning-video-action.toggle{background:#edf5e8;color:#355d37}
-    .learning-video-action.delete{background:#f8e9e9;color:#963e3e}
-    .learning-video-status{min-height:18px;margin-top:10px;color:#65736a;font-size:12px;line-height:1.45}
-    @media(max-width:620px){.learning-video-item{grid-template-columns:minmax(0,1fr);gap:8px}.learning-video-item-actions{flex-wrap:wrap}}
-    .admin-video-select{display:block;width:100%;border:1px solid #dce4db;border-radius:10px;padding:13px 14px;font:inherit;background:#fff;outline:none}
-    .admin-video-select:focus{border-color:#78995d;box-shadow:0 0 0 3px #c9f46a44}
     @media(max-width:980px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.panels{grid-template-columns:1fr}}
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=ai-youtube-link-20261215-5"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=admin-video-tools-removed-20261215-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -86,98 +70,6 @@
           <div><label for="confirmAdminPassword">Confirm new password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" minlength="12" autocomplete="new-password" required></div>
           <div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="changePasswordButton" class="button button-primary" type="submit">Update password</button><span id="passwordMessage" class="message" role="status" aria-live="polite"></span></div>
         </form>
-      </section>
-      <section id="featuredVideoPanel" class="panel" style="margin:0 0 18px">
-        <div class="panel-head"><h2>Featured homepage video</h2><span>Shown above the job browsing area</span></div>
-        <div style="padding:18px 20px">
-          <p class="intro" style="margin:0 0 14px">Upload a video and publish a watch banner on the homepage. The video is only shown after you publish it.</p>
-          <form id="featuredVideoForm" class="featured-video-form">
-            <label for="featuredVideoTitle">Banner title</label>
-            <input id="featuredVideoTitle" type="text" maxlength="140" required value="The EASIEST Ways to Make Money With AI in 2027">
-            <label for="featuredVideoFile">Choose video (MP4, WebM or MOV)</label>
-            <input id="featuredVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
-            <p class="intro">Large videos upload directly to Cloudflare R2 in resumable parts.</p>
-            <div class="featured-video-actions">
-              <button id="featuredVideoUploadButton" class="button button-primary" type="submit">Upload and publish video</button>
-              <span id="featuredVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span>
-            </div>
-            <div id="featuredVideoProgressWrap" class="featured-video-progress-wrap hidden" aria-hidden="true">
-              <div class="featured-video-progress-track"><div id="featuredVideoProgress" class="featured-video-progress"></div></div>
-              <span id="featuredVideoProgressLabel">0%</span>
-            </div>
-          </form>
-          <div id="featuredVideoCurrent" class="featured-video-current hidden">
-            <div class="featured-video-current-copy">
-              <strong id="featuredVideoCurrentTitle"></strong>
-              <span id="featuredVideoCurrentState" class="status">Published</span>
-            </div>
-            <video id="featuredVideoPreview" controls playsinline preload="metadata"></video>
-            <div class="featured-video-actions">
-              <button id="generateFeaturedThumbnailButton" class="button button-outline" type="button">Use current video frame as thumbnail</button>
-              <span id="featuredVideoThumbnailStatus" class="featured-video-status" role="status" aria-live="polite"></span>
-            </div>
-            <div class="featured-video-actions">
-              <button id="toggleFeaturedVideoButton" class="button button-primary" type="button">Hide from website</button>
-              <span class="document-meta">Uploading a replacement will replace the current homepage video.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section id="learningVideoPanel" class="panel" style="margin:0 0 18px">
-        <div class="panel-head"><h2>AI Money Video Library</h2><span>Published on the AI Videos page</span></div>
-        <div style="padding:18px 20px">
-          <p class="intro" style="margin:0 0 14px">Upload educational videos about making money with AI. New uploads go to the AI Videos library and do not replace the homepage featured banner.</p>
-          <div style="border:1px solid #dce6dc;border-radius:12px;padding:16px;margin:0 0 18px;background:#f8fbf7">
-            <h3 style="margin:0 0 6px;font-size:16px">YouTube creator channel importer</h3>
-            <p class="intro" style="margin:0 0 12px">Add up to three creator channels that have given you permission. The first scan imports their latest 10 videos each. GitHub checks daily for new uploads and skips videos already imported.</p>
-            <form id="youtubeChannelForm" class="featured-video-form" style="margin:0">
-              <label for="youtubeChannelUrl">YouTube channel URL</label>
-              <input id="youtubeChannelUrl" type="url" required placeholder="https://www.youtube.com/@creator">
-              <label for="youtubeChannelCategory">Category for videos from this channel</label>
-              <select id="youtubeChannelCategory" class="admin-video-select" required>
-                <option>AI Side Hustles</option><option>Freelancing</option><option>Content Creation</option><option>AI Tools</option><option>Automation</option><option>Online Business</option><option>Beginner Guides</option>
-              </select>
-              <div class="featured-video-actions">
-                <button id="youtubeChannelAddButton" class="button button-primary" type="submit">Add creator channel</button>
-                <span id="youtubeChannelStatus" class="featured-video-status" role="status" aria-live="polite"></span>
-              </div>
-            </form>
-            <div id="youtubeChannelList" style="display:grid;gap:9px;margin-top:14px"><div class="empty">Sign in to manage creator channels.</div></div>
-            <p class="intro" style="margin:12px 0 0">To start the first import immediately after adding channels, <a href="https://github.com/trapmania516-spec/automated-podcast/actions/workflows/youtube-creator-video-import.yml" target="_blank" rel="noopener noreferrer">open the YouTube Creator Video Import workflow</a> and select <strong>Run workflow</strong>. Otherwise, the daily scan starts at about 4:20 a.m. Nairobi time.</p>
-          </div>
-<div style="border:1px solid #dce6dc;border-radius:12px;padding:16px;margin:0 0 18px;background:#f8fbf7">
-            <h3 style="margin:0 0 6px;font-size:16px">Add a YouTube video by link</h3>
-            <p class="intro" style="margin:0 0 12px">Paste one public YouTube video link. The system fetches its title and original video thumbnail automatically. No downloading or browser cookies required.</p>
-            <form id="learningYoutubeVideoForm" class="featured-video-form learning-video-form" style="margin:0">
-              <label for="learningYoutubeVideoUrl">YouTube video link</label><input id="learningYoutubeVideoUrl" type="url" required placeholder="https://www.youtube.com/watch?v=...">
-              <label for="learningYoutubeVideoCategory">Category</label><select id="learningYoutubeVideoCategory" class="admin-video-select" required><option>AI Side Hustles</option><option>Freelancing</option><option>Content Creation</option><option>AI Tools</option><option>Automation</option><option>Online Business</option><option>Beginner Guides</option></select>
-              <label for="learningYoutubeVideoDescription">Description (optional)</label><textarea id="learningYoutubeVideoDescription" maxlength="4000" placeholder="Add a short explanation of what viewers will learn."></textarea>
-              <div class="featured-video-actions"><button id="learningYoutubeVideoButton" class="button button-primary" type="submit">Add YouTube video</button><span id="learningYoutubeVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span></div>
-            </form>
-          </div>
-                    <form id="learningVideoForm" class="featured-video-form learning-video-form">
-            <label for="learningVideoTitle">Video title</label>
-            <input id="learningVideoTitle" type="text" maxlength="140" minlength="3" required placeholder="e.g. 5 AI services you can sell as a beginner">
-            <label for="learningVideoDescription">Description</label>
-            <textarea id="learningVideoDescription" maxlength="4000" placeholder="Explain what viewers will learn in this lesson."></textarea>
-            <label for="learningVideoCategory">Category</label>
-            <select id="learningVideoCategory" class="admin-video-select" required>
-              <option>AI Side Hustles</option><option>Freelancing</option><option>Content Creation</option><option>AI Tools</option><option>Automation</option><option>Online Business</option><option>Beginner Guides</option>
-            </select>
-            <label for="learningVideoFile">Choose video (MP4, WebM or MOV)</label>
-            <input id="learningVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
-            <p class="intro">Videos upload directly to Cloudflare R2 in secure multipart chunks and are published to the library after verification.</p>
-            <div class="featured-video-actions">
-              <button id="learningVideoUploadButton" class="button button-primary" type="submit">Upload video to library</button>
-              <span id="learningVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span>
-            </div>
-            <div id="learningVideoProgressWrap" class="featured-video-progress-wrap hidden" aria-hidden="true">
-              <div class="featured-video-progress-track"><div id="learningVideoProgress" class="featured-video-progress"></div></div>
-              <span id="learningVideoProgressLabel">0%</span>
-            </div>
-          </form>
-          <div id="learningVideoList" class="learning-video-list"><div class="empty">Sign in to load the video library.</div></div>
-        </div>
       </section>
       <div class="metrics">
         <article class="metric"><div class="metric-top">Active visitors <span class="metric-icon">●</span></div><div id="activeVisitors" class="metric-value">—</div><div class="metric-note"><span class="live-dot"></span>All visitors active in last 5 minutes</div></article>
