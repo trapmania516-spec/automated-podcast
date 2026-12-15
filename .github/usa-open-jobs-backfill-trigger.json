@@ -1,0 +1,7 @@
+{
+  "purpose": "One-time free GitHub Actions trigger for USA open-jobs backfill",
+  "target": 300,
+  "requested_at": "2026-12-15",
+  "source_scope": "Jobicy USA remote-work feed",
+  "note": "The workflow independently rechecks each source advert before publishing."
+}
