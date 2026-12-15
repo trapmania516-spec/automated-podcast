@@ -41,15 +41,14 @@ function unconfirmedRecruiterLocation(row){
  return /(?:destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) ||
   /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence);
 }
-function toJob(row){return{id:row.id,title:row.title,company:row.company||"",listingOwnerType:row.listing_owner_type||"unknown",sourceVerified:row.source_verified===true,sourceType:row.source_type||"",sourceUrl:row.source_url||"",advertiser:row.advertiser||"",verificationNote:row.verification_note||"",location:unconfirmedRecruiterLocation(row)?"Work location to be confirmed":row.location,countryCode:row.country_code,countryName:(COUNTRY_CATALOG.find(x=>x.code===row.country_code)||{}).name||"",region:row.region||"",remote:row.is_remote,type:row.employment_type,category:row.category,currency:row.currency,salaryMin:row.salary_min,salaryMax:row.salary_max,postedAt:row.created_at,lastRefreshedAt:row.last_refreshed_at||row.created_at,expiresAt:row.expires_at||"",isPremium:row.is_premium===true,summary:row.summary,responsibilities:row.responsibilities||[],requirements:row.requirements||[],companyInfo:(row.company_info||"").replace(/Source:\s*[^.]+\.\s*/ig,"").replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig,"").trim(),imageUrl:row.image_url||"",employerId:row.employer_id,status:row.status};}
+function toJob(row){return{id:row.id,title:row.title,company:row.company||"",listingOwnerType:row.listing_owner_type||"unknown",sourceVerified:row.source_verified===true,sourceType:row.source_type||"",verificationNote:row.verification_note||"",location:unconfirmedRecruiterLocation(row)?"Work location to be confirmed":row.location,countryCode:row.country_code,countryName:(COUNTRY_CATALOG.find(x=>x.code===row.country_code)||{}).name||"",region:row.region||"",remote:row.is_remote,type:row.employment_type,category:row.category,currency:row.currency,salaryMin:row.salary_min,salaryMax:row.salary_max,postedAt:row.created_at,lastRefreshedAt:row.last_refreshed_at||row.created_at,expiresAt:row.expires_at||"",isPremium:row.is_premium===true,summary:row.summary,responsibilities:row.responsibilities||[],requirements:row.requirements||[],companyInfo:(row.company_info||"").replace(/Source:\s*[^.]+\.\s*/ig,"").replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig,"").trim(),imageUrl:row.image_url||"",employerId:row.employer_id,status:row.status};}
 function jobOwner(job){const owner=String(job.listingOwnerType||"unknown").toLowerCase();const company=String(job.company||"").trim();const advertiser=String(job.advertiser||"").trim();const same=advertiser&&company&&advertiser.toLowerCase()===company.toLowerCase();if(owner==="recruiter")return{name:advertiser||company||"Recruitment advertiser",label:"Recruitment advertiser",hasEmployer:!!company&&!/^employer not specified$/i.test(company)};if(owner==="government")return{name:company||"Government employer",label:"Government employer",hasEmployer:!!company};if(owner==="employer")return{name:company||"Employer details not supplied",label:"Employer",hasEmployer:!!company};return{name:advertiser||company||"Listing contact",label:"Listing contact",hasEmployer:!!company};}
 function verifiedTick(job){
  const namedEmployer=!!job.company&&!/^(employer not specified|not specified|confidential|unknown)$/i.test(String(job.company).trim());
- const sourceLinked=job.sourceVerified&&/^https:\/\//i.test(String(job.sourceUrl||""))&&namedEmployer;
- const manuallyReviewed=job.sourceType==="manual"&&job.sourceVerified&&namedEmployer;
- if(!sourceLinked&&!manuallyReviewed)return "";
- const label=sourceLinked?"Source linked":"Details reviewed";
- const note=sourceLinked?"A public source URL is saved for this listing.":"Listing details were manually reviewed; no public vacancy URL was supplied.";
+ const detailsReviewed=job.sourceVerified===true&&namedEmployer;
+ if(!detailsReviewed)return "";
+ const label="Details reviewed";
+ const note="The listing details were reviewed; a public original vacancy link is available on the server-rendered job detail page when supplied.";
  return '<span class="verified-badge" role="img" aria-label="'+esc(label)+'" title="'+esc(note)+'"><span class="verified-badge-check" aria-hidden="true">✓</span><span>'+label+'</span></span>';
 }
 function premiumBadge(job){return job.isPremium?'<span class="premium-badge" title="Paid premium listing">Premium</span>':"";}
@@ -110,7 +109,33 @@ function startVisitorHeartbeat(){
  recordVisitorHeartbeat();
  visitorHeartbeatTimer=window.setInterval(recordVisitorHeartbeat,60000);
 }
-async function loadJobs(){if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);renderJobs();return;}let query=db.from("jobs").select("id,employer_id,title,company,listing_owner_type,source_verified,source_type,source_url,advertiser,verification_note,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,is_premium,last_refreshed_at,expires_at").eq("status","published").gt("expires_at",new Date().toISOString()).order("last_refreshed_at",{ascending:false}).limit(500);if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);const{data,error}=await query;if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}jobs=(data||[]).map(toJob);const robots=document.querySelector('meta[name="robots"]');if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";renderJobs();}
+function populateCategoryFilter(){
+ const select=$("categoryFilter");
+ if(!select)return;
+ const previous=select.value;
+ const categories=Array.from(new Set(jobs.map(job=>String(job.category||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+ select.innerHTML='<option value="all">All categories</option>'+categories.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
+ select.value=categories.includes(previous)?previous:"all";
+}
+async function loadJobs(){
+ if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);populateCategoryFilter();renderJobs();return;}
+ const selectedFields="id,employer_id,title,company,listing_owner_type,source_verified,source_type,verification_note,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,is_premium,last_refreshed_at,expires_at";
+ let query=db.from("jobs").select(selectedFields).eq("status","published").gt("expires_at",new Date().toISOString()).order("last_refreshed_at",{ascending:false});
+ if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);
+ const rows=[],pageSize=500;
+ for(let offset=0;offset<50000;offset+=pageSize){
+  const{data,error}=await query.range(offset,offset+pageSize-1);
+  if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}
+  if(!Array.isArray(data)||!data.length)break;
+  rows.push(...data);
+  if(data.length<pageSize)break;
+ }
+ jobs=rows.map(toJob);
+ populateCategoryFilter();
+ const robots=document.querySelector('meta[name="robots"]');
+ if(robots&&COUNTRY_CONTEXT)robots.content=jobs.length?"index,follow,max-image-preview:large":"noindex,follow";
+ renderJobs();
+}
 function searchFilters(){return{term:$("keywordInput").value.trim().toLowerCase(),location:$("locationInput").value.trim().toLowerCase(),category:$("categoryFilter").value,types:Array.from(document.querySelectorAll('input[name="jobType"]:checked')).map(n=>n.value),remote:$("remoteFilter").checked,sort:$("sortFilter").value};}
 function filteredJobs(){const f=searchFilters();const result=jobs.filter(job=>{const words=[job.title,job.company,job.summary,job.category,job.location].join(" ").toLowerCase();return(!f.term||words.includes(f.term))&&(!f.location||String(job.location).toLowerCase().includes(f.location)||(f.location==="remote"&&job.remote))&&(f.category==="all"||job.category===f.category)&&(!f.types.length||f.types.includes(job.type))&&(!f.remote||job.remote);});if(f.sort==="oldest")result.sort((a,b)=>new Date(a.postedAt)-new Date(b.postedAt));else if(f.sort==="salary")result.sort((a,b)=>(Number(b.salaryMax)||0)-(Number(a.salaryMax)||0));else result.sort((a,b)=>new Date(b.postedAt)-new Date(a.postedAt));return result;}
 
