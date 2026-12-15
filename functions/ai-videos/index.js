@@ -90,7 +90,7 @@ function formattedDate(value) {
 }
 function renderCard(video) {
   const title = escapeHtml(video.title || "AI learning video");
-  const source = escapeHtml(video.sourceChannelName || "AI Money Classroom");
+  const source = "Casual Jobs Kenya";
   const href = watchUrl(video).replace(SITE_URL, "");
   const thumbnail = video.thumbnailUrl
     ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + escapeHtml(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
@@ -137,7 +137,7 @@ async function loadPublishedVideos() {
         category: existing.category || "AI Side Hustles",
         videoUrl: existing.videoUrl || featured.videoUrl,
         thumbnailUrl: featured.thumbnailUrl || existing.thumbnailUrl || null,
-        sourceChannelName: existing.sourceChannelName || "AI Money Classroom",
+        sourceChannelName: "Casual Jobs Kenya",
         createdAt: existing.createdAt || featured.updatedAt || null,
         isFeatured: true
       };
