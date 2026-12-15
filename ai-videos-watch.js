@@ -42,7 +42,7 @@
   function relatedCard(video) {
     const theme=themeFor(video.category);
     return `<a class="ai-watch-related-card" href="/ai-videos/watch/?v=${encodeURIComponent(video.id)}">
-      <div class="ai-hub-thumbnail" data-theme="${theme}"><div class="ai-hub-thumb-copy"><div class="ai-hub-thumb-kicker">${safe(video.category)}</div><div class="ai-hub-thumb-title">${safe(video.title)}</div></div><span class="ai-hub-thumb-mark">${markFor(video.category)}</span><span class="ai-hub-play">▶</span></div>
+      <div class="ai-hub-thumbnail" data-theme="${theme}">${video.thumbnailUrl ? '<img class="ai-hub-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="" loading="lazy" decoding="async">' : ""}<div class="ai-hub-thumb-copy"><div class="ai-hub-thumb-kicker">${safe(video.category)}</div><div class="ai-hub-thumb-title">${safe(video.title)}</div></div><span class="ai-hub-thumb-mark">${markFor(video.category)}</span><span class="ai-hub-play">▶</span></div>
       <div class="ai-watch-related-copy"><strong>${safe(video.title)}</strong><small>${safe(video.category)} · ${safe(formatDate(video.createdAt))}</small></div>
     </a>`;
   }
