@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   S3Client, CreateMultipartUploadCommand, UploadPartCommand,
   CompleteMultipartUploadCommand, AbortMultipartUploadCommand,
-  HeadObjectCommand, DeleteObjectCommand
+  HeadObjectCommand, DeleteObjectCommand, PutObjectCommand
 } from "npm:@aws-sdk/client-s3@3.1190.0";
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.1190.0";
 
@@ -97,7 +97,7 @@ function videoUrl(path:string|null|undefined){
 }
 async function readVideo(){
   const {data,error}=await db.from("featured_videos")
-    .select("id,title,storage_path,is_active,updated_at").eq("id","main").maybeSingle();
+    .select("id,title,storage_path,is_active,updated_at,library_video_id,file_type,file_size,thumbnail_path").eq("id","main").maybeSingle();
   if(error)throw error;
   return data;
 }
@@ -146,11 +146,37 @@ async function abortUpload(body:any,origin:string){
   await r2().send(new AbortMultipartUploadCommand({Bucket:R2_BUCKET_NAME,Key:path,UploadId:uploadId}));
   return reply({success:true},200,origin);
 }
+function decodeThumbnailDataUrl(value:unknown):Uint8Array|null {
+  if (value === undefined || value === null || value === "") return null;
+  const dataUrl = String(value);
+  const match = dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match || dataUrl.length > 700_000) throw new Error("The video thumbnail is not a valid small JPEG image.");
+  const binary = atob(match[1]);
+  if (binary.length < 100 || binary.length > 500 * 1024) {
+    throw new Error("The video thumbnail must be smaller than 500 KB.");
+  }
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+function publicR2Url(path:string) {
+  if (!R2_PUBLIC_URL) throw new Error("R2_PUBLIC_URL_NOT_CONFIGURED");
+  return R2_PUBLIC_URL + "/" + path.split("/").map(encodeURIComponent).join("/");
+}
+async function saveThumbnailObject(bytes:Uint8Array) {
+  const path = "r2/featured-thumbnails/" + crypto.randomUUID() + ".jpg";
+  await r2().send(new PutObjectCommand({
+    Bucket:R2_BUCKET_NAME,Key:path,Body:bytes,ContentType:"image/jpeg",
+    CacheControl:"public, max-age=31536000, immutable"
+  }));
+  return path;
+}
 async function completeUpload(body:any,origin:string){
   const path=String(body.path||""),uploadId=String(body.uploadId||"");
   const title=String(body.title||"").trim(),type=String(body.fileType||"").toLowerCase();
   const size=Number(body.fileSize||0),partSize=Number(body.partSize||0);
   const supplied=Array.isArray(body.parts)?body.parts:[];
+  let thumbnailBytes:Uint8Array|null=null;
+  try { thumbnailBytes=decodeThumbnailDataUrl(body.thumbnailDataUrl); }
+  catch(error) { return reply({error:error instanceof Error?error.message:"Invalid thumbnail."},400,origin); }
   if(!validFeaturedPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
   if(!TYPES[type]||title.length<3||title.length>140)return reply({error:"Invalid video title or format."},400,origin);
   if(!Number.isSafeInteger(size)||size<1||size>MAX_UPLOAD||!Number.isSafeInteger(partSize)||partSize<5*MIB||partSize>MAX_PART){
@@ -175,12 +201,42 @@ async function completeUpload(body:any,origin:string){
     throw new Error("R2_VIDEO_VERIFICATION_FAILED");
   }
   const previous=await readVideo();
-  const {error}=await db.from("featured_videos").upsert({
-    id:"main",title,storage_path:path,is_active:true,updated_at:new Date().toISOString()
-  },{onConflict:"id"});
-  if(error)throw error;
-  if(previous?.storage_path&&previous.storage_path!==path)await removeOld(previous.storage_path);
-  return reply({success:true,video:{title,storagePath:path,videoUrl:videoUrl(path),isActive:true}},200,origin);
+  let thumbnailPath:string|null=null;
+  try {
+    if(thumbnailBytes) thumbnailPath=await saveThumbnailObject(thumbnailBytes);
+    const thumbnailUrl=thumbnailPath?publicR2Url(thumbnailPath):null;
+    const {data:library,error:libraryError}=await db.from("ai_learning_videos").insert({
+      title,description:"Featured AI Money Classroom lesson.",category:"AI Side Hustles",
+      storage_path:path,file_type:type,file_size:size,is_published:true,thumbnail_url:thumbnailUrl
+    }).select("id").single();
+    if(libraryError)throw libraryError;
+
+    const {error}=await db.from("featured_videos").upsert({
+      id:"main",title,storage_path:path,is_active:true,
+      library_video_id:library.id,file_type:type,file_size:size,thumbnail_path:thumbnailPath,
+      updated_at:new Date().toISOString()
+    },{onConflict:"id"});
+    if(error){
+      await db.from("ai_learning_videos").delete().eq("id",library.id);
+      throw error;
+    }
+
+    if(previous?.library_video_id&&previous.library_video_id!==library.id){
+      await db.from("ai_learning_videos").update({is_published:false,updated_at:new Date().toISOString()})
+        .eq("id",previous.library_video_id);
+    }
+    if(previous?.storage_path&&previous.storage_path!==path)await removeOld(previous.storage_path);
+    if(previous?.thumbnail_path&&previous.thumbnail_path!==thumbnailPath)await removeOld(previous.thumbnail_path);
+
+    return reply({success:true,video:{
+      id:library.id,title,storagePath:path,videoUrl:videoUrl(path),thumbnailUrl,
+      isActive:true,fileType:type,fileSize:size
+    }},200,origin);
+  } catch(error) {
+    await r2().send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path})).catch(()=>{});
+    if(thumbnailPath) await r2().send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:thumbnailPath})).catch(()=>{});
+    throw error;
+  }
 }
 
 async function createLearningUpload(body:any,origin:string){
@@ -444,11 +500,39 @@ async function runAction(body:any,origin:string){
     await removeOld(existing.storage_path);
     return reply({success:true},200,origin);
   }
+  if(action==="featured-video-thumbnail-save"){
+    const video=await readVideo();
+    if(!video?.storage_path)return reply({error:"Upload a video before saving its thumbnail."},404,origin);
+    let bytes:Uint8Array|null=null;
+    try { bytes=decodeThumbnailDataUrl(body.thumbnailDataUrl); }
+    catch(error) { return reply({error:error instanceof Error?error.message:"Invalid thumbnail."},400,origin); }
+    if(!bytes)return reply({error:"Choose a video frame before saving the thumbnail."},400,origin);
+    const nextPath=await saveThumbnailObject(bytes);
+    const thumbnailUrl=publicR2Url(nextPath);
+    try {
+      const {error}=await db.from("featured_videos")
+        .update({thumbnail_path:nextPath,updated_at:new Date().toISOString()}).eq("id","main");
+      if(error)throw error;
+      if(video.library_video_id){
+        const {error:libraryError}=await db.from("ai_learning_videos")
+          .update({thumbnail_url:thumbnailUrl,updated_at:new Date().toISOString()})
+          .eq("id",video.library_video_id);
+        if(libraryError)throw libraryError;
+      }
+      if(video.thumbnail_path&&video.thumbnail_path!==nextPath)await removeOld(video.thumbnail_path);
+    } catch(error) {
+      await removeOld(nextPath);
+      throw error;
+    }
+    return reply({success:true,thumbnailUrl},200,origin);
+  }
   if(action==="featured-video-details"){
     const video=await readVideo();
     if(!video)return reply({video:null},200,origin);
     return reply({video:{
       title:video.title,storagePath:video.storage_path,videoUrl:videoUrl(video.storage_path),
+      libraryVideoId:video.library_video_id||null,thumbnailUrl:video.thumbnail_path?publicR2Url(video.thumbnail_path):null,
+      fileType:video.file_type||null,fileSize:video.file_size||null,
       isActive:video.is_active===true,updatedAt:video.updated_at
     }},200,origin);
   }
