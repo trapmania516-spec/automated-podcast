@@ -285,8 +285,8 @@ export async function onRequestCountry(context, requestedCode) {
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
     let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
-    const visibleJobs = jobs.slice(0,30);
-    const listHtml = renderPinnedLearningListing() + (jobs.length ? visibleJobs.map(job=>renderJob(job,country)).join("") + (jobs.length>visibleJobs.length ? '<div class="job-list-more"><p>Showing the first '+visibleJobs.length+' of '+jobs.length+' local vacancies.</p><a class="button button-outline" href="/jobs/">Browse all current jobs →</a></div>' : "") :
+    const visibleJobs = jobs;
+    const listHtml = renderPinnedLearningListing() + (jobs.length ? visibleJobs.map(job=>renderJob(job,country)).join("") :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>');
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
