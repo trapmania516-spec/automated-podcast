@@ -3,7 +3,9 @@
 const $=id=>document.getElementById(id),player=$("watchPlayer");if(!player)return;
 const config=window.WORKWELL_CONFIG||{SUPABASE_URL:"https://alsdctyhfabyuuiephlh.supabase.co",SUPABASE_ANON_KEY:"sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"};
 const apiBase=String(config.SUPABASE_URL||"").replace(/\/+$/,""),endpoint=apiBase+"/functions/v1/ai-learning-videos",featuredEndpoint=apiBase+"/functions/v1/featured-video";
-const params=new URLSearchParams(window.location.search),id=params.get("v")||"",isFeatured=params.get("featured")==="1";
+const params=new URLSearchParams(window.location.search);
+const pathVideoMatch=window.location.pathname.match(/-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
+const id=params.get("v")||pathVideoMatch?.[1]||"",isFeatured=params.get("featured")==="1";
 let activeVideoId=id;
 const db=window.supabase?.createClient?window.supabase.createClient(config.SUPABASE_URL,config.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 
@@ -19,8 +21,12 @@ function showVideo(v){
  $("watchTitle").textContent=v.title||"AI learning video";
  $("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
  $("watchDescription").textContent=v.description||"Watch this practical lesson and explore more AI learning videos.";
- document.title=(v.title||"Watch AI lesson")+" | AI Money Classroom";
- const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=v.description||v.title||"Watch free AI money tutorials.";
+ document.title=(v.title||"Watch AI lesson")+" | AI Money Classroom | Casual Jobs Kenya";
+ const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=v.description||"Watch this free practical AI tutorial from Casual Jobs Kenya.";
+ const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.content=v.title||"AI Money Classroom video";
+ const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.content=v.description||"A free practical AI learning video from Casual Jobs Kenya.";
+ const ogImage=document.querySelector('meta[property="og:image"]');if(ogImage&&v.thumbnailUrl)ogImage.content=v.thumbnailUrl;
+ const twitterImage=document.querySelector('meta[name="twitter:image"]');if(twitterImage&&v.thumbnailUrl)twitterImage.content=v.thumbnailUrl;
  $("watchLoading").hidden=true;$("watchLayout").hidden=false;
 
  if(v.youtubeEmbedUrl){
@@ -146,7 +152,8 @@ function related(v){
  const thumb=v.thumbnailUrl
   ?'<img class="ai-hub-thumbnail-image" src="'+safe(v.thumbnailUrl)+'" alt="'+safe(v.title)+'" loading="lazy" decoding="async">'
   :'<div class="yt-thumbnail-no-poster"></div>';
- return '<a class="ai-watch-related-card" href="/ai-videos/watch/?v='+encodeURIComponent(v.id)+'"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+safe(v.sourceChannelName||"AI Money Classroom")+' · '+safe(date(v.createdAt))+'</small></div></a>';
+ const slug=String(v.title||"ai-learning-video").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,72).replace(/-+$/g,"")||"ai-learning-video";
+ return '<a class="ai-watch-related-card" href="/ai-videos/watch/'+slug+'-'+encodeURIComponent(v.id)+'/"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+safe(v.sourceChannelName||"AI Money Classroom")+' · '+safe(date(v.createdAt))+'</small></div></a>';
 }
 async function loadRelated(){
  try{
@@ -154,9 +161,9 @@ async function loadRelated(){
   $("relatedVideos").innerHTML=rows.length?rows.map(related).join(""):'<p class="ai-watch-loading">More videos will appear here when they are published.</p>';
  }catch(_){$("relatedVideos").innerHTML='<p class="ai-watch-loading">More videos will appear here soon.</p>';}
 }
-function showError(){
+function showError(message){
  const loading=$("watchLoading");if(loading)loading.hidden=true;
- const error=$("watchError");if(error)error.hidden=true;
+ const error=$("watchError");if(error){error.hidden=false;const copy=error.querySelector("p");if(copy)copy.textContent=message||"This video is unavailable or is no longer published.";}
  }
 function initMenu(){
  const menuButton=$("ytSidebarToggle"),backdrop=$("ytSidebarBackdrop"),compact=window.matchMedia("(max-width: 920px)");
@@ -175,7 +182,7 @@ function initMenu(){
 }
 async function init(){
  initMenu();
- if(!isFeatured&&!/^[0-9a-f-]{36}$/i.test(id)){showError("This video link is not valid.");return;}
+ if(!isFeatured&&!/^[0-9a-f-]{36}$/i.test(id)){showError("This video link is not valid. Browse the published lessons and choose a video to watch.");return;}
  try{
   let video=null;
   if(isFeatured){
@@ -191,7 +198,7 @@ async function init(){
   if(!video?.videoUrl&&!video?.youtubeEmbedUrl)throw new Error("The stored video file is not available.");
   showVideo(video);
   await Promise.allSettled([loadRelated(),initComments()]);
- }catch(_error){showError();}
+ }catch(_error){showError("This video is unavailable or is no longer published. Return to the AI Money Classroom to browse available lessons.");}
 }
 init();
 })();
