@@ -116,7 +116,8 @@ def fetch_jobicy_jobs(market,geo_slug,catalogue):
  jobs=[]
  seen=set()
  cursor=None
- for page_number in range(1,JOBICY_MAX_PAGES+1):
+ page_limit=max(1,min(20,int(os.getenv("JOBICY_MAX_PAGES",str(JOBICY_MAX_PAGES)))))
+ for page_number in range(1,page_limit+1):
   params={"count":str(JOBICY_PAGE_SIZE),"geo":geo_slug,"order":"newest"}
   if cursor:
    params["cursor"]=cursor
@@ -515,7 +516,7 @@ def fetch_kenya_source_jobs(source,market):
 
 
 
-def prepare_jobicy_candidate(job,market):
+def prepare_jobicy_candidate(job,market,allow_older=False):
  title=str(job.get("jobTitle") or "").strip()
  url=str(job.get("url") or "").strip()
  company=str(job.get("companyName") or "").strip()
@@ -529,7 +530,11 @@ def prepare_jobicy_candidate(job,market):
  if not publication_date:
   print("SKIP JOBICY LISTING WITHOUT ORIGINAL PUBLICATION DATE",market["code"],url)
   return None
- if not source_was_published_today(publication_date):
+ today=datetime.now(DAILY_TIMEZONE).date().isoformat()
+ if publication_date>today:
+  print("SKIP JOBICY LISTING WITH FUTURE PUBLICATION DATE",market["code"],publication_date,url)
+  return None
+ if not allow_older and not source_was_published_today(publication_date):
   print("SKIP JOBICY LISTING NOT ORIGINALLY POSTED TODAY",market["code"],publication_date,url)
   return None
  source_text="Job title: "+title+"\nEmployer: "+company+"\nRemote eligibility/location: "+location+"\nOriginal source publication date: "+publication_date+"\nJob excerpt: "+excerpt+"\nFull job description: "+description
@@ -1381,10 +1386,14 @@ def scan_country_worker():
   raise RuntimeError("Country is not present in country-catalog.json: "+code)
  scan_error=""
  try:
-  try:
-   refresh_published_kenya_jobs(code)
-  except Exception as refresh_error:
-   print("LISTING FRESHNESS CHECK ERROR",code,str(refresh_error)[:250])
+  skip_existing_refresh=(code=="US" and os.getenv("SCOUT_SKIP_EXISTING_REFRESH","").strip().lower() in ("1","true","yes"))
+  if skip_existing_refresh:
+   print("LISTING FRESHNESS CHECK SKIPPED BY USA BACKFILL MODE",code)
+  else:
+   try:
+    refresh_published_kenya_jobs(code)
+   except Exception as refresh_error:
+    print("LISTING FRESHNESS CHECK ERROR",code,str(refresh_error)[:250])
   if code=="KE":
    sources=source_catalogue.get("kenya_sources",[])
    if not sources:
@@ -1399,7 +1408,8 @@ def scan_country_worker():
     raise RuntimeError("No Jobicy country feed is configured for "+code)
    print("COUNTRY RUNNER START",code,market["name"],"feed",geo_slug)
    jobs=fetch_jobicy_jobs(market,geo_slug,source_catalogue)
-   candidates=[item for item in (prepare_jobicy_candidate(job,market) for job in jobs) if item]
+   allow_older=(code=="US" and os.getenv("SCOUT_ALLOW_OLDER_ACTIVE","").strip().lower() in ("1","true","yes"))
+   candidates=[item for item in (prepare_jobicy_candidate(job,market,allow_older=allow_older) for job in jobs) if item]
  except Exception as error:
   scan_error=str(error)[:500]
   candidates=[]
@@ -2113,6 +2123,142 @@ def repair_search_console_indexing_content():
   print("SEARCH CONSOLE REPAIR NOTE | Check the per-job results before requesting Google validation.")
 
 
+
+def verify_usa_backfill_candidate(item,market):
+ """Re-fetch a single Jobicy advert; a successful, matching detail response is the availability check."""
+ source_url=str(item.get("final") or item.get("url") or "").strip()
+ if not source_url.startswith("https://jobicy.com/jobs/"):
+  return None,"not a Jobicy job URL"
+ live_job=None
+ lookup_error=""
+ for attempt in range(3):
+  live_job,lookup_error=_jobicy_single_lookup(source_url)
+  if live_job:
+   break
+  if not any(code in str(lookup_error) for code in ("HTTP 429","HTTP 500","HTTP 502","HTTP 503","HTTP 504")):
+   break
+  time.sleep(2**attempt)
+ if not live_job:
+  return None,"source listing no longer available or lookup failed: "+str(lookup_error)[:180]
+ source_title=str(live_job.get("jobTitle") or "").strip()
+ original_title=str(item.get("title") or "").strip()
+ if not source_title or clean_job_title(source_title).casefold()!=clean_job_title(original_title).casefold():
+  return None,"live source title did not match the scanned title"
+ fresh=prepare_jobicy_candidate(live_job,market,allow_older=True)
+ if not fresh:
+  return None,"live source advert lacks a valid title or original publication date"
+ fresh["already_exists"]=False
+ fresh["exists_error"]=None
+ return fresh,""
+
+
+def publish_usa_backfill():
+ """Publish a one-off batch of currently available, deduplicated USA remote vacancies."""
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for USA backfill.")
+ try:
+  target=max(1,min(1000,int(os.getenv("SCOUT_BACKFILL_TARGET","300"))))
+ except ValueError:
+  raise RuntimeError("SCOUT_BACKFILL_TARGET must be a positive integer.")
+ output_dir=pathlib.Path(os.getenv("SCOUT_OUTPUT_DIR","scout-output"))
+ scan_path=output_dir/"US.json"
+ if not scan_path.is_file():
+  raise RuntimeError("USA scan artifact is missing: "+str(scan_path))
+ with scan_path.open(encoding="utf-8") as handle:
+  payload=json.load(handle)
+ if payload.get("country_code")!="US" or not isinstance(payload.get("candidates"),list):
+  raise RuntimeError("USA scan artifact is invalid or has the wrong country code.")
+ if payload.get("scan_error"):
+  raise RuntimeError("USA source scan failed: "+str(payload["scan_error"]))
+ market=next((item for item in load_markets() if item.get("code")=="US"),None)
+ if not market:
+  raise RuntimeError("USA is missing from country-catalog.json.")
+ raw_candidates=payload["candidates"]
+ unique_by_url={}
+ for item in raw_candidates:
+  url=str(item.get("final") or item.get("url") or "").strip()
+  if url.startswith("https://jobicy.com/jobs/") and url not in unique_by_url:
+   unique_by_url[url]=item
+ candidates=list(unique_by_url.values())
+ print("USA BACKFILL START | target="+str(target)+" | scanned="+str(len(raw_candidates))+
+       " | unique Jobicy source URLs="+str(len(candidates))+
+       " | historical publication dates allowed when the source remains live")
+ if not candidates:
+  print("USA BACKFILL COMPLETE | no eligible source candidates were returned by Jobicy.")
+  return
+ mark_existing_sources(candidates)
+ already_published=sum(1 for item in candidates if item.get("already_exists"))
+ duplicate_errors=sum(1 for item in candidates if item.get("exists_error") is not None)
+ pending=[item for item in candidates if not item.get("already_exists") and item.get("exists_error") is None]
+ print("USA BACKFILL DUPLICATE CHECK | existing="+str(already_published)+
+       " | duplicate-check errors="+str(duplicate_errors)+" | new source URLs="+str(len(pending)))
+ all_markets=load_markets()
+ valid_codes={item["code"] for item in all_markets}
+ live_checked=live_unavailable=published=skipped=failed=0
+ with ThreadPoolExecutor(max_workers=2) as publish_pool:
+  for offset in range(0,len(pending),24):
+   if published>=target:
+    break
+   batch=pending[offset:offset+24]
+   with ThreadPoolExecutor(max_workers=8) as check_pool:
+    checked=list(check_pool.map(lambda item:verify_usa_backfill_candidate(item,market),batch))
+   active=[]
+   for candidate,error in checked:
+    if candidate:
+     active.append(candidate)
+     live_checked+=1
+    else:
+     live_unavailable+=1
+     print("USA BACKFILL SOURCE SKIPPED |",str(error)[:200])
+   if not active:
+    continue
+   print("USA BACKFILL LIVE SOURCE CHECK | batch="+str(offset//24+1)+
+         " | still public="+str(len(active))+" | not available or not matched="+str(len(batch)-len(active)))
+   for publish_offset in range(0,len(active),2):
+    if published>=target:
+     break
+    publish_batch=active[publish_offset:publish_offset+2]
+    outcomes=list(publish_pool.map(
+     lambda item:process_prepared_candidate(item,all_markets,valid_codes),
+     publish_batch
+    ))
+    for item,outcome in zip(publish_batch,outcomes):
+     if outcome=="published":
+      published+=1
+     elif outcome=="skipped":
+      skipped+=1
+     else:
+      failed+=1
+    print("USA BACKFILL PROGRESS | published="+str(published)+"/"+str(target)+
+          " | live_checked="+str(live_checked)+" | title_rejected="+str(skipped)+
+          " | publish_failed="+str(failed))
+ print("USA BACKFILL RESULT | published="+str(published)+" | target="+str(target)+
+       " | unique_source_urls="+str(len(candidates))+" | already_published="+str(already_published)+
+       " | live_source_confirmed="+str(live_checked)+" | unavailable_or_mismatched="+str(live_unavailable)+
+       " | rejected_unclear_titles="+str(skipped)+" | failed="+str(failed)+
+       " | duplicate_check_errors="+str(duplicate_errors))
+ if published<target:
+  print("USA BACKFILL SHORTFALL | only "+str(published)+" newly eligible and live vacancies passed; no duplicates, expired ads or unclear job titles were added.")
+ else:
+  print("USA BACKFILL TARGET REACHED | "+str(published)+" new, unique, source-live jobs published.")
+ summary_path=pathlib.Path(os.getenv("GITHUB_STEP_SUMMARY","/tmp/usa-backfill-summary.md"))
+ try:
+  with summary_path.open("a",encoding="utf-8") as handle:
+   handle.write("# USA open-jobs backfill\\n\\n")
+   handle.write("- Feed: Jobicy US remote-work feed only\\n")
+   handle.write("- Target: "+str(target)+"\\n")
+   handle.write("- Published: "+str(published)+"\\n")
+   handle.write("- Unique source URLs scanned: "+str(len(candidates))+"\\n")
+   handle.write("- Already published duplicates: "+str(already_published)+"\\n")
+   handle.write("- Source detail checks passed: "+str(live_checked)+"\\n")
+   handle.write("- Unavailable or mismatched: "+str(live_unavailable)+"\\n")
+   handle.write("- Rejected unclear job titles: "+str(skipped)+"\\n")
+   handle.write("- Publishing failures: "+str(failed)+"\\n")
+   handle.write("\\nOnly currently retrievable Jobicy adverts were considered; this is not an all-sector US job-market feed.\\n")
+ except Exception as summary_error:
+  print("USA BACKFILL SUMMARY WARNING",str(summary_error)[:160])
+
+
 def main():
  mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
  if mode=="enrich_existing":
@@ -2132,6 +2278,9 @@ def main():
   return
  if mode=="scan":
   scan_country_worker()
+  return
+ if mode=="publish_usa_backfill":
+  publish_usa_backfill()
   return
  if mode not in ("legacy","publish"):
   raise RuntimeError("SCOUT_MODE must be repair_search_console_indexing, collect_kenya, publish_kenya, scan, publish or legacy.")
