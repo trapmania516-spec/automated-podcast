@@ -156,12 +156,22 @@ function renderPage(jobs, pagination) {
     return '<a href="#category-' + escapeHtml(slug(name)) + '">' + escapeHtml(name) + ' (' + categories.get(name).length + ')</a>';
   }).join("");
 
+  const nativeAdMarkup = '<aside class="adsterra-native-slot" aria-label="Advertisement"><span class="adsterra-native-label">ADVERTISEMENT</span><script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/25639200a555a279c7d9cc80851e2df0"></script><div id="container-25639200a555a279c7d9cc80851e2df0"></div></aside>';
+  let nativeAdPlaced = false;
   const categorySections = Array.from(categories.entries()).sort(function (a, b) {
     return a[0].localeCompare(b[0]);
   }).map(function (entry) {
     const name = entry[0], items = entry[1];
+    const cards = items.map(renderListing);
+    let gridContent = cards.join("");
+    if (!nativeAdPlaced) {
+      nativeAdPlaced = true;
+      gridContent = cards.length >= 6
+        ? cards.slice(0, 5).join("") + nativeAdMarkup + cards.slice(5).join("")
+        : gridContent + nativeAdMarkup;
+    }
     return '<section class="category-section" id="category-' + escapeHtml(slug(name)) + '">' +
-      '<h2>' + escapeHtml(name) + '</h2><div class="job-grid">' + items.map(renderListing).join("") + '</div></section>';
+      '<h2>' + escapeHtml(name) + '</h2><div class="job-grid">' + gridContent + '</div></section>';
   }).join("");
 
   const pageNumber = pagination.page;
@@ -196,6 +206,7 @@ function renderPage(jobs, pagination) {
     'main{max-width:1160px;margin:0 auto;padding:40px 22px 70px}.breadcrumbs{font-size:13px;color:#526356;margin-bottom:20px}.breadcrumbs a{color:#315b42}.hero{background:#172d22;color:#fff;border-radius:22px;padding:38px;margin-bottom:28px}.eyebrow{text-transform:uppercase;letter-spacing:1.6px;font-size:12px;font-weight:800;color:#c3dbad}.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.12;letter-spacing:-1.5px;margin:10px 0 12px}.hero p{max-width:760px;color:#e2e9df;margin:0}.count{display:inline-block;margin-top:18px;background:#d7edba;color:#203b28;border-radius:30px;padding:7px 13px;font-size:13px;font-weight:800}' +
     '.browse{background:#fff;border:1px solid #e5e9e2;border-radius:14px;padding:18px 20px;margin:0 0 32px}.browse strong{display:block;margin-bottom:10px}.category-links{display:flex;flex-wrap:wrap;gap:8px}.category-links a,.tags span{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;text-decoration:none}.category-section{margin:38px 0}.category-section>h2{font-size:24px;margin:0 0 16px}.job-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.job-card{background:#fff;border:1px solid #e5e9e2;border-radius:17px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.job-image-link{display:block;height:155px;background:#e8ede5}.job-image-link img{width:100%;height:100%;object-fit:cover;display:block}.job-card-body{padding:18px;display:flex;flex-direction:column;flex:1}.category{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;font-weight:800;color:#536b57;margin:0}.job-card h2{font-size:20px;line-height:1.25;margin:7px 0}.job-card h2 a{text-decoration:none}.job-card h2 a:hover,.details-link:hover{text-decoration:underline}.employer{font-weight:700;color:#425c49;margin:0}.location{font-size:13px;color:#526356;margin:2px 0 12px}.summary{font-size:14px;color:#526356;margin:0 0 13px}.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}.card-footer{border-top:1px solid #edf0eb;padding-top:12px;margin-top:auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700;color:#46604a}.details-link{display:block;margin-top:13px;color:#2e5839;font-size:13px;font-weight:800;text-decoration:none}.note{background:#edf3e8;border-radius:12px;padding:16px 18px;color:#4c634e;font-size:14px;margin:36px 0 0}.empty{background:#fff;border:1px solid #e5e9e2;border-radius:16px;padding:24px;color:#516151}.pagination{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:36px 0;padding:16px;background:#fff;border:1px solid #e5e9e2;border-radius:14px}.pagination a{color:#245b37;font-weight:800;text-decoration:none;padding:8px 12px;border-radius:8px;background:#eef3ec}.pagination span{color:#526356;font-size:13px}.pagination-status{font-weight:700}footer{text-align:center;padding:25px 15px;color:#526356;font-size:13px}' +
     '@media(max-width:900px){.job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.header-inner{padding:14px 16px}main{padding:25px 13px 50px}.hero{padding:25px 20px}.job-grid{grid-template-columns:1fr}.job-image-link{height:180px}.hero h1{font-size:34px}.category-section>h2{font-size:21px}}' +
+    '.adsterra-native-slot{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;min-height:112px;padding:12px;border:1px solid #e5e9e2;border-radius:14px;background:#fff;overflow:hidden}.adsterra-native-label{display:block;color:#788579;font:800 9px/1.3 Arial,sans-serif;letter-spacing:.14em;text-align:right}.adsterra-native-slot [id^="container-"]{display:flex;align-items:center;justify-content:center;width:100%;min-height:88px;overflow:hidden}' +
     '</style></head><body><header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="nav-link" href="/#jobs">Homepage →</a></div></header>' +
     '<main><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Jobs around the world</nav>' +
     '<section class="hero"><div class="eyebrow">KENYA-FIRST · CURRENT VACANCIES ACROSS MARKETS</div><h1>Latest jobs in Kenya and worldwide</h1>' +
