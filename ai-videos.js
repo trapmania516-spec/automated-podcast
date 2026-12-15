@@ -41,13 +41,12 @@
   function card(video) {
     const title = safe(video.title);
     const channel = safe(video.sourceChannelName || "AI Money Classroom");
-    const href = video.isFeatured
-      ? "/ai-videos/watch/?featured=1"
-      : "/ai-videos/watch/?v=" + encodeURIComponent(video.id);
-    const poster = '<div class="yt-featured-poster"><span class="yt-featured-poster-kicker">AI MONEY CLASSROOM</span><strong class="yt-featured-poster-title">' + title + '</strong><span class="yt-featured-poster-foot">PRACTICAL AI LESSONS · WATCH NOW</span></div>';
+    const href = /^[0-9a-f-]{36}$/i.test(String(video.id || ""))
+      ? "/ai-videos/watch/?v=" + encodeURIComponent(video.id)
+      : "/ai-videos/watch/?featured=1";
     const thumbnail = video.thumbnailUrl
-      ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="" loading="lazy" decoding="async">'
-      : poster;
+      ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
+      : '<div class="yt-thumbnail-no-poster" aria-label="No video thumbnail available yet"></div>';
     const featuredBadge = video.isFeatured
       ? '<span class="yt-featured-badge">FEATURED</span>'
       : "";
@@ -134,6 +133,13 @@
       }
     } catch (_) {}
 
+    player.onerror = () => {
+      $("ytFeaturedPlaybackHint").textContent =
+        "The video file could not be decoded or reached. Check the MP4 format and R2 file.";
+    };
+    player.onplaying = () => {
+      $("ytFeaturedPlaybackHint").textContent = "Now playing. Sound is muted automatically; use the volume control to turn it on.";
+    };
     player.src = video.videoUrl;
     section.hidden = false;
     player.load();
@@ -147,64 +153,53 @@
   }
 
   async function load() {
-    const [libraryResult, featuredResult] = await Promise.allSettled([
-      fetch(endpoint, {
+    try {
+      const featuredResponse = await fetch(featuredEndpoint, {
         method: "GET",
         headers: { apikey: config.SUPABASE_ANON_KEY || "" },
         cache: "no-store"
-      }).then(async (response) => {
-        if (!response.ok) throw new Error("The video library could not be loaded.");
-        return response.json();
-      }),
-      fetch(featuredEndpoint, {
-        method: "GET",
-        headers: { apikey: config.SUPABASE_ANON_KEY || "" },
-        cache: "no-store"
-      }).then(async (response) => {
-        if (!response.ok) throw new Error("The featured video could not be loaded.");
-        return response.json();
-      })
-    ]);
+      });
+      let featured = null;
+      if (featuredResponse.ok) {
+        const payload = await featuredResponse.json();
+        if (payload.active && payload.videoUrl && payload.videoId) featured = payload;
+      }
 
-    let libraryLoaded = false;
-    if (libraryResult.status === "fulfilled") {
-      const data = libraryResult.value;
+      const libraryResponse = await fetch(endpoint, {
+        method: "GET",
+        headers: { apikey: config.SUPABASE_ANON_KEY || "" },
+        cache: "no-store"
+      });
+      if (!libraryResponse.ok) throw new Error("The video library could not be loaded.");
+      const data = await libraryResponse.json();
       videos = Array.isArray(data.videos) ? data.videos : [];
-      libraryLoaded = true;
-    }
 
-    let featuredLoaded = false;
-    if (featuredResult.status === "fulfilled") {
-      const featured = featuredResult.value;
-      if (featured.active === true && featured.videoUrl && featured.title) {
+      if (featured) {
+        const stored = videos.find((video) => video.id === featured.videoId) || {};
         const featuredVideo = {
-          id: "featured-main",
-          title: featured.title,
-          description: "Start with this featured lesson, then explore more practical AI tutorials.",
-          category: "AI Side Hustles",
-          videoUrl: featured.videoUrl,
-          thumbnailUrl: null,
-          sourceChannelName: "AI Money Classroom",
-          createdAt: featured.updatedAt || null,
-          updatedAt: featured.updatedAt || null,
+          ...stored,
+          id: featured.videoId,
+          title: stored.title || featured.title,
+          description: stored.description || "Featured AI Money Classroom lesson.",
+          category: stored.category || "AI Side Hustles",
+          videoUrl: stored.videoUrl || featured.videoUrl,
+          thumbnailUrl: featured.thumbnailUrl || stored.thumbnailUrl || null,
+          sourceChannelName: stored.sourceChannelName || "AI Money Classroom",
+          createdAt: stored.createdAt || featured.updatedAt || null,
           isFeatured: true
         };
         videos = [featuredVideo, ...videos.filter((video) => video.id !== featuredVideo.id)];
         startFeaturedVideo(featuredVideo);
-        featuredLoaded = true;
       }
-    }
 
-    if (!libraryLoaded && !featuredLoaded) {
+      render();
+    } catch (error) {
       grid.innerHTML = "";
       $("videoResultCount").textContent = "Videos are temporarily unavailable";
       $("videoEmpty").hidden = false;
       $("videoEmptyTitle").textContent = "We could not load the videos";
-      $("videoEmptyCopy").textContent = "Please refresh the page and try again.";
-      return;
+      $("videoEmptyCopy").textContent = error?.message || "Please refresh the page and try again.";
     }
-
-    render();
   }
 
   const compactMenu = window.matchMedia("(max-width: 920px)");
