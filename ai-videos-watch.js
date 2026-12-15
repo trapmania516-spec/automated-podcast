@@ -32,7 +32,7 @@ function showVideo(v){
  frame.hidden=true;frame.removeAttribute("src");player.hidden=false;
  player.pause();
  player.removeAttribute("src");
- player.preload="auto";player.autoplay=true;player.muted=true;player.defaultMuted=true;player.playsInline=true;
+ player.preload="auto";player.autoplay=true;player.muted=false;player.defaultMuted=false;player.volume=1;player.playsInline=true;
  player.controls=true;
  if("fetchPriority" in player)player.fetchPriority="high";
  if(v.thumbnailUrl)player.poster=v.thumbnailUrl;else player.removeAttribute("poster");
@@ -43,11 +43,11 @@ function showVideo(v){
    :"The video could not be loaded from storage. Check the R2 video file and its range playback.");
  };
  player.onwaiting=()=>playerStatus("Buffering video…");
- player.onplaying=()=>playerStatus("Playing. Sound starts muted automatically; use the player volume control to turn it on.");
+ player.onplaying=()=>playerStatus("Playing with sound.");
  player.oncanplay=()=>{if(player.paused)playerStatus("Ready. Starting playback…");};
  player.src=v.videoUrl;player.load();
  const attempt=player.play();
- if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>playerStatus("Press Play to start. Your browser blocked automatic playback."));
+ if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>playerStatus("Tap Play to start with sound."));
 }
 function commentStatus(msg,ok){const n=$("commentStatus");if(n){n.textContent=msg||"";n.style.color=ok?"#317447":"";}}
 function signInStatus(msg){const n=$("commentSignInStatus");if(n)n.textContent=msg||"";}
@@ -74,7 +74,8 @@ async function initComments(){
   $("commentCompose").hidden=true;
   $("commentList").innerHTML='<p class="ai-watch-loading">Comments are temporarily unavailable.</p>';return;
  }
- $("videoCommentForm").addEventListener("submit",async e=>{
+ const commentForm=$("videoCommentForm");
+ if(commentForm)commentForm.addEventListener("submit",async e=>{
   e.preventDefault();
   const displayName=String($("commentDisplayName").value||"").trim();
   const body=String($("videoCommentText").value||"").trim();
@@ -107,10 +108,10 @@ async function loadRelated(){
   $("relatedVideos").innerHTML=rows.length?rows.map(related).join(""):'<p class="ai-watch-loading">More videos will appear here when they are published.</p>';
  }catch(_){$("relatedVideos").innerHTML='<p class="ai-watch-loading">More videos will appear here soon.</p>';}
 }
-function showError(message){
- $("watchLoading").hidden=true;$("watchLayout").hidden=true;$("watchError").hidden=false;
- if(message)$("watchErrorCopy").textContent=message;
-}
+function showError(){
+ const loading=$("watchLoading");if(loading)loading.hidden=true;
+ const error=$("watchError");if(error)error.hidden=true;
+ }
 function initMenu(){
  const menuButton=$("ytSidebarToggle"),backdrop=$("ytSidebarBackdrop"),compact=window.matchMedia("(max-width: 920px)");
  function isOpen(){return compact.matches?document.body.classList.contains("yt-sidebar-open"):!document.body.classList.contains("yt-sidebar-collapsed");}
@@ -148,8 +149,8 @@ async function init(){
   }
   if(!video?.videoUrl&&!video?.youtubeEmbedUrl)throw new Error("The stored video file is not available.");
   showVideo(video);
-  await Promise.all([loadRelated(),initComments()]);
- }catch(error){showError(error.message||"This video is unavailable.");}
+  await Promise.allSettled([loadRelated(),initComments()]);
+ }catch(_error){showError();}
 }
 init();
 })();
