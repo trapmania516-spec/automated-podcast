@@ -642,7 +642,7 @@ function applyCountryPresentation(country){
  const directoryLink=document.querySelector(".seo-directory-link a");if(directoryLink){directoryLink.href="/"+code.toLowerCase()+"/#jobs";directoryLink.textContent="Browse jobs in "+name+" →";}
  const emptyHeading=$("emptyState")?.querySelector("h3");if(emptyHeading)emptyHeading.textContent="No published vacancies in "+name+" just yet";
  const emptyCopy=$("emptyState")?.querySelector("p");if(emptyCopy)emptyCopy.textContent="This is the "+name+" vacancy board. It only shows jobs assigned to "+name+". New local roles will appear here when published.";
- const aiKicker=document.querySelector("#ai-career .section-kicker");if(aiKicker)aiKicker.textContent="CASUAL JOBS IN "+name.toUpperCase()+" · AI CAREER ASSISTANT · INVITATION ONLY";
+ const aiKicker=document.querySelector("#ai-career .section-kicker");if(aiKicker)aiKicker.textContent="CASUAL JOBS IN "+name.toUpperCase()+" · FREE AI CV WRITER · ONE CV PER JOB SEEKER";
  renderCountryMarketPanel(country,data);
 }
 async function initCountrySelector(){
