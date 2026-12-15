@@ -375,7 +375,17 @@ jobs:
           assert "creatorVideoReviewPanel" in admin_video_html and "creatorVideoReviewRows" in admin_video_html, "Admin dashboard must show the private creator-video review queue"
           assert 'data-admin-section="video-stats"' in admin_video_html and 'data-admin-view="video-stats"' in admin_video_html, "Admin dashboard must expose a dedicated video statistics workspace"
           assert 'id="videoTotal"' in admin_video_html and 'id="videoPublished"' in admin_video_html and 'id="videoPendingReview"' in admin_video_html and 'id="videoComments"' in admin_video_html, "Video statistics workspace must show real video and comment metrics"
-          assert "Playback views are not available" in admin_video_html, "Do not show fake video view counts when playback tracking is unavailable"
+          assert 'id="videoViewsTotal"' in admin_video_html and 'id="videoViewsToday"' in admin_video_html and 'id="videoViewsWeek"' in admin_video_html and 'id="topVideoRows"' in admin_video_html, "Admin video statistics must display actual playback views"
+          with open("ai-videos-watch.js", encoding="utf-8") as handle:
+              watch_tracking = handle.read()
+          with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
+              video_tracking_api = handle.read()
+          with open("supabase/migrations/20261215180000_create_ai_learning_video_views.sql", encoding="utf-8") as handle:
+              video_views_migration = handle.read()
+          assert "recordQualifiedVideoView" in watch_tracking and "nativeWatchedSeconds>=10" in watch_tracking and "youtubeWatchedSeconds>=10" in watch_tracking, "Player must count views only after ten seconds of actual playback"
+          assert 'action:"record-view"' in watch_tracking and 'onConflict: "video_id,viewer_id,view_day"' in video_tracking_api, "View events must be deduplicated per browser, video and day"
+          assert "ai_learning_video_views" in video_views_migration and "enable row level security" in video_views_migration and "grant all on table public.ai_learning_video_views to service_role" in video_views_migration, "Video view storage must remain private with RLS enabled"
+          assert "admin_ai_learning_video_view_counts" in admin_api and "totalVideoViews" in admin_api and "topVideoViews" in admin_api, "Admin API must aggregate total, daily, weekly and per-video views"
           assert "featured-video-multipart-create" not in admin_video_ui and "learning-video-set-published" in admin_video_ui and "youtube-channel-add" not in admin_video_ui, "Admin dashboard must only expose the explicit publish control for imported creator videos"
           with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
               thumbnail_migration = handle.read()
