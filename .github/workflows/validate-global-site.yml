@@ -323,7 +323,10 @@ jobs:
           assert "is_published:isPublished" in video_upload_api and "isPublished:data.is_published" in video_upload_api
           with open("admin/admin-dashboard-v6.js", encoding="utf-8") as handle:
               admin_video_ui = handle.read()
-          assert "learning-video-set-published" in admin_video_ui and "Publish" in admin_video_ui, "Admin must be able to publish staged creator videos"
+          with open("admin/index.html", encoding="utf-8") as handle:
+              admin_video_html = handle.read()
+          assert "featuredVideoPanel" not in admin_video_html and "learningVideoPanel" not in admin_video_html, "Admin video-management panels must remain removed"
+          assert "featured-video-multipart-create" not in admin_video_ui and "learning-video-set-published" not in admin_video_ui and "youtube-channel-add" not in admin_video_ui, "Admin dashboard must not expose video upload, library, or creator-import controls"
           with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
               thumbnail_migration = handle.read()
           assert "thumbnail_url" in thumbnail_migration
