@@ -74,7 +74,7 @@ function renderJob(job, country) {
     '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
 }
-function jsonLd(country, jobs, canonical) {
+function jsonLd(country, jobs, canonical, totalCount) {
   // Country pages are job-list pages. Google requires JobPosting markup only
   // on the individual page for one vacancy, never on a page listing many jobs.
   return JSON.stringify({
@@ -87,7 +87,7 @@ function jsonLd(country, jobs, canonical) {
         "inLanguage":"en",
         "mainEntity":{
           "@type":"ItemList",
-          "numberOfItems":jobs.length,
+          "numberOfItems":Number.isFinite(totalCount)?totalCount:jobs.length,
           "itemListElement":jobs.map((job,index)=>({
             "@type":"ListItem",
             "position":index+1,
@@ -273,11 +273,12 @@ export async function onRequestCountry(context, requestedCode) {
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
     let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
-    const listHtml = renderPinnedLearningListing() + (jobs.length ? jobs.map(job=>renderJob(job,country)).join("") :
+    const visibleJobs = jobs.slice(0,30);
+    const listHtml = renderPinnedLearningListing() + (jobs.length ? visibleJobs.map(job=>renderJob(job,country)).join("") + (jobs.length>visibleJobs.length ? '<div class="job-list-more"><p>Showing the first '+visibleJobs.length+' of '+jobs.length+' local vacancies.</p><a class="button button-outline" href="/jobs/">Browse all current jobs →</a></div>' : "") :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>');
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
-    html = html.replace('<script type="application/ld+json">','<script type="application/ld+json">' + jsonLd(country,jobs,SITE_URL+"/"+code.toLowerCase()+"/") + '</script><script type="application/ld+json">');
+    html = html.replace('<script type="application/ld+json">','<script type="application/ld+json">' + jsonLd(country,visibleJobs,SITE_URL+"/"+code.toLowerCase()+"/",jobs.length) + '</script><script type="application/ld+json">');
     return new Response(html,{status:200,headers:{
       "Content-Type":"text/html; charset=utf-8",
       "Cache-Control":"public, max-age=60, s-maxage=300",
