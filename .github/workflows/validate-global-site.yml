@@ -301,6 +301,10 @@ jobs:
           assert '["-c:a", "copy"]' in youtube_importer, "AAC audio must be stream-copied rather than re-encoded"
           assert "YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer and "duration_seconds > YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer
           assert "INITIAL_IMPORT_SCAN_LIMIT" in youtube_importer and "completed >= target" in youtube_importer
+          assert "INITIAL_IMPORT_TARGET = 10" in youtube_importer
+          assert "channel_existing_ids" in youtube_importer and "total_existing + staged" in youtube_importer
+          assert "initial_target_met" in youtube_importer and "Candidate skips are warnings" in youtube_importer
+          assert "return staged, 0" in youtube_importer
           assert "learning-video-multipart-create" in youtube_importer
           assert "thumbnail_url" in youtube_importer
           with open("ai-videos.js", encoding="utf-8") as handle:
@@ -336,7 +340,9 @@ jobs:
           assert 'YOUTUBE_MAX_DURATION_SECONDS: "7200"' in youtube_workflow
           assert 'timeout-minutes: 350' in youtube_workflow
           assert 'cancel-in-progress: true' in youtube_workflow
-          assert "Stage first ten creator videos as hidden MP4s in R2" in youtube_workflow
+          assert "Stage new creator videos as hidden MP4s in R2" in youtube_workflow
+          assert "workflow_dispatch:" in youtube_workflow and "schedule:" in youtube_workflow
+          assert "push:" not in youtube_workflow
           assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
