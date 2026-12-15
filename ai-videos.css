@@ -151,6 +151,16 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .yt-featured-badge{position:absolute;z-index:3;top:11px;left:11px;border-radius:5px;background:#c9f46a;color:#172d22;padding:6px 8px;font-size:8px;font-weight:900;letter-spacing:.1em}
 @media(max-width:620px){.yt-featured-poster{padding:18px}.yt-featured-poster-title{font-size:23px}.yt-featured-poster-kicker{font-size:8px}}
 
-.yt-featured-video-thumb{position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s ease;background:#172d22}
-.yt-featured-video-thumb.is-ready{opacity:1}
-.yt-video-play{z-index:2}
+
+.yt-featured-section{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(250px,.85fr);gap:22px;align-items:center;margin:10px 0 22px;padding:18px;border:1px solid #292929;border-radius:14px;background:#171717}
+.yt-featured-section[hidden]{display:none!important}
+.yt-featured-player-column{min-width:0}
+.yt-featured-player-frame{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:10px;background:#000;box-shadow:0 8px 26px #0006}
+.yt-featured-player-frame video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.yt-featured-details{min-width:0;padding:8px 6px}
+.yt-featured-label{display:inline-flex;border-radius:5px;background:#263c2b;color:#c9f46a;padding:6px 8px;font-size:9px;font-weight:900;letter-spacing:.12em}
+.yt-featured-details h1{margin:13px 0 7px;color:#f1f1f1;font:800 clamp(20px,2vw,27px)/1.2 Manrope,sans-serif;letter-spacing:-.035em}
+.yt-featured-details p{margin:7px 0;color:#aaa;font-size:12px;line-height:1.55}
+.yt-featured-details a{display:inline-flex;margin-top:11px;border-radius:20px;background:#f1f1f1;color:#111;padding:9px 15px;font-size:11px;font-weight:800;text-decoration:none}
+.yt-featured-details a:hover{background:#d8d8d8}
+@media(max-width:920px){.yt-featured-section{grid-template-columns:1fr;gap:12px;padding:12px}.yt-featured-details{padding:4px 3px}.yt-featured-details h1{font-size:20px;margin-top:9px}}
