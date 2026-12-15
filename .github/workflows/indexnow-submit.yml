@@ -136,17 +136,33 @@ jobs:
               raise SystemExit(f"IndexNow accepts at most 10,000 URLs per batch; found {len(urls)}.")
           print(f"Validated {len(urls)} unique URLs from the production sitemap.")
 
-          video_pages = ("/ai-videos/", "/ai-videos/watch/")
-          for path in video_pages:
-              page_url = base + path
-              if page_url not in urls:
-                  raise SystemExit(f"{path} is missing from the live sitemap; IndexNow submission cancelled.")
-              page_html = fetch(page_url, "Indexable AI video page").decode("utf-8", errors="replace").lower()
-              if 'name="robots" content="index,follow,max-image-preview:large"' not in page_html:
-                  raise SystemExit(f"{path} must remain indexable before IndexNow submission.")
+          video_hub_url = base + "/ai-videos/"
+          if video_hub_url not in urls:
+              raise SystemExit("The AI video library is missing from the live sitemap.")
+          hub_html = fetch(video_hub_url, "AI video library").decode("utf-8", errors="replace").lower()
+          if 'name="robots" content="index,follow,max-image-preview:large"' not in hub_html:
+              raise SystemExit("The AI video library must remain indexable.")
+          if f'rel="canonical" href="{video_hub_url}"' not in hub_html:
+              raise SystemExit("The AI video library is missing its canonical URL.")
+
+          watch_pages = sorted(url for url in urls if url.startswith(base + "/ai-videos/watch/"))
+          for page_url in watch_pages:
+              page_html = fetch(page_url, "Dedicated AI video watch page").decode("utf-8", errors="replace").lower()
+              if 'name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1"' not in page_html:
+                  raise SystemExit(f"{page_url} must remain indexable before IndexNow submission.")
               if f'rel="canonical" href="{page_url}"' not in page_html:
-                  raise SystemExit(f"{path} is missing its canonical URL.")
-          print("AI video library and watch pages are included, indexable, and canonical.")
+                  raise SystemExit(f"{page_url} is missing its unique canonical URL.")
+              if "videoobject" not in page_html or ('<video' not in page_html and '<iframe' not in page_html):
+                  raise SystemExit(f"{page_url} is missing its rendered video player or VideoObject data.")
+
+          robots_text = fetch(base + "/robots.txt", "Robots.txt").decode("utf-8", errors="replace")
+          video_sitemap_url = base + "/video-sitemap.xml"
+          if video_sitemap_url not in robots_text:
+              raise SystemExit("Robots.txt is missing the Google video sitemap reference.")
+          video_sitemap_text = fetch(video_sitemap_url, "Google video sitemap").decode("utf-8", errors="replace")
+          if "http://www.google.com/schemas/sitemap-video/1.1" not in video_sitemap_text:
+              raise SystemExit("The Google video sitemap namespace is missing.")
+          print(f"AI video library verified; {len(watch_pages)} dedicated watch pages and the Google video sitemap are discoverable.")
 
           # Confirm the page-indexing rules deployed with the sitemap.
           fr_html = fetch(base + "/fr/", "Low-inventory France country page").decode("utf-8", errors="replace").lower()
