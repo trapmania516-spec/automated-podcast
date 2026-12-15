@@ -571,7 +571,9 @@
     } catch (error) {
       setYoutubeChannelStatus("Could not add channel: " + error.message);
     } finally {
-      button.disabled = false;
+      const atLimit = $("youtubeChannelList").querySelectorAll("article.learning-video-item").length >= 3;
+      button.disabled = atLimit;
+      button.textContent = atLimit ? "Three channels added" : "Add creator channel";
     }
   }
 
