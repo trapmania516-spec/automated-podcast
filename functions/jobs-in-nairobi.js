@@ -24,8 +24,12 @@ function formatSalary(job) {
 function renderJob(job) {
   const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = (function () {
-    try { const parsed = new URL(String(job.image_url || "")); return parsed.protocol === "https:" ? parsed.href : ""; }
-    catch (_) { return ""; }
+    try {
+      const parsed = new URL(String(job.image_url || ""));
+      if (parsed.protocol !== "https:") return "";
+      if (parsed.hostname === "images.pexels.com") return SITE_URL + "/image-proxy?src=" + encodeURIComponent(parsed.pathname + parsed.search);
+      return parsed.href;
+    } catch (_) { return ""; }
   })();
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
