@@ -27,3 +27,4 @@ Allow: /
 Disallow: /admin/
 
 Sitemap: https://casualjobskenya.co.ke/sitemap.xml
+Sitemap: https://casualjobskenya.co.ke/video-sitemap.xml
