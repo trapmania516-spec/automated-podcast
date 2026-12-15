@@ -323,7 +323,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .featured-video-kicker-dot{width:7px;height:7px;border-radius:50%;background:#c9f46a;box-shadow:0 0 0 5px #c9f46a22}
 .featured-video-banner h2{font:800 clamp(22px,3.1vw,34px)/1.12 Manrope,sans-serif;letter-spacing:-.045em;margin:12px 0 8px;color:#fff}
 .featured-video-banner p{margin:0;color:#c8d3c8;font-size:14px;line-height:1.55}
-.featured-video-watch-button{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:13px;border:0;border-radius:13px;padding:15px 19px;background:#c9f46a;color:#172d22;font:800 13px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 8px 20px #06190e22;transition:transform .18s ease,box-shadow .18s ease}
+.featured-video-watch-button{text-decoration:none;position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:13px;border:0;border-radius:13px;padding:15px 19px;background:#c9f46a;color:#172d22;font:800 13px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 8px 20px #06190e22;transition:transform .18s ease,box-shadow .18s ease}
 .featured-video-watch-button:hover{transform:translateY(-2px);box-shadow:0 12px 26px #06190e33}
 .featured-video-play{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#172d22;color:#c9f46a;font-size:11px;padding-left:2px}
 .featured-video-watch-arrow{font-size:18px;margin-left:3px}
