@@ -794,63 +794,62 @@ def fallback_category(title):
 
 
 def normalize_job_category(value,title=""):
- raw=re.sub(r"\s+"," ",str(value or "").strip())
+ title_text=re.sub(r"\\s+"," ",str(title or "").strip()).casefold()
+ raw=re.sub(r"\\s+"," ",str(value or "").strip())
  key=raw.casefold()
- aliases={
-  "accounting":"Finance",
-  "accounting and finance":"Finance",
-  "finance / accounting / audit":"Finance",
-  "finance & accounting":"Finance",
-  "finance and accounting":"Finance",
-  "agriculture / agro-allied":"Agriculture",
-  "agriculture & groundskeeping":"Agriculture",
-  "construction":"Construction and Trades",
-  "education / teaching / training":"Education",
-  "information technology":"IT & Software",
-  "it - software":"IT & Software",
-  "it - software development":"IT & Software",
-  "it - software engineering":"IT & Software",
-  "it/software engineering":"IT & Software",
-  "it and software":"IT & Software",
-  "it - engineering":"Engineering",
-  "it support":"IT & Software",
-  "computer network & security":"Cybersecurity",
-  "information technology - cybersecurity":"Cybersecurity",
-  "it and cybersecurity":"Cybersecurity",
-  "customer service":"Sales and Customer Service",
-  "sales & customer service":"Sales and Customer Service",
-  "sales & marketing":"Sales & Marketing",
-  "sales and marketing":"Sales & Marketing",
-  "marketing & advertising":"Sales & Marketing",
-  "marketing & promotions":"Sales & Marketing",
-  "marketing and advertising":"Sales & Marketing",
-  "transport & delivery":"Transport and Logistics",
-  "logistics & warehouse":"Warehouse and Logistics",
-  "retail & supermarket":"Retail and Merchandising",
-  "travel and hospitality":"Hospitality and Events",
-  "food service":"Hospitality and Events",
-  "facilities & cleaning":"Cleaning and Domestic Services",
-  "janitorial services":"Cleaning and Domestic Services",
-  "general labour":"General",
-  "general support":"General",
-  "management and leadership":"Management",
-  "recruitment and people operations":"Recruitment",
-  "technology":"IT & Software",
-  "domestic and care":"Cleaning and Domestic Services",
-  "hospitality":"Hospitality and Events",
-  "trades and construction":"Construction and Trades"
- }
- if key in aliases:return aliases[key]
- inferred=fallback_category(title)
- inferred_aliases={
-  "Technology":"IT & Software",
-  "Domestic and Care":"Cleaning and Domestic Services",
-  "Hospitality":"Hospitality and Events",
-  "Trades and Construction":"Construction and Trades"
- }
- if key in ("","general","other") or inferred!="General":
-  return inferred_aliases.get(inferred,inferred)
- return raw[:80]
+ title_rules=[
+  (r"\\b(nurse|midwife|doctor|physician|medical officer|clinician|pharmac|healthcare|community health|clinical|medical writer)\\b","Healthcare & Life Sciences"),
+  (r"\\b(teacher|lecturer|tutor|trainer|instructor|education|graduate trainee|internship)\\b","Education & Training"),
+  (r"\\b(agricultur|farm|livestock|veterinary|horticultur)\\b","Agriculture"),
+  (r"\\b(lawyer|legal counsel|county attorney|attorney|solicitor|compliance officer|regulatory affairs)\\b","Legal & Compliance"),
+  (r"\\b(accountant|accounts|auditor|audit|tax assistant|finance officer|financial analyst|bancassurance|banking|treasury)\\b","Finance & Accounting"),
+  (r"\\b(human resource|hr |recruiter|recruitment|resourcing|talent acquisition|people operations)\\b","Human Resources & Recruitment"),
+  (r"\\b(cleaner|cleaning|housekeeper|housekeeping|nanny|caregiver|domestic|childcare|nightsoil|septic helper)\\b","Cleaning & Domestic Services"),
+  (r"\\b(chef|cook|waiter|waitress|barista|hotel|hospitality|restaurant|catering|food service)\\b","Hospitality & Food Service"),
+  (r"\\b(cashier|store assistant|shop assistant|retail|merchandiser|sales attendant|supermarket)\\b","Retail & Merchandising"),
+  (r"\\b(security|guard|safety officer|environment health and safety|ehs)\\b","Security & Safety"),
+  (r"\\b(driver|rider|delivery|warehouse|storekeeper|forklift|fleet|supply chain|procurement|clearing|forwarding|transit|logistics|outbound clerk|inventory|distribution centre)\\b","Logistics & Supply Chain"),
+  (r"\\b(software|developer|programmer|data scientist|data engineer|data analyst|cyber|ict|information technology|systems administrator|systems engineer|computer|ai/ml|machine learning|game designer|game developer|prompt engineer|technical support|web designer|digital business)\\b","IT, Software & Data"),
+  (r"\\b(civil|construction|mason|carpenter|plumber|electrician|architect|site engineer|building|structural works|welder)\\b","Construction & Trades"),
+  (r"\\b(engineer|engineering|technician|mechanic|quality assurance|ceramic coating|automotive|vehicle supervisor|assembly)\\b","Engineering & Technical"),
+  (r"\\b(writer|writing|editor|content|translator|translation|designer|design|creative|communications|print production|media|public communication)\\b","Creative, Media & Communications"),
+  (r"\\b(sales|account executive|business development|business growth|commercial growth|partnership|client services|customer success|customer service|relationship manager|trade developer|affiliate manager)\\b","Sales & Business Development"),
+  (r"\\b(marketing|brand|communications|paid search|ppc|public relations)\\b","Sales & Marketing"),
+  (r"\\b(county executive|county director|county secretary|public service|government|public administration|chief executive officer|cecm)\\b","Government & Public Service"),
+  (r"\\b(administrator|administration|office assistant|office administrator|secretary|executive assistant|personal assistant|receptionist|front desk|clerical)\\b","Administration & Office Support"),
+  (r"\\b(manager|director|supervisor|coordinator|executive committee|executive officer|executive director|sector head|chief officer|head of|project manager|programme manager)\\b","Management & Operations")
+ ]
+ for pattern,category in title_rules:
+  if re.search(pattern,title_text,re.I):
+   return category
+ category_rules=[
+  (r"health|medical|biopharm|biotechnology|clinical|life science|pharmaceutical|health & sanitation","Healthcare & Life Sciences"),
+  (r"education|teaching|training|learning and capacity","Education & Training"),
+  (r"agricultur|agro-allied|groundskeeping","Agriculture"),
+  (r"legal|compliance|regulatory","Legal & Compliance"),
+  (r"finance|account|audit|bank|financial service|capital market","Finance & Accounting"),
+  (r"human resource|recruitment|people operations","Human Resources & Recruitment"),
+  (r"cleaning|domestic|household|childcare|janitorial|facilities","Cleaning & Domestic Services"),
+  (r"hospitality|food service|travel and hospitality","Hospitality & Food Service"),
+  (r"retail|supermarket|merchandising","Retail & Merchandising"),
+  (r"security|environment health and safety","Security & Safety"),
+  (r"logistics|warehouse|transport|supply chain|delivery","Logistics & Supply Chain"),
+  (r"it |technology|software|data science|data analytics|cybersecurity|game development|sports technology","IT, Software & Data"),
+  (r"construction|trades|architecture","Construction & Trades"),
+  (r"engineering|technical|automotive|maintenance|repair|manufacturing|quality","Engineering & Technical"),
+  (r"content|creative|design|translation|writing|media|ux","Creative, Media & Communications"),
+  (r"sales & marketing|marketing|advertising|promotions","Sales & Marketing"),
+  (r"customer service|customer support|client service","Sales & Business Development"),
+  (r"sales|business development|sales enablement","Sales & Business Development"),
+  (r"government|public service|environmental ngo|social services","Government & Public Service"),
+  (r"administration|office|facilities|knowledge management","Administration & Office Support"),
+  (r"management|operations|project management|branch manager","Management & Operations")
+ ]
+ for pattern,category in category_rules:
+  if re.search(pattern,key,re.I):
+   return category
+ return "General & Other"
+
 
 
 def summary_from_saved_details(title,category,location,responsibilities,requirements):
