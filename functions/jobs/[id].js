@@ -211,7 +211,9 @@ function pageJsonLd(job) {
     ]
   };
 
-  const graph = [jobPosting, pageSchema, breadcrumb];
+  const jobPostingReady = Boolean(traceableSource && validHiringOwner && hasSourcePostedDate && specificWorkLocation);
+  const graph = [pageSchema, breadcrumb];
+  if (jobPostingReady) graph.unshift(jobPosting);
 
   return JSON.stringify({
     "@context": "https://schema.org",
