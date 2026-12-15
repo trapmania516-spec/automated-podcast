@@ -43,6 +43,20 @@ INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCES[0]
 LAST_INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCE
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
 INVIDIOUS_TIMEOUT = (8, 15)
+DEFAULT_PIPED_INSTANCES = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.leptons.xyz",
+    "https://pipedapi.nosebs.ru",
+    "https://piped-api.privacy.com.de",
+    "https://pipedapi.adminforge.de",
+]
+PIPED_INSTANCES = [
+    item.strip().rstrip("/")
+    for item in os.getenv("PIPED_INSTANCES", "").split(",")
+    if item.strip()
+] or DEFAULT_PIPED_INSTANCES.copy()
+PIPED_TIMEOUT = (8, 15)
+LAST_PIPED_INSTANCE = PIPED_INSTANCES[0]
 INVIDIOUS_STREAM_READ_TIMEOUT = max(30, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "60")))
 MAX_TRACK_DOWNLOAD_SECONDS = max(120, int(os.getenv("YOUTUBE_STREAM_MAX_SECONDS", "600")))
 FFMPEG_TIMEOUT_SECONDS = max(300, int(os.getenv("YOUTUBE_FFMPEG_TIMEOUT_SECONDS", "1200")))
@@ -151,6 +165,101 @@ def invidious_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
     )
 
 
+def piped_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
+    """Call the documented unauthenticated Piped API instances in sequence."""
+    global LAST_PIPED_INSTANCE
+    errors: list[str] = []
+    for instance in PIPED_INSTANCES:
+        try:
+            response = requests.get(
+                instance + endpoint,
+                params=params,
+                headers=INVIDIOUS_HEADERS,
+                timeout=PIPED_TIMEOUT,
+            )
+            if not response.ok:
+                errors.append(instance + " HTTP " + str(response.status_code))
+                log("Piped API failed on " + instance + " (" + str(response.status_code) + "); trying another instance.")
+                continue
+            try:
+                payload = response.json()
+            except ValueError:
+                errors.append(instance + " invalid JSON")
+                continue
+            LAST_PIPED_INSTANCE = instance
+            log("Using Piped API instance " + instance + " for " + endpoint)
+            return payload
+        except requests.RequestException as exc:
+            errors.append(instance + ": " + str(exc)[:140])
+            log("Piped API request failed on " + instance + "; trying another instance.")
+    raise RuntimeError(
+        "All configured Piped instances failed for " + endpoint + ": "
+        + " | ".join(errors[-5:])
+    )
+
+
+def discover_channel_piped(
+    channel_id: str,
+    fallback_name: str,
+    limit: int | None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Discover and paginate a creator's channel using Piped's public channel API."""
+    from urllib.parse import quote, urlparse, parse_qs
+
+    videos: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    seen_pages: set[str] = set()
+    page_token: str | None = None
+    channel_name = fallback_name
+
+    while limit is None or len(videos) < limit:
+        endpoint = (
+            "/channel/" + quote(channel_id, safe="")
+            if page_token is None
+            else "/nextpage/channel/" + quote(channel_id, safe="")
+        )
+        params = {"nextpage": page_token} if page_token else None
+        payload = piped_json(endpoint, params)
+        if not isinstance(payload, dict):
+            raise RuntimeError("Piped returned an unexpected channel response.")
+        channel_name = str(payload.get("name") or channel_name or channel_id).strip()
+        streams = payload.get("relatedStreams") or []
+        if not isinstance(streams, list):
+            raise RuntimeError("Piped returned an invalid channel video list.")
+
+        for item in streams:
+            if not isinstance(item, dict):
+                continue
+            raw_url = str(item.get("url") or "")
+            query = parse_qs(urlparse(raw_url).query)
+            video_id = str(item.get("videoId") or (query.get("v") or [""])[0]).strip()
+            if not VIDEO_ID_RE.fullmatch(video_id) or video_id in seen_ids:
+                continue
+            seen_ids.add(video_id)
+            videos.append({
+                "id": video_id,
+                "title": str(item.get("title") or "").strip(),
+                "channel_id": channel_id,
+                "channel": str(item.get("uploader") or channel_name).strip(),
+                "thumbnail": "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
+                "lengthSeconds": item.get("duration"),
+                "publishedText": item.get("uploadedDate"),
+            })
+            if limit is not None and len(videos) >= limit:
+                break
+
+        nextpage = str(payload.get("nextpage") or "").strip() or None
+        if not nextpage or nextpage in seen_pages or not streams:
+            break
+        seen_pages.add(nextpage)
+        page_token = nextpage
+
+    if not videos:
+        raise RuntimeError("Piped returned no public videos for this channel.")
+    log("Resolved " + channel_name + " (" + channel_id + ") and found " + str(len(videos)) + " videos through Piped.")
+    return {"channel_id": channel_id, "channel": channel_name, "provider": "piped"}, videos
+
+
 def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Resolve a channel URL and list videos entirely through Invidious APIs."""
     from urllib.parse import quote
@@ -195,7 +304,13 @@ def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[s
         raise RuntimeError("Invidious could not resolve this creator URL to a valid YouTube channel ID.")
 
     log("Requesting Invidious channel metadata for " + channel_id)
-    channel_info = invidious_json("/api/v1/channels/" + quote(channel_id, safe=""))
+    try:
+        channel_info = invidious_json("/api/v1/channels/" + quote(channel_id, safe=""))
+    except RuntimeError as exc:
+        log("Invidious channel metadata unavailable (" + str(exc)[:220] + "); switching to Piped.")
+        return discover_channel_piped(
+            channel_id, str(channel.get("channel_name") or channel_id), limit
+        )
     channel_name = str(channel_info.get("author") or channel.get("channel_name") or "").strip()
     continuation: str | None = None
     seen_tokens: set[str] = set()
@@ -233,10 +348,16 @@ def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[s
     while limit is None or len(videos) < limit:
         params = {"continuation": continuation} if continuation else None
         log("Requesting Invidious latest-video page for " + channel_id)
-        payload = invidious_json(
-            "/api/v1/channels/" + quote(channel_id, safe="") + "/latest",
-            params,
-        )
+        try:
+            payload = invidious_json(
+                "/api/v1/channels/" + quote(channel_id, safe="") + "/latest",
+                params,
+            )
+        except RuntimeError as exc:
+            log("Invidious channel pagination unavailable (" + str(exc)[:220] + "); switching to Piped.")
+            return discover_channel_piped(
+                channel_id, channel_name or str(channel.get("channel_name") or channel_id), limit
+            )
         if isinstance(payload, dict):
             items = payload.get("videos") or []
             continuation = str(payload.get("continuation") or "").strip() or None
@@ -365,14 +486,29 @@ def existing_video_ids(video_ids: list[str]) -> set[str]:
 
 
 def get_video_details(video_id: str) -> tuple[dict[str, Any], str]:
-    """Read public video metadata from whichever documented instance responds."""
+    """Read public video metadata from Invidious, then Piped if all mirrors block access."""
     from urllib.parse import quote
 
-    details = invidious_json("/api/v1/videos/" + quote(video_id, safe=""))
+    try:
+        details = invidious_json("/api/v1/videos/" + quote(video_id, safe=""))
+        if not isinstance(details, dict) or details.get("error"):
+            raise RuntimeError("Invidious did not return public video metadata.")
+        log("Read video metadata through " + LAST_INVIDIOUS_INSTANCE)
+        return details, LAST_INVIDIOUS_INSTANCE
+    except RuntimeError as invidious_error:
+        log("Invidious video metadata unavailable for " + video_id + " (" + str(invidious_error)[:180] + "); trying Piped.")
+    details = piped_json("/streams/" + quote(video_id, safe=""))
     if not isinstance(details, dict) or details.get("error"):
-        raise RuntimeError("Invidious did not return public video metadata.")
-    log("Read video metadata through " + LAST_INVIDIOUS_INSTANCE)
-    return details, LAST_INVIDIOUS_INSTANCE
+        raise RuntimeError("Piped did not return public video metadata for " + video_id)
+    details["_piped"] = True
+    details["lengthSeconds"] = details.get("duration")
+    details["thumbnail"] = details.get("thumbnailUrl")
+    details["author"] = details.get("uploader")
+    details["live_status"] = "is_live" if details.get("livestream") is True else ""
+    if details.get("livestream") is True:
+        details["is_live"] = True
+    log("Read video metadata through Piped instance " + LAST_PIPED_INSTANCE)
+    return details, "piped::" + LAST_PIPED_INSTANCE
 
 
 def _format_height(item: dict[str, Any]) -> int:
@@ -482,8 +618,124 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
     )
 
 
+def download_piped_track(url: str, destination: Path, label: str, video_id: str) -> Path:
+    """Download one direct HTTPS media URL returned by the Piped stream API."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise RuntimeError("Piped returned an invalid " + label + " URL.")
+    started_at = time.monotonic()
+    total = 0
+    try:
+        with requests.get(
+            url,
+            headers=INVIDIOUS_HEADERS,
+            stream=True,
+            timeout=(20, min(30, INVIDIOUS_STREAM_READ_TIMEOUT)),
+        ) as response:
+            if response.status_code not in (200, 206):
+                raise RuntimeError("Piped " + label + " stream returned HTTP " + str(response.status_code))
+            content_type = str(response.headers.get("Content-Type") or "").lower()
+            if "text/html" in content_type or "application/json" in content_type:
+                raise RuntimeError("Piped " + label + " URL returned a non-media response.")
+            with destination.open("wb") as handle:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    if time.monotonic() - started_at > MAX_TRACK_DOWNLOAD_SECONDS:
+                        raise RuntimeError("Piped " + label + " exceeded the total download time limit.")
+                    if chunk:
+                        handle.write(chunk)
+                        total += len(chunk)
+                        if total and total % (10 * 1024 * 1024) < len(chunk):
+                            log("Downloaded " + str(total // (1024 * 1024)) + " MB of Piped " + label + " for " + video_id)
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+    if total < 100 * 1024:
+        destination.unlink(missing_ok=True)
+        raise RuntimeError("Piped " + label + " response was too small (" + str(total) + " bytes).")
+    log("Downloaded Piped " + label + ": " + str(total) + " bytes")
+    return destination
+
+
+def download_piped_video(video_id: str, details: dict[str, Any], workdir: Path) -> tuple[Path, Path | None]:
+    """Choose a progressive MP4 or a compatible separate video/audio pair from Piped."""
+    video_streams = details.get("videoStreams") or []
+    audio_streams = details.get("audioStreams") or []
+    if not isinstance(video_streams, list):
+        video_streams = []
+    if not isinstance(audio_streams, list):
+        audio_streams = []
+
+    progressive = [
+        item for item in video_streams
+        if isinstance(item, dict)
+        and item.get("videoOnly") is False
+        and str(item.get("mimeType") or "").lower() == "video/mp4"
+        and item.get("url")
+        and 0 < int(item.get("height") or 0) <= YOUTUBE_MAX_VIDEO_HEIGHT
+    ]
+    if progressive:
+        selected = max(progressive, key=lambda item: (
+            1 if "avc1" in str(item.get("codec") or "").lower() else 0,
+            int(item.get("height") or 0),
+            int(item.get("bitrate") or 0),
+        ))
+        log("Selected Piped progressive MP4 at " + str(selected.get("quality") or selected.get("height")) + ".")
+        path = download_piped_track(
+            str(selected["url"]), workdir / (video_id + "-piped-progressive.mp4"), "progressive video", video_id
+        )
+        return path, None
+
+    video_candidates = [
+        item for item in video_streams
+        if isinstance(item, dict)
+        and str(item.get("mimeType") or "").lower() == "video/mp4"
+        and item.get("url")
+        and 0 < int(item.get("height") or 0) <= YOUTUBE_MAX_VIDEO_HEIGHT
+    ]
+    if not video_candidates:
+        video_candidates = [
+            item for item in video_streams
+            if isinstance(item, dict) and item.get("url")
+            and 0 < int(item.get("height") or 0) <= YOUTUBE_MAX_VIDEO_HEIGHT
+        ]
+    if not video_candidates:
+        raise RuntimeError("Piped did not provide a compatible video track.")
+    video = max(video_candidates, key=lambda item: (
+        1 if "avc1" in str(item.get("codec") or "").lower() else 0,
+        1 if str(item.get("mimeType") or "").lower() == "video/mp4" else 0,
+        int(item.get("height") or 0),
+        int(item.get("bitrate") or 0),
+    ))
+    audio_candidates = [
+        item for item in audio_streams
+        if isinstance(item, dict) and item.get("url")
+    ]
+    if not audio_candidates:
+        raise RuntimeError("Piped did not provide a compatible audio track.")
+    audio = max(audio_candidates, key=lambda item: (
+        1 if str(item.get("mimeType") or "").lower() == "audio/mp4" else 0,
+        int(item.get("bitrate") or 0),
+    ))
+    log(
+        "Selected Piped video " + str(video.get("quality") or video.get("height"))
+        + " and audio " + str(audio.get("quality") or audio.get("bitrate")) + "."
+    )
+    video_path = download_piped_track(
+        str(video["url"]), workdir / (video_id + "-piped-video.mp4"), "video", video_id
+    )
+    audio_ext = ".m4a" if str(audio.get("mimeType") or "").lower() == "audio/mp4" else ".webm"
+    audio_path = download_piped_track(
+        str(audio["url"]), workdir / (video_id + "-piped-audio" + audio_ext), "audio", video_id
+    )
+    return video_path, audio_path
+
+
 def download_video(video_id: str, details: dict[str, Any], instance: str, workdir: Path) -> tuple[Path, Path | None]:
-    """Download adaptive video/audio tracks only through Invidious local=true proxy."""
+    """Download actual MP4 media, using Piped only if Invidious metadata was unavailable."""
+    if details.get("_piped") is True or instance.startswith("piped::"):
+        return download_piped_video(video_id, details, workdir)
     formats = details.get("adaptiveFormats") or details.get("adaptive_formats") or []
     if not isinstance(formats, list):
         formats = []
