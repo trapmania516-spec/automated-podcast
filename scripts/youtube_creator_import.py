@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -26,6 +27,13 @@ DAILY_SCAN_LIMIT = int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50"))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
 YOUTUBE_COOKIE_ARGS: list[str] = []
+YT_DLP_BINARY = (
+    os.getenv("YT_DLP_PATH", "").strip()
+    or shutil.which("yt-dlp.exe")
+    or shutil.which("yt-dlp")
+    or ("yt-dlp.exe" if os.name == "nt" else "yt-dlp")
+)
+YT_DLP_COMMAND = [YT_DLP_BINARY]
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
 REST_HEADERS = {
@@ -100,7 +108,7 @@ def stable_channel_id(channel_url: str) -> str:
 
 def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     payload = run_json([
-        "yt-dlp",
+        *YT_DLP_COMMAND,
         *YOUTUBE_COOKIE_ARGS,
         "--no-warnings",
         "--ignore-errors",
@@ -132,7 +140,7 @@ def existing_video_ids(video_ids: list[str]) -> set[str]:
 
 def get_video_details(video_url: str) -> dict[str, Any]:
     return run_json([
-        "yt-dlp", *YOUTUBE_COOKIE_ARGS, "--no-warnings", "--no-playlist", "--skip-download",
+        *YT_DLP_COMMAND, *YOUTUBE_COOKIE_ARGS, "--no-warnings", "--no-playlist", "--skip-download",
         "--dump-single-json", video_url,
     ], timeout=180)
 
@@ -140,7 +148,7 @@ def get_video_details(video_url: str) -> dict[str, Any]:
 def download_video(video_url: str, video_id: str, workdir: Path) -> Path:
     output_template = str(workdir / (video_id + ".%(ext)s"))
     subprocess.run([
-        "yt-dlp", *YOUTUBE_COOKIE_ARGS, "--no-warnings", "--no-playlist",
+        *YT_DLP_COMMAND, *YOUTUBE_COOKIE_ARGS, "--no-warnings", "--no-playlist",
         "--format", "bv*+ba/b",
         "--merge-output-format", "mkv",
         "--output", output_template,
@@ -409,59 +417,64 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
 
 
 def main() -> None:
+    global YOUTUBE_COOKIE_ARGS
+
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in GitHub Actions secrets.")
 
     encoded_cookies = os.getenv("YOUTUBE_COOKIES_BASE64", "").strip()
-    if not encoded_cookies:
-        raise RuntimeError(
-            "YouTube blocked the GitHub runner with a bot check. Add the YOUTUBE_COOKIES_BASE64 "
-            "GitHub Actions secret using a fresh Netscape-format cookies.txt from your signed-in YouTube browser."
-        )
-
-    try:
-        cookie_bytes = base64.b64decode(encoded_cookies, validate=True)
-        cookie_text = cookie_bytes.decode("utf-8-sig")
-    except Exception as exc:
-        raise RuntimeError("YOUTUBE_COOKIES_BASE64 is not valid base64-encoded UTF-8 cookie data.") from exc
-
-    cookie_lines = cookie_text.splitlines()
-    if not cookie_lines or not cookie_lines[0].startswith("#"):
-        raise RuntimeError("The YouTube cookie file must be in Netscape format.")
-    # The browser export may contain cookies for every website. Keep only
-    # YouTube and Google authentication domains; never log or artifact secrets.
-    safe_cookie_lines = [cookie_lines[0]]
-    for line in cookie_lines[1:]:
-        if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
-            continue
-        fields = line.split("\t")
-        if len(fields) < 7:
-            continue
-        domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
-        if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
-            safe_cookie_lines.append(line)
-    if len(safe_cookie_lines) < 2:
-        raise RuntimeError("The cookie file contains no YouTube or Google sign-in cookies. Export a fresh signed-in browser session.")
-
-    channels = rest_get(
-        "youtube_channel_sources",
-        {"select": "*", "is_active": "eq.true", "order": "created_at.asc"},
-    )
-    if len(channels) > MAX_CHANNELS:
-        raise RuntimeError("More than three active creator channels are registered. Remove extra sources before importing.")
-    if not channels:
-        log("No active YouTube creator channels are registered. Nothing to do.")
-        return
-
-    global YOUTUBE_COOKIE_ARGS
     with tempfile.TemporaryDirectory(prefix="youtube-auth-") as auth_dir:
-        cookie_path = Path(auth_dir) / "youtube-cookies.txt"
-        cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
-        try:
-            cookie_path.chmod(0o600)
-        except OSError:
-            pass
-        YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
+        if encoded_cookies:
+            try:
+                cookie_bytes = base64.b64decode(encoded_cookies, validate=True)
+                cookie_text = cookie_bytes.decode("utf-8-sig")
+            except Exception as exc:
+                raise RuntimeError("YOUTUBE_COOKIES_BASE64 is not valid base64-encoded UTF-8 cookie data.") from exc
+
+            cookie_lines = cookie_text.splitlines()
+            if not cookie_lines or not cookie_lines[0].startswith("#"):
+                raise RuntimeError("The YouTube cookie file must be in Netscape format.")
+            # Keep only Google/YouTube domains if a cookie secret is explicitly supplied.
+            safe_cookie_lines = [cookie_lines[0]]
+            for line in cookie_lines[1:]:
+                if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
+                    continue
+                fields = line.split("\\t")
+                if len(fields) < 7:
+                    continue
+                domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
+                if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
+                    safe_cookie_lines.append(line)
+            if len(safe_cookie_lines) < 2:
+                raise RuntimeError("The cookie file contains no YouTube or Google sign-in cookies.")
+
+            cookie_path = Path(auth_dir) / "youtube-cookies.txt"
+            cookie_path.write_text("\\n".join(safe_cookie_lines) + "\\n", encoding="utf-8", newline="\\n")
+            try:
+                cookie_path.chmod(0o600)
+            except OSError:
+                pass
+            YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
+            log("Using the configured YouTube cookies file.")
+        elif os.name == "nt":
+            browser = os.getenv("YOUTUBE_BROWSER", "edge").strip() or "edge"
+            YOUTUBE_COOKIE_ARGS = ["--cookies-from-browser", browser]
+            log("Using the signed-in " + browser + " browser profile on this Windows runner.")
+        else:
+            raise RuntimeError(
+                "No browser cookies were configured. Run this workflow on the Windows self-hosted runner "
+                "to read the signed-in Edge profile, or provide YOUTUBE_COOKIES_BASE64 for a Linux runner."
+            )
+
+        channels = rest_get(
+            "youtube_channel_sources",
+            {"select": "*", "is_active": "eq.true", "order": "created_at.asc"},
+        )
+        if len(channels) > MAX_CHANNELS:
+            raise RuntimeError("More than three active creator channels are registered. Remove extra sources before importing.")
+        if not channels:
+            log("No active YouTube creator channels are registered. Nothing to do.")
+            return
 
         total_imported = 0
         total_errors = 0
