@@ -52,6 +52,47 @@ function showVideo(v){
 function commentStatus(msg,ok){const n=$("commentStatus");if(n){n.textContent=msg||"";n.style.color=ok?"#317447":"";}}
 function signInStatus(msg){const n=$("commentSignInStatus");if(n)n.textContent=msg||"";}
 function updateAuth(_session){ /* Guest comments are enabled; no sign-in required. */ }
+const COMMENT_USERNAME_KEY="ai_money_classroom_comment_username_v1";
+let commentUsername="";
+function validCommentUsername(value){
+ const name=String(value||"").trim();
+ return name.length>=2&&name.length<=40;
+}
+function displaySavedCommentUsername(value){
+ const entry=$("commentNameEntry"),identity=$("commentIdentity"),label=$("commentIdentityLabel"),input=$("commentDisplayName");
+ commentUsername=String(value||"").trim();
+ if(entry)entry.hidden=true;
+ if(identity)identity.hidden=false;
+ if(label)label.textContent="Commenting as @"+commentUsername;
+ if(input)input.value=commentUsername;
+}
+function initCommentUsername(){
+ const input=$("commentDisplayName"),change=$("changeCommentNameButton");
+ let saved="";
+ try{saved=localStorage.getItem(COMMENT_USERNAME_KEY)||"";}catch(_){}
+ if(validCommentUsername(saved))displaySavedCommentUsername(saved);
+ else{
+  const entry=$("commentNameEntry"),identity=$("commentIdentity");
+  if(entry)entry.hidden=false;
+  if(identity)identity.hidden=true;
+ }
+ input?.addEventListener("blur",()=>{
+  const value=String(input.value||"").trim();
+  if(!value)return;
+  if(!validCommentUsername(value)){
+   commentStatus("Your username must be between 2 and 40 characters.",false);
+   return;
+  }
+  try{localStorage.setItem(COMMENT_USERNAME_KEY,value);}catch(_){}
+  displaySavedCommentUsername(value);
+ });
+ change?.addEventListener("click",()=>{
+  const entry=$("commentNameEntry"),identity=$("commentIdentity");
+  if(entry)entry.hidden=false;
+  if(identity)identity.hidden=true;
+  if(input){input.value=commentUsername;input.focus();input.select();}
+ });
+}
 async function loadComments(){
  if(!db||!activeVideoId)return;
  try{
@@ -74,12 +115,18 @@ async function initComments(){
   $("commentCompose").hidden=true;
   $("commentList").innerHTML='<p class="ai-watch-loading">Comments are temporarily unavailable.</p>';return;
  }
+ initCommentUsername();
  const commentForm=$("videoCommentForm");
  if(commentForm)commentForm.addEventListener("submit",async e=>{
   e.preventDefault();
-  const displayName=String($("commentDisplayName").value||"").trim();
+  const input=$("commentDisplayName");
+  const displayName=String(commentUsername||input?.value||"").trim();
   const body=String($("videoCommentText").value||"").trim();
-  if(displayName.length<2||displayName.length>40){commentStatus("Your name must be between 2 and 40 characters.",false);return;}
+  if(!validCommentUsername(displayName)){commentStatus("Your username must be between 2 and 40 characters.",false);input?.focus();return;}
+  if(!commentUsername){
+   try{localStorage.setItem(COMMENT_USERNAME_KEY,displayName);}catch(_){}
+   displaySavedCommentUsername(displayName);
+  }
   if(body.length<2||body.length>1000){commentStatus("Comments must be between 2 and 1,000 characters.",false);return;}
   const b=$("postVideoCommentButton");b.disabled=true;commentStatus("Posting comment…",false);
   try{
