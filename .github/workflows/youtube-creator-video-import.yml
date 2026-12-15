@@ -41,13 +41,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $toolsRoot = "C:\\actions-runner\\tools"
-          $ffmpegBin = Join-Path $toolsRoot "ffmpeg\\bin"
+          $toolsRoot = "C:\actions-runner\tools"
+          $ffmpegBin = Join-Path $toolsRoot "ffmpeg\bin"
           $ytDlp = Join-Path $toolsRoot "yt-dlp.exe"
           $ffmpeg = Join-Path $ffmpegBin "ffmpeg.exe"
           $ffprobe = Join-Path $ffmpegBin "ffprobe.exe"
           foreach ($file in @($ytDlp, $ffmpeg, $ffprobe)) {
-            if (-not (Test-Path $file)) { throw "Required tool is missing: $file. Run scripts\\install_youtube_windows_tools.ps1 first." }
+            if (-not (Test-Path $file)) { throw "Required tool is missing: $file. Run scripts/install_youtube_windows_tools.ps1 first." }
           }
           "$toolsRoot" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "$ffmpegBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -61,8 +61,8 @@ jobs:
 
       - name: Check creator channels and import new videos
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           YOUTUBE_DAILY_SCAN_LIMIT: "50"
           YOUTUBE_BROWSER: "edge"
         run: python -u scripts/youtube_creator_import.py
