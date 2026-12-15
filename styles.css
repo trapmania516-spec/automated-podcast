@@ -337,3 +337,21 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .featured-video-modal-card video{display:block;width:100%;max-height:70vh;background:#000;border-radius:12px}
 body.featured-video-modal-open{overflow:hidden}
 @media(max-width:760px){.featured-video-banner{margin:20px 14px 14px;padding:22px 20px;border-radius:17px;align-items:flex-start;flex-direction:column;gap:18px}.featured-video-banner h2{font-size:24px;max-width:100%}.featured-video-banner p{font-size:13px}.featured-video-watch-button{width:100%;justify-content:center}.featured-video-decoration{right:7%;top:22%;font-size:95px}.featured-video-modal{padding:10px}.featured-video-modal-card{padding:15px;border-radius:15px}.featured-video-modal-card video{max-height:65vh}}
+
+
+/* Pinned premium-style AI Money Classroom listing */
+.pinned-learning-card{position:relative;overflow:hidden;border:1px solid #c8dba9;background:linear-gradient(180deg,#fff 0%,#fbfdf8 100%);box-shadow:0 8px 24px #304b2512;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.pinned-learning-card:hover{transform:translateY(-3px);border-color:#9fbd75;box-shadow:0 15px 30px #304b2520}
+.pinned-learning-art{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:166px;flex:0 0 166px;margin:0 0 14px;border-radius:8px;background:radial-gradient(circle at 78% 20%,#c9f46a35,transparent 31%),linear-gradient(125deg,#142820,#244c35 62%,#15281e);color:#fff}
+.pinned-learning-art:before,.pinned-learning-art:after{content:"";position:absolute;z-index:-1;border:1px solid #d6f5b333;border-radius:50%;pointer-events:none}
+.pinned-learning-art:before{width:240px;height:240px;right:-65px;top:-105px;box-shadow:0 0 0 18px #d6f5b30a,0 0 0 38px #d6f5b308}
+.pinned-learning-art:after{width:150px;height:150px;left:-75px;bottom:-95px;background:#c9f46a15}
+.pinned-learning-label{position:absolute;left:15px;top:14px;color:#c9f46a;font-size:9px;font-weight:900;letter-spacing:.16em}
+.pinned-learning-pin{position:absolute;right:12px;top:11px;border:1px solid #c9f46a66;border-radius:99px;padding:5px 8px;background:#c9f46a17;color:#e5f7c6;font-size:8px;font-weight:900;letter-spacing:.08em}
+.pinned-learning-art strong{color:#c9f46a;font:800 76px/.9 Manrope,sans-serif;letter-spacing:-.1em;text-shadow:0 12px 32px #0004}
+.pinned-learning-art-caption{position:absolute;left:15px;bottom:13px;color:#d1dfd0;font-size:8px;font-weight:800;letter-spacing:.16em}
+.pinned-learning-mark{background:#eaf3df;color:#29462d}
+.pinned-learning-card .job-summary{min-height:62px;color:#647267}
+.pinned-learning-cta{color:#4d7130;font-size:10px;font-weight:900;white-space:nowrap}
+@media(max-width:700px){.pinned-learning-art{height:146px;flex-basis:146px}.pinned-learning-card{min-height:400px}}
+@media(max-width:480px){.pinned-learning-card{min-height:0}.pinned-learning-art{height:176px;flex-basis:176px}}
