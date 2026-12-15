@@ -31,13 +31,13 @@ export const HUBS = {
     focus: "warehouse assistants, packers, loaders, offloaders, stock and distribution support"
   },
   "supermarket-jobs-kenya": {
-    title: "Supermarket and Retail Jobs in Kenya",
-    seoTitle: "Supermarket & Retail Jobs in Kenya | Casual Jobs",
-    description: "Find supermarket and retail jobs in Kenya, including cashier, shop assistant, merchandiser and shelf-stacking vacancies.",
-    h1: "Supermarket and retail jobs in Kenya",
-    intro: "Browse current supermarket and retail vacancies in Kenya, including cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the actual employer or recruiter shown, work location, experience requirements and application steps on each listing.",
-    terms: /\b(supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail|sales assistant|sales attendant|shop attendant|store attendant|customer assistant)\b/i,
-    focus: "frontline retail, supermarket operations, cashier and merchandising roles"
+    title: "Supermarket Attendant and Retail Jobs in Kenya",
+    seoTitle: "Supermarket Attendant Jobs in Kenya | Casual Jobs",
+    description: "Find supermarket attendant and line attendant jobs in Kenya, plus cashier, shop assistant, shelf-stacking and retail vacancies. Check employer and shift details before applying free.",
+    h1: "Supermarket attendant and retail jobs in Kenya",
+    intro: "Browse current supermarket attendant, line attendant and retail vacancies in Kenya, alongside cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the named employer or recruiter, branch or work location, shift details, experience requirements and application steps on each listing.",
+    terms: /\b(supermarket attendant|line attendant|supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail|sales assistant|sales attendant|shop attendant|store attendant|customer assistant)\b/i,
+    focus: "supermarket attendants, line attendants, cashier roles, retail floor operations and merchandising"
   },
   "hospitality-jobs-kenya": {
     title: "Hospitality and Event Jobs in Kenya",
