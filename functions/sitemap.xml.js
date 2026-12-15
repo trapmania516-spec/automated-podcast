@@ -55,7 +55,9 @@ export async function onRequest(context) {
 
     const entries = [
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
-      "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>"
+      "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
+      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
+      "<url><loc>" + SITE_URL + "/ai-videos/watch/</loc></url>"
     ];
 
     // A country page joins the indexable sitemap only after it has at least
