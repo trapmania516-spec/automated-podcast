@@ -140,20 +140,26 @@ jobs:
           if video_hub_url not in urls:
               raise SystemExit("The AI video library is missing from the live sitemap.")
           hub_html = fetch(video_hub_url, "AI video library").decode("utf-8", errors="replace").lower()
-          if 'name="robots" content="index,follow,max-image-preview:large"' not in hub_html:
-              raise SystemExit("The AI video library must remain indexable.")
+          if 'name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1"' not in hub_html:
+              raise SystemExit("The AI video library must remain indexable with video previews enabled.")
           if f'rel="canonical" href="{video_hub_url}"' not in hub_html:
               raise SystemExit("The AI video library is missing its canonical URL.")
 
           watch_pages = sorted(url for url in urls if url.startswith(base + "/ai-videos/watch/"))
+          if watch_pages and 'class="yt-video-card"' not in hub_html:
+              raise SystemExit("The AI video library must server-render its published video cards.")
           for page_url in watch_pages:
               page_html = fetch(page_url, "Dedicated AI video watch page").decode("utf-8", errors="replace").lower()
               if 'name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1"' not in page_html:
                   raise SystemExit(f"{page_url} must remain indexable before IndexNow submission.")
               if f'rel="canonical" href="{page_url}"' not in page_html:
                   raise SystemExit(f"{page_url} is missing its unique canonical URL.")
-              if "videoobject" not in page_html or ('<video' not in page_html and '<iframe' not in page_html):
-                  raise SystemExit(f"{page_url} is missing its rendered video player or VideoObject data.")
+              if '<h1 id="watchtitle">' not in page_html or 'name="description" content="' not in page_html:
+                  raise SystemExit(f"{page_url} is missing its server-rendered title or description.")
+              if '<video id="watchplayer"' not in page_html and '<iframe id="watchyoutubeplayer"' not in page_html:
+                  raise SystemExit(f"{page_url} is missing its server-rendered video player.")
+              if 'poster="' in page_html and "videoobject" not in page_html:
+                  raise SystemExit(f"{page_url} has a thumbnail but is missing VideoObject structured data.")
 
           robots_text = fetch(base + "/robots.txt", "Robots.txt").decode("utf-8", errors="replace")
           video_sitemap_url = base + "/video-sitemap.xml"
