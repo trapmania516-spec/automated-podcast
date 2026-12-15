@@ -14,7 +14,6 @@
   const featuredEndpoint = base + "/functions/v1/featured-video";
 
   let videos = [];
-  let searchText = "";
 
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -62,15 +61,10 @@
   }
 
   function filtered() {
-    const rows = videos.filter((video) => {
-      const searchable = [video.title, video.description, video.sourceChannelName]
-        .join(" ").toLowerCase();
-      return searchable.includes(searchText);
-    });
     const sort = $("videoSort")?.value || "newest";
-    if (sort === "oldest") return rows.slice().reverse();
-    if (sort === "title") return rows.slice().sort((a, b) => String(a.title).localeCompare(String(b.title)));
-    return rows;
+    if (sort === "oldest") return videos.slice().reverse();
+    if (sort === "title") return videos.slice().sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    return videos.slice();
   }
 
   function render() {
@@ -80,10 +74,8 @@
     $("videoEmpty").hidden = rows.length > 0;
 
     if (!rows.length) {
-      $("videoEmptyTitle").textContent = videos.length ? "No matching videos" : "No videos published yet";
-      $("videoEmptyCopy").textContent = videos.length
-        ? "Try a different search."
-        : "Add a video in the admin dashboard and it will appear here.";
+      $("videoEmptyTitle").textContent = "No videos published yet";
+      $("videoEmptyCopy").textContent = "Add a video in the admin dashboard and it will appear here.";
     }
   }
 
@@ -169,17 +161,6 @@
   });
   compactMenu.addEventListener("change", () => setMenuOpen(!compactMenu.matches));
 
-  $("videoSearch")?.addEventListener("input", (event) => {
-    searchText = String(event.target.value || "").trim().toLowerCase();
-    render();
-  });
-  $("videoSearch")?.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.target.value = "";
-      searchText = "";
-      render();
-    }
-  });
   $("videoSort").addEventListener("change", render);
 
   setMenuOpen(!compactMenu.matches);
