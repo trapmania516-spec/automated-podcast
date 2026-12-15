@@ -232,7 +232,7 @@ export async function onRequest(context) {
       select: JOB_FIELDS,
       status: "eq.published",
       expires_at: "gt." + new Date().toISOString(),
-      order: "last_refreshed_at.desc,id.asc",
+      order: "source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
       limit: String(pageSize),
       offset: String(offset)
     }).toString();
