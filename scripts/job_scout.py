@@ -284,12 +284,14 @@ def source_was_published_today(publication_date):
  return bool(publication_date and publication_date==today)
 
 def extract_kenya_source_publication_date(document,parser):
- for key in ("article:published_time","datepublished","date_published","published_time"):
+ for key in ("article:published_time","og:published_time","datepublished","date_published","published_time","pubdate","publishdate","dc.date.issued"):
   value=parse_source_publication_date(parser.meta.get(key))
   if value:return value
  for pattern in (
   r'"datePosted"\s*:\s*"([^"]+)"',
   r'"datePublished"\s*:\s*"([^"]+)"',
+  r'<time\b[^>]*datetime=["\']([^"\']+)["\'][^>]*>',
+  r'\bJob\s+Posted\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})',
   r'\bAdvert(?:isement)?\s*Date\s*:?\s*(\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})',
   r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*(\d{4}-\d{2}-\d{2})',
   r'\b(?:Posted|Published|Publication)\s*(?:Date)?\s*(?:on|:)?\s*(\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})',
