@@ -46,12 +46,12 @@ function renderJob(job, country) {
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
-  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
   const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
-  const verifiedBadge = verified
-    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>'
-    : ownerConfirmedManual
-      ? '<span class="verified-badge" title="Manually verified by the website owner" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#eff7ff;border:1px solid #c6dcff;color:#1659a8;font-size:10px;font-weight:800"><span aria-hidden="true" style="color:#1688e8;font-size:15px;line-height:1;font-weight:900">✓</span>Verified</span>'
+  const verified = !ownerConfirmedManual && Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
+  const verifiedBadge = ownerConfirmedManual
+    ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+    : verified
+      ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
       : "";
   let ownerMarkup;
   if (owner === "recruiter") {
