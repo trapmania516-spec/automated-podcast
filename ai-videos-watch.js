@@ -49,6 +49,7 @@ function showVideo(v){
   if(player.hasAttribute("src")){player.removeAttribute("src");player.load();}
   player.hidden=true;frame.hidden=false;
   if(frame.src!==v.youtubeEmbedUrl)frame.src=v.youtubeEmbedUrl;
+  initYoutubeViewTracking(frame);
   playerStatus("YouTube video player");
   return;
  }
@@ -79,6 +80,115 @@ function commentStatus(msg,ok){const n=$("commentStatus");if(n){n.textContent=ms
 function signInStatus(msg){const n=$("commentSignInStatus");if(n)n.textContent=msg||"";}
 function updateAuth(_session){ /* Guest comments are enabled; no sign-in required. */ }
 const COMMENT_USERNAME_KEY="ai_money_classroom_comment_username_v1";
+const VIEWER_ID_KEY="casual_jobs_ai_video_viewer_v1";
+let anonymousViewerId=null;
+let viewTrackingComplete=false;
+let viewTrackingInFlight=false;
+let nativeWatchedSeconds=0;
+let nativeLastTime=null;
+let youtubeWatchedSeconds=0;
+let youtubeWatchTimer=null;
+let youtubePlayer=null;
+
+function createViewerUuid(){
+ if(window.crypto?.randomUUID)return window.crypto.randomUUID();
+ const bytes=window.crypto.getRandomValues(new Uint8Array(16));
+ bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
+function getAnonymousViewerId(){
+ if(anonymousViewerId)return anonymousViewerId;
+ try{
+  const saved=localStorage.getItem(VIEWER_ID_KEY)||"";
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)){
+   anonymousViewerId=saved;return saved;
+  }
+  anonymousViewerId=createViewerUuid();
+  localStorage.setItem(VIEWER_ID_KEY,anonymousViewerId);
+  return anonymousViewerId;
+ }catch(_){
+  anonymousViewerId=createViewerUuid();
+  return anonymousViewerId;
+ }
+}
+async function recordQualifiedVideoView(){
+ if(!activeVideoId||viewTrackingComplete||viewTrackingInFlight)return;
+ viewTrackingInFlight=true;
+ try{
+  const response=await fetch(endpoint,{
+   method:"POST",
+   headers:{"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json"},
+   body:JSON.stringify({action:"record-view",videoId:activeVideoId,viewerId:getAnonymousViewerId()}),
+   cache:"no-store",
+   keepalive:true
+  });
+  if(!response.ok)throw new Error("View tracking returned "+response.status);
+  viewTrackingComplete=true;
+ }catch(error){
+  console.warn("Could not record AI video view:",error);
+ }finally{
+  viewTrackingInFlight=false;
+ }
+}
+function initNativeViewTracking(){
+ player.addEventListener("playing",()=>{nativeLastTime=player.currentTime;});
+ player.addEventListener("timeupdate",()=>{
+  if(player.paused||player.seeking){nativeLastTime=player.currentTime;return;}
+  const now=Number(player.currentTime);
+  if(nativeLastTime!==null&&Number.isFinite(now)){
+   const elapsed=now-nativeLastTime;
+   if(elapsed>0&&elapsed<=3)nativeWatchedSeconds+=elapsed;
+  }
+  nativeLastTime=now;
+  if(nativeWatchedSeconds>=10)recordQualifiedVideoView();
+ });
+ ["pause","waiting","seeking","ended"].forEach(eventName=>{
+  player.addEventListener(eventName,()=>{nativeLastTime=null;});
+ });
+}
+function stopYoutubeViewTimer(){
+ if(youtubeWatchTimer){clearInterval(youtubeWatchTimer);youtubeWatchTimer=null;}
+}
+function handleYoutubePlayerState(event){
+ if(event.data===window.YT?.PlayerState?.PLAYING){
+  if(youtubeWatchTimer)return;
+  youtubeWatchTimer=setInterval(()=>{
+   if(youtubePlayer?.getPlayerState?.()===window.YT.PlayerState.PLAYING){
+    youtubeWatchedSeconds++;
+    if(youtubeWatchedSeconds>=10)recordQualifiedVideoView();
+   }else stopYoutubeViewTimer();
+  },1000);
+ }else{
+  stopYoutubeViewTimer();
+ }
+}
+function initYoutubeViewTracking(frame){
+ try{
+  const source=new URL(frame.src);
+  source.searchParams.set("enablejsapi","1");
+  source.searchParams.set("origin",window.location.origin);
+  frame.src=source.toString();
+ }catch(_){}
+ const initialize=()=>{
+  if(!window.YT?.Player||youtubePlayer)return;
+  youtubePlayer=new window.YT.Player("watchYoutubePlayer",{
+   events:{onStateChange:handleYoutubePlayerState}
+  });
+ };
+ const previousReady=window.onYouTubeIframeAPIReady;
+ window.onYouTubeIframeAPIReady=()=>{
+  if(typeof previousReady==="function")previousReady();
+  initialize();
+ };
+ if(window.YT?.Player){initialize();return;}
+ if(!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
+  const script=document.createElement("script");
+  script.src="https://www.youtube.com/iframe_api";
+  script.async=true;
+  document.head.appendChild(script);
+ }
+}
 let commentUsername="";
 function validCommentUsername(value){
  const name=String(value||"").trim();
@@ -221,5 +331,6 @@ async function init(){
   await Promise.allSettled([loadRelated(),initComments()]);
  }catch(_error){showError("This video is unavailable or is no longer published. Return to the AI Money Classroom to browse available lessons.");}
 }
+initNativeViewTracking();
 init();
 })();
