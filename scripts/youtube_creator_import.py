@@ -439,7 +439,7 @@ def main() -> None:
             for line in cookie_lines[1:]:
                 if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
                     continue
-                fields = line.split("\\t")
+                fields = line.split("\t")
                 if len(fields) < 7:
                     continue
                 domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
@@ -449,7 +449,7 @@ def main() -> None:
                 raise RuntimeError("The cookie file contains no YouTube or Google sign-in cookies.")
 
             cookie_path = Path(auth_dir) / "youtube-cookies.txt"
-            cookie_path.write_text("\\n".join(safe_cookie_lines) + "\\n", encoding="utf-8", newline="\\n")
+            cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
             try:
                 cookie_path.chmod(0o600)
             except OSError:
