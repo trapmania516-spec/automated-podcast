@@ -220,16 +220,16 @@
       </div>
     </section>
     <section class="ai-feature-section" id="ai-career">
- <div class="ai-feature-copy"><div class="section-kicker">CASUAL JOBS IN KENYA AI CAREER ASSISTANT · INVITATION ONLY</div>
- <h2>Your experience.<br><span>Your next opportunity.</span></h2>
- <p>Build a professional CV from a few guided questions. Casual Jobs AI compares your background with opportunities in your selected country and prepares a tailored application for every suitable role.</p>
- <div class="ai-feature-points"><span>01 · Build your CV</span><span>02 · Discover your job matches</span><span>03 · Apply to selected roles together</span></div>
- <button class="button button-dark" id="openAiCareer" type="button">Open AI Career Assistant <span aria-hidden="true">→</span></button><p class="ai-feature-note">A private feature for invited job seekers. Promo code required.</p></div>
- <div class="ai-feature-art" aria-hidden="true"><div class="ai-art-sheet"><span class="ai-art-kicker">YOUR CAREER PROFILE</span><span class="ai-art-line ai-art-wide"></span><span class="ai-art-line ai-art-medium"></span><span class="ai-art-block"></span><span class="ai-art-line"></span><span class="ai-art-line ai-art-short"></span><div class="ai-art-match"><strong>92%</strong><span>role match</span></div></div><div class="ai-art-spark">✳</div></div>
+ <div class="ai-feature-copy"><div class="section-kicker">FREE AI CV WRITER · ONE CV PER JOB SEEKER</div>
+ <h2>Turn your experience into a professional CV.</h2>
+ <p>Answer a few guided questions. The on-device AI organizes your real skills, education and experience into a clear, professional CV without inventing qualifications or work history.</p>
+ <div class="ai-feature-points"><span>01 · Add your details</span><span>02 · AI writes your CV</span><span>03 · View your CV</span></div>
+ <button class="button button-dark" id="openAiCareer" type="button">Create my free CV <span aria-hidden="true">→</span></button><p class="ai-feature-note">One free CV per job-seeker account. This tool does not submit applications.</p></div>
+ <div class="ai-feature-art" aria-hidden="true"><div class="ai-art-sheet"><span class="ai-art-kicker">YOUR PROFESSIONAL CV</span><span class="ai-art-line ai-art-wide"></span><span class="ai-art-line ai-art-medium"></span><span class="ai-art-block"></span><span class="ai-art-line"></span><span class="ai-art-line ai-art-short"></span><div class="ai-art-match"><strong>CV</strong><span>ready to review</span></div></div><div class="ai-art-spark">✳</div></div>
 </section>
   </main>
   <section class="application-page" id="applicationPage" hidden aria-label="Job application interview"></section>
-  <button class="ai-floating-button" type="button" data-open-ai-career aria-label="Open AI Career Assistant" title="AI Career Assistant"><span aria-hidden="true">✦</span><span>AI</span></button>
+  <button class="ai-floating-button" type="button" data-open-ai-career aria-label="Open free AI CV writer" title="Free AI CV writer"><span aria-hidden="true">✦</span><span>AI</span></button>
   <footer class="site-footer" id="siteFooter"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Casual Jobs</span></a><p>Find your next opportunity anywhere in the world.</p><p><a href="/jobs/">Browse jobs around the world</a></p><p class="footer-fee-note">No money is required to apply, interview or be considered for a job through Casual Jobs.</p><span class="footer-copy">© <span id="currentYear"></span> Casual Jobs. Opportunities made accessible.</span><p class="demo-notice" id="demoNotice">Preview mode: sample roles and account actions are stored only in this browser. Connect Supabase to launch for real users.</p></footer>
 
   <div class="modal-backdrop" id="detailModal" hidden><section class="modal modal-detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button><div id="detailContent"></div></section></div>
@@ -290,30 +290,38 @@
   <div class="modal-backdrop" id="dashboardModal" hidden><section class="modal modal-dashboard" role="dialog" aria-modal="true" aria-labelledby="dashboardTitle"><button class="modal-close" type="button" data-close-dashboard aria-label="Close dialog">×</button><div class="modal-kicker">YOUR CASUAL JOBS IN KENYA</div><h2 id="dashboardTitle">Your dashboard.</h2><p class="modal-intro" id="dashboardIntro"></p><div id="dashboardContent"></div></section></div>
 
 <div class="modal-backdrop" id="aiCareerModal" hidden><section class="modal modal-ai" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
- <button class="modal-close" type="button" data-close-ai aria-label="Close AI Career Assistant">×</button><div class="modal-kicker">CASUAL JOBS IN KENYA AI · ON-DEVICE MODEL · PRIVATE ACCESS</div>
- <h2 id="aiTitle">Your next move, made clearer.</h2><p class="modal-intro" id="aiIntro">Create a CV, discover suitable Casual Jobs jobs, and prepare tailored applications.</p>
- <div class="ai-promo-gate" id="aiPromoGate"><div class="ai-gate-icon">✦</div><h3>Invitation-only access</h3><p>This assistant is reserved for selected Casual Jobs job seekers. Enter your invitation code to unlock it on your account.</p>
- <form id="aiPromoForm" class="ai-promo-form"><label class="form-field"><span>Promo code</span><input id="aiPromoCode" name="promoCode" required maxlength="80" autocomplete="off" placeholder="Enter your Casual Jobs AI code"></label><button class="button button-dark form-submit" id="aiRedeemButton" type="submit">Unlock AI Career Assistant <span aria-hidden="true">→</span></button></form><p class="ai-inline-status" id="aiPromoStatus" role="status" aria-live="polite"></p></div>
- <form id="aiProfileForm" class="ai-profile-form" hidden><div class="ai-form-intro"><strong>Your career profile</strong><span>Use accurate details. The AI will not invent qualifications or experience.</span></div>
- <div class="ai-form-grid">
- <label class="form-field"><span>Full name</span><input id="aiFullName" type="text" readonly></label><label class="form-field"><span>Email address</span><input id="aiEmail" type="email" readonly></label>
- <label class="form-field"><span>Phone number</span><input name="phone" maxlength="40" placeholder="+254 7XX XXX XXX"></label><label class="form-field"><span>Your location *</span><input name="location" required maxlength="120" placeholder="e.g. city, region or postcode"></label>
- <label class="form-field ai-field-wide"><span>What role are you looking for? *</span><input name="targetRole" required maxlength="120" placeholder="e.g. Shop Assistant, Driver, Accountant"></label>
- <label class="form-field ai-field-wide"><span>Tell us about yourself and your career goals *</span><textarea name="profileSummary" required maxlength="1800" rows="3" placeholder="Describe your background, strengths and the kind of work you want."></textarea></label>
- <label class="form-field ai-field-wide"><span>Education and training *</span><textarea name="education" required rows="3" placeholder="One qualification per line. Include institution and year where known."></textarea></label>
- <label class="form-field ai-field-wide"><span>Work experience</span><textarea name="workExperience" rows="4" placeholder="One role per line. Include employer, dates, duties and responsibilities."></textarea></label>
- <label class="form-field ai-field-wide"><span>Key achievements</span><textarea name="keyAchievements" rows="3" placeholder="List real achievements, projects or results."></textarea></label>
- <label class="form-field ai-field-wide"><span>Skills *</span><textarea name="skills" required rows="2" placeholder="Separate skills with commas or put each on a new line."></textarea></label>
- <label class="form-field"><span>Certificates and licences</span><textarea name="certifications" rows="2" placeholder="List relevant certificates or licences."></textarea></label><label class="form-field"><span>Languages</span><input name="languages" placeholder="e.g. English, Kiswahili"></label>
- <label class="form-field"><span>When can you start? *</span><select name="availability" required><option value="">Choose availability</option><option>Immediately</option><option>Within 2 weeks</option><option>Within 1 month</option><option>Within 1–2 months</option><option>More than 2 months</option><option>To be discussed</option></select></label>
- <label class="form-field"><span>LinkedIn or portfolio (optional)</span><input name="portfolio" type="url" maxlength="500" placeholder="https://"></label></div>
- <label class="ai-location-confirm"><input name="canWorkInSelectedCountry" type="checkbox" required><span>I can work at the locations stated in the jobs I choose in my selected country.</span></label>
- <p class="ai-privacy-note">Your CV and job matching are generated on this device using the open-weight Qwen3 model. On first use, your browser downloads about 650 MB of model files from Hugging Face and can cache them for later visits. Your profile, generated CVs and match results are then sent to Casual Jobs and stored privately in your account. No third-party AI inference API or AI API key is used. Only applications you choose to submit are shared for recruitment review.</p>
- <button class="button button-dark form-submit" id="aiGenerateButton" type="submit">Create my CV and find matching jobs <span aria-hidden="true">→</span></button><p class="ai-inline-status" id="aiGenerateStatus" role="status" aria-live="polite"></p></form>
- <div class="ai-results" id="aiResults" hidden><div class="ai-result-heading"><div><div class="section-kicker">YOUR GENERATED CV</div><h3>Your professional profile</h3></div><button class="button button-outline button-tiny" type="button" id="aiDownloadMaster">Download CV</button></div>
- <div class="ai-master-cv" id="aiMasterCv"></div><div class="ai-result-heading ai-jobs-heading"><div><div class="section-kicker">AI JOB MATCHES</div><h3>Roles that fit your profile</h3><p class="ai-results-caption">Match scores are estimates based on your information and each published job description.</p></div></div>
- <div class="ai-match-list" id="aiMatches"></div><div class="ai-apply-bar"><p id="aiApplyNotice">Suitable jobs are selected by default. Review each tailored CV before applying. You may have up to two applications awaiting a decision at a time. A slot opens when the recruitment team completes its review or seven days after submission, whichever comes first.</p><button class="button button-dark form-submit" type="button" id="aiApplySelected">Apply to selected jobs <span aria-hidden="true">→</span></button><button class="text-button" type="button" id="aiEditProfile">Edit profile and run again</button></div></div>
-</section></div>
+ <button class="modal-close" type="button" data-close-ai aria-label="Close free CV writer">×</button>
+ <div class="modal-kicker">CASUAL JOBS · FREE AI CV WRITER</div>
+ <h2 id="aiTitle">Create your professional CV.</h2>
+ <p class="modal-intro" id="aiIntro">One free AI-generated CV per job-seeker account. Your information is used to prepare a CV only; no job applications are submitted.</p>
+ <form id="aiProfileForm" class="ai-profile-form">
+  <div class="ai-form-intro"><strong>Your career details</strong><span>Enter accurate information. The AI will not invent employers, qualifications or experience.</span></div>
+  <div class="ai-form-grid">
+   <label class="form-field"><span>Full name</span><input id="aiFullName" type="text" readonly></label>
+   <label class="form-field"><span>Email address</span><input id="aiEmail" type="email" readonly></label>
+   <label class="form-field"><span>Phone number</span><input name="phone" maxlength="40" placeholder="+254 7XX XXX XXX"></label>
+   <label class="form-field"><span>Your location *</span><input name="location" required maxlength="120" placeholder="e.g. Nairobi, Kenya"></label>
+   <label class="form-field ai-field-wide"><span>What role are you looking for? *</span><input name="targetRole" required maxlength="120" placeholder="e.g. Shop Assistant, Driver, Accountant"></label>
+   <label class="form-field ai-field-wide"><span>Tell us about yourself and your career goals *</span><textarea name="profileSummary" required maxlength="1800" rows="3" placeholder="Describe your background, strengths and the kind of work you want."></textarea></label>
+   <label class="form-field ai-field-wide"><span>Education and training *</span><textarea name="education" required rows="3" placeholder="List qualifications, institutions and years where known."></textarea></label>
+   <label class="form-field ai-field-wide"><span>Work experience</span><textarea name="workExperience" rows="4" placeholder="Add employers, job titles, dates and responsibilities. Leave blank if you have no work experience."></textarea></label>
+   <label class="form-field ai-field-wide"><span>Key achievements</span><textarea name="keyAchievements" rows="3" placeholder="List real achievements, projects or results."></textarea></label>
+   <label class="form-field ai-field-wide"><span>Skills *</span><textarea name="skills" required rows="2" placeholder="List your practical, technical and interpersonal skills."></textarea></label>
+   <label class="form-field"><span>Certificates and licences</span><textarea name="certifications" rows="2" placeholder="List relevant certificates or licences."></textarea></label>
+   <label class="form-field"><span>Languages</span><input name="languages" placeholder="e.g. English, Kiswahili"></label>
+   <label class="form-field"><span>When can you start?</span><select name="availability"><option value="">Choose availability</option><option>Immediately</option><option>Within 2 weeks</option><option>Within 1 month</option><option>Within 1–2 months</option><option>More than 2 months</option><option>To be discussed</option></select></label>
+   <label class="form-field"><span>LinkedIn or portfolio (optional)</span><input name="portfolio" type="url" maxlength="500" placeholder="https://"></label>
+  </div>
+  <p class="ai-privacy-note">The Qwen3 model runs in your browser. On first use, it downloads model files (about 650 MB) and may use your device's memory. Your completed CV is saved privately to your account so you can view it again. The website allows one successful CV generation per account and does not submit job applications.</p>
+  <button class="button button-dark form-submit" id="aiGenerateButton" type="submit">Create my free CV <span aria-hidden="true">→</span></button>
+  <p class="ai-inline-status" id="aiGenerateStatus" role="status" aria-live="polite"></p>
+ </form>
+ <div class="ai-results" id="aiResults" hidden>
+  <div class="ai-result-heading"><div><div class="section-kicker">YOUR ONE FREE CV</div><h3>Your professional CV</h3></div></div>
+  <div class="ai-master-cv" id="aiMasterCv"></div>
+  <p class="ai-view-only-note" id="aiResultsNote">This is a view-only preview. The website does not provide copy or download controls.</p>
+ </div>
+</section></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
