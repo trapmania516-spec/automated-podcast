@@ -48,7 +48,8 @@
     };
     if (includeToken && token) headers.Authorization = "Bearer " + token;
 
-    const response = await fetch(config.SUPABASE_URL + "/functions/v1/admin-console", {
+    const functionName = action.startsWith("featured-video-") ? "featured-video-r2" : "admin-console";
+    const response = await fetch(config.SUPABASE_URL + "/functions/v1/" + functionName, {
       method: "POST",
       headers,
       body: JSON.stringify({ action, ...body }),
