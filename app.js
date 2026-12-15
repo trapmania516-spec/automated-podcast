@@ -123,7 +123,7 @@ function populateCategoryFilter(){
 async function loadJobs(){
  if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);populateCategoryFilter();renderJobs();return;}
  const selectedFields="id,employer_id,title,company,listing_owner_type,source_verified,source_type,verification_note,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,is_premium,last_refreshed_at,expires_at";
- let query=db.from("jobs").select(selectedFields).eq("status","published").gt("expires_at",new Date().toISOString()).order("last_refreshed_at",{ascending:false});
+ let query=db.from("jobs").select(selectedFields).eq("status","published").order("last_refreshed_at",{ascending:false});
  if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);
  const rows=[],pageSize=500;
  for(let offset=0;offset<50000;offset+=pageSize){
