@@ -255,7 +255,7 @@ export async function onRequestCountry(context, requestedCode) {
       jobsUrl.search = new URLSearchParams({
         select: JOB_FIELDS,
         status: "eq.published",
-        expires_at: "gt." + new Date().toISOString(),
+        expires_at:"gt."+new Date().toISOString(),
         country_code: "eq." + code,
         order: "last_refreshed_at.desc",
         limit: String(pageSize),
