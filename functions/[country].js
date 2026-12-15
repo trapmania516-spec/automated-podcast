@@ -37,6 +37,7 @@ function renderJob(job, country) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
   const advertiser = String(job.advertiser || "").trim();
+  const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
@@ -68,7 +69,7 @@ function renderJob(job, country) {
     '<div class="job-card-body"><p class="category">' + esc(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' + ownerMarkup +
     '<p class="location">' + esc(workLocation) + '</p>' +
-    (advertiser ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + '</p>' : '') +
+    (advertiser ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
     '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
@@ -247,12 +248,26 @@ export async function onRequestCountry(context, requestedCode) {
     const countries = await catalogResponse.json();
     const country = countries.find(item => item.code === code);
     if (!country) return new Response("Country not found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});
-    const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-    jobsUrl.search = new URLSearchParams({select:JOB_FIELDS,status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq."+code,order:"last_refreshed_at.desc",limit:"500"}).toString();
-    const jobsResponse = await fetch(jobsUrl.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
-    if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
-    const jobsData = await jobsResponse.json();
-    const jobs = Array.isArray(jobsData) ? jobsData : [];
+    const jobs = [];
+    const pageSize = 500;
+    for (let offset = 0; offset < 50000; offset += pageSize) {
+      const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
+      jobsUrl.search = new URLSearchParams({
+        select: JOB_FIELDS,
+        status: "eq.published",
+        expires_at: "gt." + new Date().toISOString(),
+        country_code: "eq." + code,
+        order: "last_refreshed_at.desc",
+        limit: String(pageSize),
+        offset: String(offset)
+      }).toString();
+      const jobsResponse = await fetch(jobsUrl.toString(), { headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" } });
+      if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
+      const page = await jobsResponse.json();
+      if (!Array.isArray(page) || !page.length) break;
+      jobs.push(...page);
+      if (page.length < pageSize) break;
+    }
     const assetResponse = await context.env.ASSETS.fetch(new URL("/",request.url));
     if (!assetResponse.ok) throw new Error("Homepage template unavailable");
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
