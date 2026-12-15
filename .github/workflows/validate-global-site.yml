@@ -128,6 +128,7 @@ jobs:
           assert "MIN_INDEXABLE_COUNTRY_JOBS = 10" in sitemap_function, "Sitemap must omit thin country feeds"
           assert "stats.count < MIN_INDEXABLE_COUNTRY_JOBS" in sitemap_function, "Country sitemap entries must meet the inventory threshold"
           assert 'last_refreshed_at' in sitemap_function, "Sitemap lastmod must reflect listing refreshes"
+          assert 'SITE_URL + "/ai-videos/"' in sitemap_function and 'SITE_URL + "/ai-videos/watch/"' in sitemap_function, "Indexable AI video pages must be included in the dynamic sitemap"
 
           with open("functions/_middleware.js", encoding="utf-8") as handle:
               canonical_middleware = handle.read()
