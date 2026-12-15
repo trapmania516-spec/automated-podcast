@@ -53,7 +53,7 @@ function jobOwnerMarkup(job) {
   const manualReviewed = String(job.source_type || "").toLowerCase() === "manual" && Boolean(job.source_verified && hasNamedSourceEntity(job));
   const ownerConfirmedManual = manualReviewed && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const reviewed = !verified && manualReviewed ? (ownerConfirmedManual
-    ? '<span class="verified-badge" title="Manually verified by Casual Jobs; the owner-confirmed listing does not have a public external source URL" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified by Casual Jobs</span>'
+    ? '<span class="verified-badge" title="Manually verified by the website owner" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#eff7ff;border:1px solid #c6dcff;color:#1659a8;font-size:10px;font-weight:800"><span aria-hidden="true" style="color:#1688e8;font-size:15px;line-height:1;font-weight:900">✓</span>Verified</span>'
     : '<span class="verified-badge" title="Listing details were manually reviewed; no public source URL was supplied" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f3f3ef;border:1px solid #deded7;color:#59645b;font-size:10px;font-weight:800">Details reviewed</span>') : "";
   const premium = job.is_premium ? '<span class="premium-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   if (owner === "recruiter") {
