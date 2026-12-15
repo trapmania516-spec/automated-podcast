@@ -401,6 +401,11 @@ function openApplicationPage(jobId,preserveRoute=false){
  '<div class="application-page-inner">'+
  '<button class="application-back" type="button" data-back-to-jobs>← Back to opportunities</button>'+
  '<div class="application-page-heading"><div class="application-eyebrow">CASUAL JOBS IN KENYA · APPLICATION INTERVIEW</div></div>'+
+ '<section class="ai-application-classroom-banner" aria-label="Free AI Money Classroom">'+
+ '<div class="ai-application-classroom-icon" aria-hidden="true">✦</div>'+
+ '<div class="ai-application-classroom-copy"><span class="ai-application-classroom-label">FREE AI MONEY CLASSROOM</span><h2>Keep building skills beyond this application.</h2><p>Explore free, beginner-friendly lessons on AI tools, freelancing, content creation, simple automation and online business.</p></div>'+
+ '<a class="ai-application-classroom-cta" href="/ai-videos/" target="_blank" rel="noopener noreferrer">Explore free lessons <span aria-hidden="true">↗</span></a>'+
+ '</section>'+
  '<div class="application-grid">'+
  '<aside class="application-role-card"><span class="application-role-label">YOU ARE APPLYING FOR</span><div class="application-company-mark">'+esc(initials(job.company))+'</div><h1>'+esc(job.title)+'</h1><p class="application-company">'+esc(job.company)+'</p><p class="application-location">'+esc(job.location)+' · '+esc(job.type)+'</p><p class="application-role-summary">'+esc(job.summary)+'</p>'+
  '<div class="application-process"><strong>What happens next?</strong><span>1. Complete this short interview</span><span>2. Your application is marked Pending</span><span>3. our recruitment team reviews your responses</span><span>4. Approved applicants receive an on-site interview invitation</span></div></aside>'+
