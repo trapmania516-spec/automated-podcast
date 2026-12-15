@@ -50,4 +50,5 @@ jobs:
           INVIDIOUS_INSTANCE: "https://yt.chocolatemoo53.com"
           YOUTUBE_IMPORT_DRY_RUN: "true"
           YOUTUBE_IMPORT_MAX_PER_CHANNEL: "1"
+          YOUTUBE_MAX_VIDEO_HEIGHT: "480"
         run: python -u scripts/youtube_creator_import.py
