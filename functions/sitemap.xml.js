@@ -10,6 +10,13 @@ function xmlEscape(value) {
   });
 }
 
+function videoSlug(title, id) {
+  const slug = String(title || "ai-learning-video").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 72).replace(/-+$/g, "") || "ai-learning-video";
+  return slug + "-" + id;
+}
+
 function lastmod(value) {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? "<lastmod>" + date.toISOString() + "</lastmod>" : "";
@@ -56,9 +63,29 @@ export async function onRequest(context) {
     const entries = [
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
-      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
-      "<url><loc>" + SITE_URL + "/ai-videos/watch/</loc></url>"
+      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>"
     ];
+
+    // Add one crawlable watch URL for each published, playable lesson.
+    // The public feed only returns videos that are published.
+    try {
+      const videoResponse = await fetch(SUPABASE_URL + "/functions/v1/ai-learning-videos", {
+        headers: { "apikey": SUPABASE_KEY, "Origin": SITE_URL, "Accept": "application/json" }
+      });
+      if (videoResponse.ok) {
+        const videoPayload = await videoResponse.json();
+        const videos = Array.isArray(videoPayload.videos) ? videoPayload.videos : [];
+        for (const video of videos) {
+          const id = String(video.id || "");
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
+          if (!video.videoUrl && !video.youtubeEmbedUrl) continue;
+          const watchPath = "/ai-videos/watch/" + videoSlug(video.title, id) + "/";
+          entries.push("<url><loc>" + xmlEscape(SITE_URL + watchPath) + "</loc>" + lastmod(video.createdAt) + "</url>");
+        }
+      }
+    } catch (_) {
+      // Keep the main jobs sitemap available if the independent video feed is unavailable.
+    }
 
     // A country page joins the indexable sitemap only after it has at least
     // ten current vacancies. Smaller feeds remain accessible but use noindex.
