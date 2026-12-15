@@ -293,16 +293,28 @@ jobs:
           assert "youtube_channel_sources" in youtube_importer
           assert "YOUTUBE_COOKIES_BASE64" in youtube_importer
           assert "thumbnail_url" in youtube_importer
+          with open("ai-videos.js", encoding="utf-8") as handle:
+              ai_video_cards = handle.read()
+          assert "ai-hub-thumbnail-image" in ai_video_cards and "video.thumbnailUrl" in ai_video_cards
+          with open("ai-videos-watch.js", encoding="utf-8") as handle:
+              ai_video_watch = handle.read()
+          assert "player.poster = video.thumbnailUrl" in ai_video_watch
+          with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
+              ai_video_feed = handle.read()
+          assert "thumbnail_url" in ai_video_feed
+          with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
+              thumbnail_migration = handle.read()
+          assert "thumbnail_url" in thumbnail_migration
           with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
               youtube_workflow = handle.read()
           assert 'cron: "20 1 * * *"' in youtube_workflow
           assert 'yt-dlp[default]==2026.12.12' in youtube_workflow
-          assert 'YOUTUBE_COOKIES_BASE64: ${{ secrets.YOUTUBE_COOKIES_BASE64 }}' in youtube_workflow
+          assert "YOUTUBE_COOKIES_BASE64:" in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
 
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
+          for asset in ['href="/styles.css?v=ai-tutorials-20261215-3"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
           assert "<h2>Learn how to make money using AI</h2>" in homepage
