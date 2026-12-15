@@ -25,6 +25,10 @@ INITIAL_IMPORT_LIMIT = 10
 DAILY_SCAN_LIMIT = int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50"))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
+INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
+INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
+YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
+YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
 YOUTUBE_COOKIE_ARGS: list[str] = []
 YOUTUBE_EXTRACTOR_ARGS = [
     "--extractor-args",
@@ -135,62 +139,163 @@ def existing_video_ids(video_ids: list[str]) -> set[str]:
     return {str(row["source_video_id"]) for row in rows if row.get("source_video_id")}
 
 
-def get_video_details(video_url: str) -> dict[str, Any]:
-    return run_json([
-        "yt-dlp", *YOUTUBE_COOKIE_ARGS, *YOUTUBE_EXTRACTOR_ARGS, "--no-warnings", "--no-playlist", "--skip-download",
-        "--dump-single-json", video_url,
-    ], timeout=180)
+def get_video_details(video_id: str) -> tuple[dict[str, Any], str]:
+    """Read public video metadata from the tested Invidious instance."""
+    from urllib.parse import quote
+
+    url = INVIDIOUS_INSTANCE + "/api/v1/videos/" + quote(video_id, safe="")
+    response = requests.get(url, headers=INVIDIOUS_HEADERS, timeout=REQUEST_TIMEOUT)
+    if not response.ok:
+        raise RuntimeError("Invidious metadata request failed with HTTP " + str(response.status_code))
+    try:
+        details = response.json()
+    except ValueError as exc:
+        raise RuntimeError("Invidious returned invalid video metadata.") from exc
+    if not isinstance(details, dict) or details.get("error"):
+        raise RuntimeError("Invidious did not return public video metadata.")
+    log("Read video metadata through " + INVIDIOUS_INSTANCE)
+    return details, INVIDIOUS_INSTANCE
 
 
-def download_video(video_url: str, video_id: str, workdir: Path) -> Path:
-    output_template = str(workdir / (video_id + ".%(ext)s"))
-    subprocess.run([
-        "yt-dlp", *YOUTUBE_COOKIE_ARGS, *YOUTUBE_EXTRACTOR_ARGS, "--no-warnings", "--no-playlist",
-        "--format", "bv*+ba/b",
-        "--merge-output-format", "mkv",
-        "--output", output_template,
-        video_url,
-    ], check=True, timeout=5400, capture_output=True, text=True)
+def _format_height(item: dict[str, Any]) -> int:
+    label = str(item.get("qualityLabel") or item.get("resolution") or "")
+    match = re.search(r"(\d{3,4})p", label)
+    if match:
+        return int(match.group(1))
+    size = str(item.get("size") or "")
+    match = re.search(r"x(\d{3,4})$", size)
+    return int(match.group(1)) if match else 0
+
+
+def _format_bitrate(item: dict[str, Any]) -> int:
+    try:
+        return int(item.get("bitrate") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _download_invidious_track(instance: str, video_id: str, itag: Any, destination: Path, label: str) -> Path:
+    from urllib.parse import urlencode
+
+    query = urlencode({"id": video_id, "itag": str(itag), "local": "true"})
+    url = instance.rstrip("/") + "/latest_version?" + query
+    total = 0
+    with requests.get(
+        url,
+        headers=INVIDIOUS_HEADERS,
+        stream=True,
+        timeout=(60, 1200),
+    ) as response:
+        if response.status_code not in (200, 206):
+            raise RuntimeError(label + " proxy download failed with HTTP " + str(response.status_code))
+        content_type = str(response.headers.get("Content-Type") or "").lower()
+        if "text/html" in content_type or "application/json" in content_type:
+            raise RuntimeError(label + " proxy returned an error page instead of media.")
+        with destination.open("wb") as handle:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
+                if chunk:
+                    handle.write(chunk)
+                    total += len(chunk)
+    if total < 100 * 1024:
+        raise RuntimeError(label + " media response was too small (" + str(total) + " bytes).")
+    log("Downloaded " + label + ": " + str(total) + " bytes via Invidious local proxy")
+    return destination
+
+
+def download_video(video_id: str, details: dict[str, Any], instance: str, workdir: Path) -> tuple[Path, Path | None]:
+    """Download adaptive video/audio tracks only through Invidious local=true proxy."""
+    formats = details.get("adaptiveFormats") or details.get("adaptive_formats") or []
+    if not isinstance(formats, list):
+        formats = []
+
+    video_formats: list[dict[str, Any]] = []
+    audio_formats: list[dict[str, Any]] = []
+    for item in formats:
+        if not isinstance(item, dict) or not item.get("itag"):
+            continue
+        media_type = str(item.get("type") or "").lower()
+        container = str(item.get("container") or "").lower()
+        if media_type.startswith("video/") and ("mp4" in media_type or container == "mp4"):
+            video_formats.append(item)
+        elif media_type.startswith("audio/"):
+            audio_formats.append(item)
+
+    if video_formats and audio_formats:
+        # Select the best MP4 video track and the highest-bitrate audio track.
+        video_format = max(video_formats, key=lambda item: (_format_height(item), _format_bitrate(item)))
+        audio_format = max(audio_formats, key=_format_bitrate)
+        video_path = _download_invidious_track(
+            instance, video_id, video_format["itag"], workdir / (video_id + "-video.mp4"), "video"
+        )
+        audio_ext = ".m4a" if "audio/mp4" in str(audio_format.get("type") or "").lower() else ".webm"
+        audio_path = _download_invidious_track(
+            instance, video_id, audio_format["itag"], workdir / (video_id + "-audio" + audio_ext), "audio"
+        )
+        return video_path, audio_path
+
+    # Some videos expose a progressive MP4 stream containing both audio and video.
+    progressive = details.get("formatStreams") or details.get("format_streams") or []
     candidates = [
-        path for path in workdir.glob(video_id + ".*")
-        if path.is_file() and path.suffix.lower() not in (".json", ".part", ".ytdl")
+        item for item in progressive
+        if isinstance(item, dict)
+        and item.get("itag")
+        and str(item.get("type") or "").lower().startswith("video/")
+        and ("mp4" in str(item.get("type") or "").lower() or str(item.get("container") or "").lower() == "mp4")
     ]
-    if not candidates:
-        raise RuntimeError("yt-dlp completed but no downloaded video file was found.")
-    return max(candidates, key=lambda path: path.stat().st_size)
+    if candidates:
+        selected = max(candidates, key=lambda item: (_format_height(item), _format_bitrate(item)))
+        path = _download_invidious_track(
+            instance, video_id, selected["itag"], workdir / (video_id + "-progressive.mp4"), "progressive video"
+        )
+        return path, None
 
+    raise RuntimeError("Invidious did not provide compatible MP4 video and audio formats.")
 
-def make_fast_start_mp4(source: Path, destination: Path) -> None:
+def make_fast_start_mp4(video_source: Path, audio_source: Path | None, destination: Path) -> None:
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name",
-        "-of", "json", str(source),
+        "-of", "json", str(video_source),
     ], capture_output=True, text=True, check=True, timeout=120)
     streams = json.loads(probe.stdout).get("streams", [])
     video_stream = next((item for item in streams if item.get("codec_type") == "video"), None)
     if not video_stream:
         raise RuntimeError("Downloaded file has no video stream.")
-    audio_stream = next((item for item in streams if item.get("codec_type") == "audio"), None)
 
-    # Avoid a needless video re-encode when the creator's file is already
-    # browser-friendly H.264. Otherwise convert to H.264/AAC and move the MP4
-    # index to the beginning for faster playback startup.
-    if video_stream.get("codec_name") == "h264":
-        video_args = ["-c:v", "copy"]
+    embedded_audio = next((item for item in streams if item.get("codec_type") == "audio"), None)
+    if audio_source is None and not embedded_audio:
+        raise RuntimeError("Downloaded video has no audio stream.")
+
+    # Copy H.264 video where possible; normalize other codecs to browser-friendly H.264.
+    video_args = (
+        ["-c:v", "copy"] if video_stream.get("codec_name") == "h264"
+        else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p"]
+    )
+    audio_args = ["-c:a", "aac", "-b:a", "128k"]
+    command = ["ffmpeg", "-y", "-i", str(video_source)]
+    if audio_source is not None:
+        command.extend(["-i", str(audio_source)])
+        command.extend(["-map", "0:v:0", "-map", "1:a:0"])
     else:
-        video_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p"]
-
-    audio_args = ["-c:a", "aac", "-b:a", "128k"] if audio_stream else ["-an"]
-    command = [
-        "ffmpeg", "-y", "-i", str(source),
+        command.extend(["-map", "0:v:0", "-map", "0:a:0"])
+    command.extend([
         *video_args, *audio_args,
         "-movflags", "+faststart",
         "-map_metadata", "-1",
         str(destination),
-    ]
+    ])
     subprocess.run(command, capture_output=True, text=True, check=True, timeout=5400)
     if not destination.exists() or destination.stat().st_size < 1024:
         raise RuntimeError("MP4 conversion did not produce a valid video file.")
 
+    final_probe = subprocess.run([
+        "ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name",
+        "-of", "json", str(destination),
+    ], capture_output=True, text=True, check=True, timeout=120)
+    final_streams = json.loads(final_probe.stdout).get("streams", [])
+    has_video = any(item.get("codec_type") == "video" for item in final_streams)
+    has_audio = any(item.get("codec_type") == "audio" for item in final_streams)
+    if not has_video or not has_audio:
+        raise RuntimeError("Final MP4 is missing its video or audio stream.")
 
 def upload_to_library(
     file_path: Path,
@@ -300,54 +405,71 @@ def import_one_video(
         return False
 
     source_url = "https://www.youtube.com/watch?v=" + video_id
-    details = get_video_details(source_url)
+    details, instance = get_video_details(video_id)
     availability = str(details.get("availability") or "").lower()
     live_status = str(details.get("live_status") or "").lower()
     if availability in {"private", "needs_auth", "subscriber_only", "premium_only", "needs_subscription"}:
         log("Skipping unavailable or restricted video " + video_id)
         return False
-    if live_status in {"is_live", "is_upcoming"} or details.get("is_live") is True:
+    if (
+        live_status in {"is_live", "is_upcoming"}
+        or details.get("is_live") is True
+        or details.get("liveNow") is True
+        or details.get("isUpcoming") is True
+    ):
         log("Skipping live/upcoming stream " + video_id)
         return False
 
-    title = str(details.get("title") or entry.get("title") or "AI learning video").strip()
+    title = str(details.get("title") or entry.get("title") or "").strip()
+    if len(title) < 3:
+        raise RuntimeError("The source did not provide a real video title; refusing to publish a placeholder.")
     description = str(details.get("description") or "").strip()
-    video_channel_name = str(details.get("channel") or details.get("uploader") or channel_name).strip()
-    # Prefer the creator's actual highest-resolution YouTube video thumbnail.
-    # Only use YouTube's image CDN; fall back to its standard hq thumbnail.
-    thumbnail_candidates = []
+    video_channel_name = str(details.get("author") or details.get("channel") or details.get("uploader") or channel_name).strip()
+
+    # Keep the creator's actual YouTube thumbnail URL. The R2 service validates i.ytimg.com.
+    thumbnail_candidates: list[str] = []
     if details.get("thumbnail"):
-        thumbnail_candidates.append(details["thumbnail"])
-    for item in details.get("thumbnails") or []:
+        thumbnail_candidates.append(str(details["thumbnail"]))
+    for item in details.get("videoThumbnails") or details.get("thumbnails") or []:
         if isinstance(item, dict) and item.get("url"):
-            thumbnail_candidates.append(item["url"])
+            thumbnail_candidates.append(str(item["url"]))
     thumbnail_url = ""
     for candidate in reversed(thumbnail_candidates):
         try:
             from urllib.parse import urlparse
-            parsed = urlparse(str(candidate))
-            if parsed.scheme == "https" and parsed.hostname == "i.ytimg.com" and parsed.path.startswith("/vi/"):
-                thumbnail_url = str(candidate)
+            parsed = urlparse(candidate)
+            if (
+                parsed.scheme == "https"
+                and parsed.hostname == "i.ytimg.com"
+                and parsed.path.startswith("/vi/" + video_id + "/")
+            ):
+                thumbnail_url = candidate
                 break
         except Exception:
             continue
     if not thumbnail_url:
         thumbnail_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
-    title = title[:140] if len(title) >= 3 else ("AI learning video " + video_id)
+
+    title = title[:140]
     description = description[:4000]
 
     with tempfile.TemporaryDirectory(prefix=video_id + "-", dir=str(workdir)) as video_temp:
         video_dir = Path(video_temp)
-        downloaded = download_video(source_url, video_id, video_dir)
+        video_track, audio_track = download_video(video_id, details, instance, video_dir)
         mp4_path = video_dir / (video_id + "-web.mp4")
-        make_fast_start_mp4(downloaded, mp4_path)
+        make_fast_start_mp4(video_track, audio_track, mp4_path)
+
+        if YOUTUBE_IMPORT_DRY_RUN:
+            log("DRY RUN verified MP4 (not uploaded or published): " + title)
+            log("Validated file size: " + str(mp4_path.stat().st_size) + " bytes")
+            return True
+
         upload_to_library(
             mp4_path, title, description, str(channel["category"]),
             video_id, channel_id, video_channel_name or channel_name, source_url, thumbnail_url,
         )
-    log("Published: " + title)
+    log("Published to the website library: " + title)
     return True
-
 
 def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
     channel_id = str(channel.get("channel_id") or "").strip()
@@ -375,6 +497,9 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         known = existing_video_ids([str(item["id"]) for item in valid_entries])
         fresh = [item for item in valid_entries if str(item["id"]) not in known]
         log("Found " + str(len(valid_entries)) + " videos; " + str(len(known)) + " already imported; " + str(len(fresh)) + " new.")
+        if YOUTUBE_IMPORT_MAX_PER_CHANNEL:
+            fresh = fresh[:YOUTUBE_IMPORT_MAX_PER_CHANNEL]
+            log("This run is limited to " + str(len(fresh)) + " video(s) for this channel.")
 
         published = 0
         failures: list[str] = []
@@ -395,7 +520,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         rest_patch("youtube_channel_sources", str(channel["id"]), {
             "channel_id": channel_id,
             "channel_name": channel_name[:200],
-            "initial_import_complete": not failures,
+            "initial_import_complete": (not failures and not YOUTUBE_IMPORT_DRY_RUN),
             "last_checked_at": datetime.now(timezone.utc).isoformat(),
             "last_error": status_error,
             "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -457,7 +582,7 @@ def main() -> None:
                 run_imports()
                 return
 
-    log("Using the free BgUtils proof-of-origin token provider without browser cookies.")
+    log("Using Invidious local=true media proxy for full video and audio downloads.")
     run_imports()
 
 def run_imports() -> None:
