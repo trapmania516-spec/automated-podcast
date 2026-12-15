@@ -171,3 +171,37 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .yt-search input{width:100%;min-width:0;height:100%;padding:0 18px;border:0;outline:0;background:transparent;color:#f1f1f1;font:14px "DM Sans",sans-serif}
 .yt-search input::placeholder{color:#aaa}
 @media(max-width:920px){.yt-search{height:38px}.yt-search input{font-size:12px}}
+
+.yt-thumbnail-no-poster{position:absolute;inset:0;background:linear-gradient(135deg,#090909,#202020)}
+.youtube-watch-page .yt-main{padding-top:0}
+.youtube-watch-page .ai-watch-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;max-width:1700px;margin:0 auto}
+.youtube-watch-page .ai-watch-primary{min-width:0}
+.youtube-watch-page .ai-watch-player-wrap{overflow:hidden;aspect-ratio:16/9;border-radius:12px;background:#000;box-shadow:0 8px 25px #0005}
+.youtube-watch-page .ai-watch-player-wrap video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.youtube-watch-page .ai-watch-info{padding:16px 2px 12px;color:#f1f1f1}
+.youtube-watch-page .ai-watch-category{background:#272727;color:#c9f46a}
+.youtube-watch-page .ai-watch-info h1{color:#f1f1f1;font-size:22px;line-height:1.3}
+.youtube-watch-page .ai-watch-date{color:#999}
+.youtube-watch-page .ai-watch-description{color:#c5c5c5;white-space:pre-wrap}
+.youtube-watch-page .ai-watch-related{position:sticky;top:84px;min-width:0}
+.youtube-watch-page .ai-watch-related-head span{color:#aaa}
+.youtube-watch-page .ai-watch-related-head h2{color:#f1f1f1}
+.youtube-watch-page .ai-watch-related-card{grid-template-columns:155px minmax(0,1fr)}
+.youtube-watch-page .ai-watch-related-copy strong{color:#f1f1f1}
+.youtube-watch-page .ai-watch-related-copy small{color:#aaa}
+.youtube-watch-page .ai-comments{margin-top:22px;padding:20px;border:1px solid #303030;border-radius:12px;background:#181818;color:#eee}
+.youtube-watch-page .ai-comments-heading h2{color:#f1f1f1}
+.youtube-watch-page .ai-comments-heading span{color:#aaa}
+.youtube-watch-page .ai-comment-signin,.youtube-watch-page .ai-comment-compose{background:#222;color:#eee}
+.youtube-watch-page .ai-comment-signin p,.youtube-watch-page .ai-comment-compose p{color:#c6c6c6}
+.youtube-watch-page .ai-comment-signin input,.youtube-watch-page .ai-comment-compose textarea{background:#111;border-color:#444;color:#f1f1f1}
+.youtube-watch-page .ai-comment-content strong{color:#f1f1f1}
+.youtube-watch-page .ai-comment-content p{color:#ddd}
+.youtube-watch-page .ai-comment-avatar{background:#303030;color:#ddd}
+.youtube-watch-page .ai-comment-content time{color:#999}
+.yt-playback-status{min-height:16px;margin:8px 2px 0;color:#aaa;font-size:11px}
+.youtube-watch-page .ai-watch-error{background:#181818;border-color:#303030;color:#eee}
+.youtube-watch-page .ai-watch-error h1{color:#f1f1f1}
+.youtube-watch-page .ai-watch-error p{color:#aaa}
+@media(max-width:1100px){.youtube-watch-page .ai-watch-layout{grid-template-columns:minmax(0,1fr) 280px}.youtube-watch-page .ai-watch-related-card{grid-template-columns:120px minmax(0,1fr)}}
+@media(max-width:760px){.youtube-watch-page .ai-watch-layout{display:block}.youtube-watch-page .ai-watch-related{position:static;margin-top:26px}.youtube-watch-page .ai-watch-related-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.youtube-watch-page .ai-watch-related-card{display:block}.youtube-watch-page .ai-watch-related-card .ai-hub-thumbnail{margin-bottom:7px}.youtube-watch-page .ai-comments{padding:15px 12px}}
