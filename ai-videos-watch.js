@@ -7,8 +7,12 @@
     SUPABASE_URL: "https://alsdctyhfabyuuiephlh.supabase.co",
     SUPABASE_ANON_KEY: "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"
   };
-  const endpoint = String(config.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/ai-learning-videos";
-  const id = new URLSearchParams(window.location.search).get("v") || "";
+  const apiBase = String(config.SUPABASE_URL || "").replace(/\/+$/, "");
+  const endpoint = apiBase + "/functions/v1/ai-learning-videos";
+  const featuredEndpoint = apiBase + "/functions/v1/featured-video";
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("v") || "";
+  const isFeatured = params.get("featured") === "1";
 
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -48,31 +52,54 @@
     $("watchError").hidden = false;
   }
   async function getJson(url) {
-    const response=await fetch(url,{method:"GET",headers:{apikey:config.SUPABASE_ANON_KEY||""},cache:"no-store"});
+    const response=await fetch(url,{method:"GET",headers:{apikey:config.SUPABASE_ANON_KEY||""}});
     if(!response.ok) throw new Error("Request failed");
     return response.json();
   }
-  async function init() {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) { showError(); return; }
+  function showVideo(video) {
+    // Start preparing the media as soon as its URL is known. Recommendations
+    // load separately and never block the player or the first Play action.
+    player.preload = "auto";
+    player.src = video.videoUrl;
+    player.load();
+
+    $("watchCategory").textContent=video.category || "AI Money Lesson";
+    $("watchTitle").textContent=video.title || "AI learning video";
+    $("watchDate").textContent=video.createdAt ? "Published " + formatDate(video.createdAt) : "";
+    $("watchDescription").textContent=video.description || "Watch this practical lesson and explore more AI learning videos.";
+    document.title=(video.title || "Watch AI lesson")+" | AI Money Videos";
+    const description=document.querySelector('meta[name="description"]');
+    if(description) description.content=video.description || video.title || "Watch free AI money tutorials.";
+    $("watchLoading").hidden=true;
+    $("watchLayout").hidden=false;
+  }
+  async function loadRelated() {
     try {
-      const [selected,feed]=await Promise.all([
-        getJson(endpoint+"?id="+encodeURIComponent(id)),
-        getJson(endpoint)
-      ]);
-      const video=selected.video;
-      if(!video?.videoUrl) { showError(); return; }
-      player.src=video.videoUrl;
-      $("watchCategory").textContent=video.category || "AI Money Lesson";
-      $("watchTitle").textContent=video.title || "AI learning video";
-      $("watchDate").textContent="Published "+formatDate(video.createdAt);
-      $("watchDescription").textContent=video.description || "Watch this practical lesson and explore more AI learning videos.";
-      document.title=(video.title || "Watch AI lesson")+" | AI Money Videos";
-      const description=document.querySelector('meta[name="description"]');
-      if(description) description.content=video.description || video.title;
-      const related=(Array.isArray(feed.videos)?feed.videos:[]).filter((item)=>item.id!==video.id).slice(0,10);
-      $("relatedVideos").innerHTML=related.length?related.map(relatedCard).join(""):'<p class="ai-watch-loading">More lessons will appear here soon.</p>';
-      $("watchLoading").hidden=true;
-      $("watchLayout").hidden=false;
+      const feed=await getJson(endpoint);
+      const related=(Array.isArray(feed.videos)?feed.videos:[]).slice(0,10);
+      $("relatedVideos").innerHTML=related.length
+        ? related.map(relatedCard).join("")
+        : '<p class="ai-watch-loading">More lessons will appear here soon.</p>';
+    } catch (_) {
+      $("relatedVideos").innerHTML='<p class="ai-watch-loading">More lessons will appear here soon.</p>';
+    }
+  }
+  async function init() {
+    if (!isFeatured && !/^[0-9a-f-]{36}$/i.test(id)) { showError(); return; }
+    try {
+      const payload = await getJson(isFeatured ? featuredEndpoint : endpoint + "?id=" + encodeURIComponent(id));
+      const video = isFeatured
+        ? (payload.active && payload.videoUrl ? {
+            title:payload.title || "Featured AI money tutorial",
+            description:"Start with this featured lesson, then explore the rest of our free AI tutorials.",
+            category:"Featured tutorial",
+            createdAt:payload.updatedAt || null,
+            videoUrl:payload.videoUrl
+          } : null)
+        : payload.video;
+      if (!video?.videoUrl) { showError(); return; }
+      showVideo(video);
+      loadRelated();
     } catch (_) {
       showError();
     }
