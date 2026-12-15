@@ -21,6 +21,8 @@ function showVideo(v){
  const title=String(v.title||"AI learning video").trim();
  const description=String(v.description||"").trim()||"Watch this free practical AI tutorial from AI Money Classroom by Casual Jobs Kenya. Explore the tools, skills and workflow demonstrated in this lesson.";
  const category=String(v.category||"AI learning").trim();
+ const sourceNode=$("watchSource");
+ if(sourceNode)sourceNode.textContent="Source: Casual Jobs Kenya";
  $("watchTitle").textContent=title;
  $("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
  $("watchDescription").textContent=description;
@@ -284,7 +286,7 @@ function related(v){
   ?'<img class="ai-hub-thumbnail-image" src="'+safe(v.thumbnailUrl)+'" alt="'+safe(v.title)+'" loading="lazy" decoding="async">'
   :'<div class="yt-thumbnail-no-poster"></div>';
  const slug=String(v.title||"ai-learning-video").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,72).replace(/-+$/g,"")||"ai-learning-video";
- return '<a class="ai-watch-related-card" href="/ai-videos/watch/'+slug+'-'+encodeURIComponent(v.id)+'/"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+safe(v.sourceChannelName||"AI Money Classroom")+' · '+safe(date(v.createdAt))+'</small></div></a>';
+ return '<a class="ai-watch-related-card" href="/ai-videos/watch/'+slug+'-'+encodeURIComponent(v.id)+'/"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+'Casual Jobs Kenya · '+safe(date(v.createdAt))+'</small></div></a>';
 }
 async function loadRelated(){
  try{
