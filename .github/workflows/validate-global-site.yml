@@ -364,7 +364,7 @@ jobs:
           assert 'INVIDIOUS_INSTANCES:' in youtube_workflow
           assert "DEFAULT_INVIDIOUS_INSTANCES" in youtube_importer
           assert "LAST_INVIDIOUS_INSTANCE" in youtube_importer
-          assert "documented Invidious instances" in youtube_importer
+          assert "maintained public Invidious instances" in youtube_importer
           assert 'YOUTUBE_IMPORT_DRY_RUN: "false"' in youtube_workflow
           assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"' in youtube_workflow
           assert 'YOUTUBE_FULL_CATALOGUE_SCAN:' in youtube_workflow
