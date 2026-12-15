@@ -88,15 +88,16 @@ function formattedDate(value) {
     ? new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", month: "short", day: "numeric", year: "numeric" }).format(date)
     : "";
 }
-function renderCard(video) {
+function renderCard(video, index) {
   const title = escapeHtml(video.title || "AI learning video");
   const source = "Casual Jobs Kenya";
   const href = watchUrl(video).replace(SITE_URL, "");
+  const eager = index === 0;
   const thumbnail = video.thumbnailUrl
-    ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + escapeHtml(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
+    ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + escapeHtml(video.thumbnailUrl) + '" alt="' + title + '" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async">'
     : '<div class="yt-thumbnail-no-poster" aria-label="Video thumbnail unavailable"></div>';
   const badge = video.isFeatured ? '<span class="yt-featured-badge">FEATURED</span>' : "";
-  return '<a class="yt-video-card" href="' + href + '" aria-label="Watch ' + title + '">' +
+  return '<a class="yt-video-card" href="' + href + '">' +
     '<div class="yt-video-thumbnail">' + thumbnail + badge + '<span class="yt-video-play" aria-hidden="true">▶</span></div>' +
     '<div class="yt-video-card-meta"><span class="yt-channel-avatar" aria-hidden="true">CJ</span>' +
     '<div class="yt-video-card-copy"><h2 title="' + title + '">' + title + '</h2>' +
@@ -123,10 +124,15 @@ function buildItemList(videos) {
   };
 }
 async function loadPublishedVideos() {
-  const payload = await getJson("ai-learning-videos");
+  const [feedResult, featuredResult] = await Promise.allSettled([
+    getJson("ai-learning-videos"),
+    getJson("featured-video")
+  ]);
+  if (feedResult.status !== "fulfilled") throw feedResult.reason;
+  const payload = feedResult.value;
   let videos = Array.isArray(payload.videos) ? payload.videos : [];
-  try {
-    const featured = await getJson("featured-video");
+  if (featuredResult.status === "fulfilled") {
+    const featured = featuredResult.value;
     if (featured.active && featured.videoId && featured.videoUrl) {
       const existing = videos.find(function (item) { return item.id === featured.videoId; }) || {};
       const item = {
@@ -143,8 +149,6 @@ async function loadPublishedVideos() {
       };
       videos = [item].concat(videos.filter(function (video) { return video.id !== item.id; }));
     }
-  } catch (_) {
-    // The public library remains available if there is no active featured banner.
   }
   return videos.filter(function (video) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(video.id || "")) &&
