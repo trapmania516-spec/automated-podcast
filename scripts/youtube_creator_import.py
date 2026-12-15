@@ -1283,9 +1283,21 @@ def refresh_existing_video_descriptions() -> None:
         try:
             details, provider = get_video_details(video_id)
             raw = details.get("description")
+            if (not isinstance(raw, str) or not raw.strip()) and not str(provider).startswith("piped::"):
+                # Some Invidious mirrors omit creator description text even when
+                # video metadata is available. Try the documented Piped streams
+                # endpoint before leaving the saved description unchanged.
+                try:
+                    piped_details = piped_json("/streams/" + video_id)
+                    if isinstance(piped_details, dict) and not piped_details.get("error"):
+                        details = piped_details
+                        provider = "piped::" + LAST_PIPED_INSTANCE
+                        raw = details.get("description")
+                except Exception as piped_error:
+                    log("VIDEO DESCRIPTION PIPED FALLBACK FAILED | " + title + " | " + str(piped_error)[:160])
             if not isinstance(raw, str) or not raw.strip():
                 unavailable += 1
-                log("VIDEO DESCRIPTION SKIP | source has no description | " + title)
+                log("VIDEO DESCRIPTION SKIP | original source returned no description | " + title)
                 continue
 
             description = html.unescape(raw)
