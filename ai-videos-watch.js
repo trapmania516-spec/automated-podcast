@@ -172,11 +172,6 @@ function initMenu(){
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&isOpen())setOpen(false);});
  compact.addEventListener("change",()=>setOpen(!compact.matches));
  setOpen(!compact.matches);
- $("watchSearchForm")?.addEventListener("submit",e=>{
-  e.preventDefault();
-  const query=String($("watchSearch")?.value||"").trim();
-  window.location.href="/ai-videos/"+(query?"?q="+encodeURIComponent(query):"");
- });
 }
 async function init(){
  initMenu();
