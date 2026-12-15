@@ -85,6 +85,13 @@
     .password-actions{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
     .password-actions .button{min-width:160px}
     .password-actions .message{margin:0}
+
+    .video-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 16px}
+    .video-untracked-value{font:700 20px Manrope,sans-serif;letter-spacing:-.02em;margin:17px 0 7px;color:#879188}
+    .video-recent-panel{margin-top:14px}
+    .video-status{display:inline-block;border-radius:50px;padding:5px 8px;font-size:10px;font-weight:700;background:#edf5e8;color:#355d37}
+    .video-status.pending{background:#fff4da;color:#8a671c}
+    .video-status.unpublished{background:#edf0f3;color:#55616b}
     .security-footnote{max-width:820px;color:#829087;font-size:11px;line-height:1.6;margin:13px 2px}
     .admin-content .foot{text-align:left;margin:15px 2px}
     .admin-content .last-refresh{text-align:left;margin-top:17px}
@@ -117,7 +124,7 @@
 
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=admin-workspace-20261215-1"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=admin-video-statistics-20261215-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -152,6 +159,7 @@
             <button class="admin-nav-link" type="button" data-admin-view="applications"><span class="nav-symbol">▤</span><span>Applications</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="users"><span class="nav-symbol">♙</span><span>Users</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="videos"><span class="nav-symbol">▶</span><span>Video review</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="video-stats"><span class="nav-symbol">▥</span><span>Video statistics</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="security"><span class="nav-symbol">⚙</span><span>Account security</span></button>
           </nav>
           <div class="sidebar-note"><span class="live-dot"></span>Private admin workspace</div>
@@ -185,6 +193,7 @@
                 <button class="quick-link" type="button" data-admin-view="applications"><span class="quick-icon">▤</span><strong>Manage applications</strong><small>Review applicant details and update decisions.</small><span class="quick-arrow">→</span></button>
                 <button class="quick-link" type="button" data-admin-view="users"><span class="quick-icon">♙</span><strong>View users</strong><small>See new registrations and active accounts.</small><span class="quick-arrow">→</span></button>
                 <button class="quick-link" type="button" data-admin-view="videos"><span class="quick-icon">▶</span><strong>Review creator videos</strong><small>Check submitted videos before publishing.</small><span class="quick-arrow">→</span></button>
+                <button class="quick-link" type="button" data-admin-view="video-stats"><span class="quick-icon">▥</span><strong>Video statistics</strong><small>See library totals, comments and recent uploads.</small><span class="quick-arrow">→</span></button>
               </div>
             </section>
           </section>
@@ -216,6 +225,22 @@
               <div id="creatorVideoReviewRows" class="creator-video-grid"><p class="creator-video-empty">Loading…</p></div>
               <p id="creatorVideoReviewFeedback" class="message" role="status" aria-live="polite"></p>
             </section>
+          </section>
+
+          <section id="videoStatsView" class="admin-view hidden" data-admin-section="video-stats">
+            <div class="metrics video-stats-grid">
+              <article class="metric"><div class="metric-top">Total videos <span class="metric-icon">▶</span></div><div id="videoTotal" class="metric-value">—</div><div class="metric-note">All videos in the library</div></article>
+              <article class="metric"><div class="metric-top">Published <span class="metric-icon">✓</span></div><div id="videoPublished" class="metric-value">—</div><div class="metric-note">Visible on the public video page</div></article>
+              <article class="metric"><div class="metric-top">Awaiting review <span class="metric-icon">◷</span></div><div id="videoPendingReview" class="metric-value">—</div><div class="metric-note">Imported videos not yet approved</div></article>
+              <article class="metric"><div class="metric-top">Comments <span class="metric-icon">▤</span></div><div id="videoComments" class="metric-value">—</div><div id="videoCommentsNote" class="metric-note">— posted today</div></article>
+              <article class="metric"><div class="metric-top">Added this week <span class="metric-icon">↗</span></div><div id="videoAddedThisWeek" class="metric-value">—</div><div class="metric-note">New videos in the last 7 days</div></article>
+              <article class="metric"><div class="metric-top">Playback views <span class="metric-icon">◉</span></div><div class="metric-value video-untracked-value">Not tracked</div><div class="metric-note">View analytics are not recorded yet</div></article>
+            </div>
+            <section class="panel video-recent-panel">
+              <div class="panel-head"><h2>Recently added videos</h2><span>Latest 10 library records</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Video</th><th>Source</th><th>Status</th><th>File size</th><th>Added</th></tr></thead><tbody id="recentVideoRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+            <p class="security-footnote">Video totals and comments are read from the private library records. Playback views are not available because the player does not currently send view events.</p>
           </section>
 
           <section id="securityView" class="admin-view hidden" data-admin-section="security">
