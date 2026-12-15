@@ -27,32 +27,34 @@ export async function onRequest(context) {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
   }
 
-  const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
-  url.search = new URLSearchParams({
-    select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location,listing_owner_type",
-    status: "eq.published",
-    expires_at: "gt." + new Date().toISOString(),
-    order: "last_refreshed_at.desc",
-    limit: "1000"
-  }).toString();
-
   try {
-    const response = await fetch(url.toString(), {
-      headers: {
-        "apikey": SUPABASE_KEY,
-        "Accept": "application/json"
-      }
-    });
-
-    if (!response.ok) {
-      return new Response("Sitemap temporarily unavailable", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60", "Cache-Control": "no-store" }
+    const jobs = [];
+    const pageSize = 500;
+    for (let offset = 0; offset < 50000; offset += pageSize) {
+      const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
+      url.search = new URLSearchParams({
+        select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location,listing_owner_type",
+        status: "eq.published",
+        expires_at: "gt." + new Date().toISOString(),
+        order: "last_refreshed_at.desc",
+        limit: String(pageSize),
+        offset: String(offset)
+      }).toString();
+      const response = await fetch(url.toString(), {
+        headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" }
       });
+      if (!response.ok) {
+        return new Response("Sitemap temporarily unavailable", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60", "Cache-Control": "no-store" }
+        });
+      }
+      const page = await response.json();
+      if (!Array.isArray(page) || !page.length) break;
+      jobs.push(...page);
+      if (page.length < pageSize) break;
     }
 
-    const result = await response.json();
-    const jobs = Array.isArray(result) ? result : [];
     const latestJobDate = jobs.reduce(function (latest, job) {
       const value = job.last_refreshed_at || job.created_at;
       const date = value ? new Date(value) : null;
