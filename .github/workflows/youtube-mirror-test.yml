@@ -1,0 +1,233 @@
+name: Test Piped and Invidious video mirrors
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/youtube-mirror-test-start.txt"
+      - ".github/workflows/youtube-mirror-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mirror-test:
+    name: Test Piped and Invidious mirrors for one permitted creator video
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependency
+        run: python -m pip install --disable-pip-version-check "requests==2.32.5"
+
+      - name: Query public instance lists and test stream byte access
+        id: test
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p mirror-results
+          python - <<'PY'
+          import json, re, time, traceback
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import requests
+
+          VIDEO_ID = "8XAN_LmliG0"  # Mark Tilbury video previously found by the channel scan
+          OUT = Path("mirror-results")
+          session = requests.Session()
+          session.headers.update({"User-Agent": "CasualJobsKenya-MirrorCompatibilityTest/1.0"})
+          report = {
+              "video_id": VIDEO_ID,
+              "tested_at_utc": datetime.now(timezone.utc).isoformat(),
+              "note": "Isolated compatibility test only. No site publishing or R2 upload.",
+              "piped": [],
+              "invidious": [],
+          }
+
+          def json_get(url, timeout=18):
+              r = session.get(url, timeout=timeout)
+              r.raise_for_status()
+              return r.json()
+
+          def probe_stream(url, expected):
+              if not isinstance(url, str) or not url.startswith("https://"):
+                  return {"ok": False, "reason": "No HTTPS stream URL"}
+              try:
+                  with session.get(url, headers={"Range": "bytes=0-262143"}, stream=True, timeout=(12, 25), allow_redirects=True) as r:
+                      first = next(r.iter_content(chunk_size=65536), b"")
+                      ctype = r.headers.get("Content-Type", "").lower()
+                      good_type = any(x in ctype for x in expected) or "octet-stream" in ctype
+                      ok = r.status_code in (200, 206) and len(first) > 0 and good_type
+                      return {
+                          "ok": ok,
+                          "http_status": r.status_code,
+                          "content_type": ctype[:100],
+                          "sample_bytes": len(first),
+                          "range_supported": r.status_code == 206,
+                          "reason": None if ok else "Stream did not return expected media bytes",
+                      }
+              except Exception as exc:
+                  return {"ok": False, "reason": str(exc)[:240]}
+
+          def test_piped(base):
+              row = {"instance": base, "status": "FAIL"}
+              try:
+                  data = json_get(base.rstrip("/") + "/streams/" + VIDEO_ID)
+                  row["title"] = str(data.get("title") or "")[:180]
+                  videos = data.get("videoStreams") or []
+                  audios = data.get("audioStreams") or []
+                  row["video_stream_count"] = len(videos)
+                  row["audio_stream_count"] = len(audios)
+                  if not row["title"] or not videos:
+                      raise RuntimeError("API did not return a title and video streams")
+                  muxed = [x for x in videos if not x.get("videoOnly") and "video/mp4" in str(x.get("mimeType", ""))]
+                  if muxed:
+                      selected = sorted(muxed, key=lambda x: int(x.get("height") or 0))[0]
+                      row["stream_mode"] = "muxed MP4"
+                      row["video_probe"] = probe_stream(selected.get("url"), ["video/mp4"])
+                      row["status"] = "PASS" if row["video_probe"]["ok"] else "STREAM_BLOCKED"
+                  else:
+                      only_video = [x for x in videos if "video/mp4" in str(x.get("mimeType", ""))]
+                      only_audio = [x for x in audios if "audio/mp4" in str(x.get("mimeType", ""))]
+                      if not only_video or not only_audio:
+                          raise RuntimeError("No usable MP4 video/audio stream pair returned")
+                      v = sorted(only_video, key=lambda x: int(x.get("height") or 0))[0]
+                      a = sorted(only_audio, key=lambda x: int(x.get("bitrate") or 0))[0]
+                      row["stream_mode"] = "separate video and audio MP4"
+                      row["video_probe"] = probe_stream(v.get("url"), ["video/mp4"])
+                      row["audio_probe"] = probe_stream(a.get("url"), ["audio/mp4"])
+                      row["status"] = "PASS" if row["video_probe"]["ok"] and row["audio_probe"]["ok"] else "STREAM_BLOCKED"
+              except Exception as exc:
+                  row["reason"] = str(exc)[:300]
+              return row
+
+          def test_invidious(base):
+              row = {"instance": base, "status": "FAIL"}
+              try:
+                  data = json_get(base.rstrip("/") + "/api/v1/videos/" + VIDEO_ID)
+                  row["title"] = str(data.get("title") or "")[:180]
+                  formats = data.get("formatStreams") or []
+                  adaptive = data.get("adaptiveFormats") or []
+                  row["format_stream_count"] = len(formats)
+                  row["adaptive_stream_count"] = len(adaptive)
+                  if not row["title"]:
+                      raise RuntimeError("API did not return video metadata")
+                  muxed = [x for x in formats if x.get("url") and str(x.get("container") or "").lower() == "mp4"]
+                  if muxed:
+                      selected = sorted(muxed, key=lambda x: str(x.get("qualityLabel") or ""))[0]
+                      row["stream_mode"] = "muxed MP4"
+                      row["video_probe"] = probe_stream(selected.get("url"), ["video/mp4"])
+                      row["status"] = "PASS" if row["video_probe"]["ok"] else "STREAM_BLOCKED"
+                  else:
+                      vids = [x for x in adaptive if x.get("url") and "video" in str(x.get("type") or "").lower() and str(x.get("container") or "").lower() == "mp4"]
+                      auds = [x for x in adaptive if x.get("url") and "audio" in str(x.get("type") or "").lower() and str(x.get("container") or "").lower() == "mp4"]
+                      if not vids or not auds:
+                          raise RuntimeError("No muxed MP4 or separate MP4 audio/video streams returned")
+                      row["stream_mode"] = "separate adaptive MP4 tracks"
+                      row["video_probe"] = probe_stream(vids[0].get("url"), ["video/mp4"])
+                      row["audio_probe"] = probe_stream(auds[0].get("url"), ["audio/mp4"])
+                      row["status"] = "PASS" if row["video_probe"]["ok"] and row["audio_probe"]["ok"] else "STREAM_BLOCKED"
+              except Exception as exc:
+                  row["reason"] = str(exc)[:300]
+              return row
+
+          # Current public Piped API candidates from its published instance directory.
+          piped_instances = [
+              "https://pipedapi.kavin.rocks",
+              "https://pipedapi.leptons.xyz",
+              "https://pipedapi.nosebs.ru",
+          ]
+          # Try to discover any additional API endpoints from Piped's current public-instance page.
+          try:
+              page = session.get("https://docs.piped.video/docs/public-instances/", timeout=15)
+              if page.ok:
+                  for host in re.findall(r"https://(?:pipedapi|piped-api|api-piped)\.[A-Za-z0-9.-]+", page.text):
+                      if host not in piped_instances:
+                          piped_instances.append(host)
+          except Exception:
+              pass
+
+          for base in piped_instances[:10]:
+              report["piped"].append(test_piped(base))
+
+          # Use the official Invidious instance registry and add currently documented
+          # public instances even when their API flag is unset, to see whether the API responds.
+          invidious_instances = [
+              "https://inv.nadeko.net",
+              "https://invidious.nerdvpn.de",
+              "https://yt.chocolatemoo53.com",
+              "https://invidious.tiekoetter.com",
+              "https://invidious.f5.si",
+          ]
+          try:
+              registry = json_get("https://api.invidious.io/instances.json?pretty=1&sort_by=type%2Cusers")
+              for item in registry:
+                  if isinstance(item, list) and len(item) == 2 and isinstance(item[1], dict):
+                      info = item[1]
+                      uri = info.get("uri")
+                      if info.get("type") == "https" and info.get("api") is True and isinstance(uri, str):
+                          if uri not in invidious_instances:
+                              invidious_instances.append(uri)
+          except Exception as exc:
+              report["invidious_registry_error"] = str(exc)[:240]
+
+          for base in invidious_instances[:10]:
+              report["invidious"].append(test_invidious(base))
+
+          for family in ("piped", "invidious"):
+              for row in report[family]:
+                  row["instance"] = urlparse(row["instance"]).hostname
+          report["summary"] = {
+              "piped_pass": sum(x["status"] == "PASS" for x in report["piped"]),
+              "piped_tested": len(report["piped"]),
+              "invidious_pass": sum(x["status"] == "PASS" for x in report["invidious"]),
+              "invidious_tested": len(report["invidious"]),
+          }
+          (OUT / "mirror-test-results.json").write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Publish test summary
+        if: always()
+        run: |
+          if [ -f mirror-results/mirror-test-results.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("mirror-results/mirror-test-results.json"))
+          print("# YouTube mirror compatibility test")
+          print()
+          print("Video ID: `" + d["video_id"] + "`")
+          print()
+          print("| Mirror | Instance | Result | Details |")
+          print("|---|---|---|---|")
+          for group in ("piped","invidious"):
+              for x in d.get(group,[]):
+                  details=x.get("reason") or x.get("stream_mode") or "No stream data"
+                  if x.get("video_probe"):
+                      details += "; video HTTP " + str(x["video_probe"].get("http_status"))
+                  if x.get("audio_probe"):
+                      details += "; audio HTTP " + str(x["audio_probe"].get("http_status"))
+                  print(f"| {group} | {x.get('instance')} | {x.get('status')} | {details.replace('|','/')} |")
+          print()
+          print("Summary:", d.get("summary"))
+          print()
+          print("This test did not publish videos or upload files to R2.")
+          PY
+          else
+            echo "Mirror test did not produce a report." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-mirror-test-results
+          path: mirror-results/
+          if-no-files-found: warn
+          retention-days: 7
