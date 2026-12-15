@@ -22,6 +22,8 @@ SITE_ORIGIN = "https://casualjobskenya.co.ke"
 INITIAL_IMPORT_TARGET = 10
 INITIAL_IMPORT_SCAN_LIMIT = max(INITIAL_IMPORT_TARGET, int(os.getenv("YOUTUBE_INITIAL_SCAN_LIMIT", "30")))
 DAILY_SCAN_LIMIT = max(INITIAL_IMPORT_SCAN_LIMIT, int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50")))
+FULL_CATALOGUE_SCAN = os.getenv("YOUTUBE_FULL_CATALOGUE_SCAN", "false").strip().lower() in {"1", "true", "yes"}
+CATALOGUE_SCAN_LIMIT = max(100, int(os.getenv("YOUTUBE_CATALOGUE_SCAN_LIMIT", "10000")))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
@@ -121,7 +123,7 @@ def invidious_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
     raise RuntimeError("Invidious API request failed: " + str(last_error or "unknown error"))
 
 
-def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Resolve a channel URL and list videos entirely through Invidious APIs."""
     from urllib.parse import quote
 
@@ -197,10 +199,10 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
                 "publishedText": item.get("publishedText"),
                 "lengthSeconds": item.get("lengthSeconds"),
             })
-            if len(videos) >= limit:
+            if limit is not None and len(videos) >= limit:
                 break
 
-    while len(videos) < limit:
+    while limit is None or len(videos) < limit:
         params = {"continuation": continuation} if continuation else None
         log("Requesting Invidious latest-video page for " + channel_id)
         payload = invidious_json(
@@ -240,7 +242,7 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
                 "publishedText": item.get("publishedText"),
                 "lengthSeconds": item.get("lengthSeconds"),
             })
-            if len(videos) >= limit:
+            if limit is not None and len(videos) >= limit:
                 break
 
         if not continuation or continuation in seen_tokens or not items:
@@ -262,7 +264,7 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
                     "channel": str(item.get("author") or channel_name).strip(),
                     "thumbnail": "",
                 })
-                if len(videos) >= limit:
+                if limit is not None and len(videos) >= limit:
                     break
 
     if not videos:
@@ -270,6 +272,47 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
 
     log("Resolved " + (channel_name or channel_id) + " (" + channel_id + ") and found " + str(len(videos)) + " videos through Invidious.")
     return {"channel_id": channel_id, "channel": channel_name}, videos
+
+
+
+def relevance_reason(title: str) -> str | None:
+    """Return a topic label only for titles related to practical earning opportunities."""
+    text = re.sub(r"\s+", " ", str(title or "")).casefold()
+    ai = re.search(r"\b(?:ai|artificial intelligence|chatgpt|gpt|ai agents?|ai tools?|automation|automate)\b", text)
+    money = re.search(
+        r"\b(?:make money|making money|earn money|earning money|money-making|income|passive income|"
+        r"side hustle|side hustles|cash|profit|profitable|earnings|paid|paying|salary|millionaire|"
+        r"monetiz(?:e|ation)|get rich|financial freedom)\b|\$\s?\d",
+        text,
+    )
+    business = re.search(
+        r"\b(?:business(?:es)?|entrepreneur(?:ship)?|e-?commerce|dropship(?:ping)?|affiliate marketing|"
+        r"digital products?|online store|online business|freelanc(?:e|ing)|creator business|"
+        r"start a company|start a business|business ideas?)\b",
+        text,
+    )
+    jobs = re.search(
+        r"\b(?:remote jobs?|work from home|work-from-home|online jobs?|high[- ]paying jobs?|"
+        r"jobs that pay|online work|virtual assistant|freelance jobs?)\b",
+        text,
+    )
+    student = re.search(r"\b(?:student|students|college|university)\b", text)
+    if ai and (money or business or re.search(r"\b(?:side hustle|sell|selling|monetiz|freelanc|online business)\b", text)):
+        return "AI income and AI businesses"
+    if re.search(r"\b(?:passive income|side hustles?|ways to make money|make money online|"
+                 r"making money online|earn money online|online income|income ideas)\b", text):
+        return "passive income and side hustles"
+    if jobs:
+        return "remote work and high-paying jobs"
+    if student and (money or business or jobs):
+        return "student earning opportunities"
+    if business and money:
+        return "business and online earning"
+    if money and re.search(r"\b(?:online|internet|work|earn|make|start|build|sell|selling)\b", text):
+        return "online earning opportunities"
+    if re.search(r"\b(?:get rich|become a millionaire|millionaire business|build wealth with a business)\b", text):
+        return "business and wealth-building"
+    return None
 
 def existing_video_ids(video_ids: list[str]) -> set[str]:
     if not video_ids:
@@ -698,14 +741,14 @@ def import_one_video(
             mp4_path, title, description, str(channel["category"]),
             video_id, channel_id, video_channel_name or channel_name, source_url, thumbnail_url,
         )
-    log("Published to the website library: " + title)
+    log("Staged as unpublished in the website library: " + title)
     return True
 
 def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
     channel_id = str(channel.get("channel_id") or "").strip()
     channel_name = str(channel.get("channel_name") or "").strip()
     initial_done = channel.get("initial_import_complete") is True
-    scan_limit = DAILY_SCAN_LIMIT if initial_done else INITIAL_IMPORT_SCAN_LIMIT
+    scan_limit = CATALOGUE_SCAN_LIMIT if FULL_CATALOGUE_SCAN else (DAILY_SCAN_LIMIT if initial_done else INITIAL_IMPORT_SCAN_LIMIT)
     channel_url = str(channel["channel_url"])
     log("Checking " + (channel_name or channel_url) + " (scan up to " + str(scan_limit) + " videos)")
 
@@ -723,8 +766,19 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             or channel_url
         )
         valid_entries = [item for item in entries if VIDEO_ID_RE.fullmatch(str(item.get("id") or ""))]
-        known = existing_video_ids([str(item["id"]) for item in valid_entries])
-        fresh = [item for item in valid_entries if str(item["id"]) not in known]
+        catalogue_matches: list[dict[str, Any]] = []
+        for item in valid_entries:
+            reason = relevance_reason(str(item.get("title") or ""))
+            if reason:
+                item["topic_match"] = reason
+                catalogue_matches.append(item)
+        known = existing_video_ids([str(item["id"]) for item in catalogue_matches])
+        fresh = [item for item in catalogue_matches if str(item["id"]) not in known]
+        log(
+            "Topic filter kept " + str(len(catalogue_matches)) + " of "
+            + str(len(valid_entries)) + " catalogue videos; "
+            + str(len(valid_entries) - len(catalogue_matches)) + " unrelated titles will be ignored."
+        )
         channel_rows = rest_get(
             "ai_learning_videos",
             {
@@ -745,7 +799,11 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             + str(total_existing) + " unique videos for this creator."
         )
 
-        if not initial_done:
+        if FULL_CATALOGUE_SCAN:
+            # Full first-pass scans have no arbitrary per-channel download cap:
+            # every new title matching the requested earning themes is attempted.
+            target = 0
+        elif not initial_done:
             remaining_initial = max(0, INITIAL_IMPORT_TARGET - total_existing)
             if remaining_initial == 0:
                 rest_patch("youtube_channel_sources", str(channel["id"]), {
@@ -797,7 +855,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             not YOUTUBE_IMPORT_DRY_RUN
             and (total_existing + staged) >= INITIAL_IMPORT_TARGET
         )
-        complete_after = initial_done or initial_target_met
+        complete_after = initial_done or initial_target_met or (FULL_CATALOGUE_SCAN and not YOUTUBE_IMPORT_DRY_RUN)
         rest_patch("youtube_channel_sources", str(channel["id"]), {
             "channel_id": channel_id,
             "channel_name": channel_name[:200],
@@ -836,6 +894,7 @@ def main() -> None:
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in GitHub Actions secrets.")
     log("Using Invidious for channel resolution, video metadata and local=true video/audio proxy downloads.")
+    log("Full catalogue mode: " + ("enabled (up to " + str(CATALOGUE_SCAN_LIMIT) + " videos per creator)" if FULL_CATALOGUE_SCAN else "disabled; daily recent-upload mode applies."))
     if YOUTUBE_IMPORT_DRY_RUN:
         log("DRY RUN is enabled: files will be verified locally and will not be uploaded.")
     else:
