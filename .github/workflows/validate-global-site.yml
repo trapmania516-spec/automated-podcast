@@ -369,6 +369,8 @@ jobs:
               admin_video_ui = handle.read()
           with open("admin/index.html", encoding="utf-8") as handle:
               admin_video_html = handle.read()
+          with open("supabase/functions/admin-console/index.ts", encoding="utf-8") as handle:
+              admin_api = handle.read()
           assert "creatorVideoReviewPanel" in admin_video_html and "creatorVideoReviewRows" in admin_video_html, "Admin dashboard must show the private creator-video review queue"
           assert 'data-admin-section="video-stats"' in admin_video_html and 'data-admin-view="video-stats"' in admin_video_html, "Admin dashboard must expose a dedicated video statistics workspace"
           assert "totalVideoComments" in admin_api and "videosAwaitingReview" in admin_api and "recentVideos" in admin_api, "Private admin metrics must expose real video library and comment counts"
