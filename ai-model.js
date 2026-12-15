@@ -116,75 +116,59 @@
       languages: lines(raw.languages, 15, 80),
       availability: String(raw.availability || "").trim().slice(0, 80),
       portfolio: String(raw.portfolio || "").trim().slice(0, 500),
-      canWorkInNairobi: raw.canWorkInNairobi === true,
     };
   }
 
-  async function generate(profileInput, jobRows, onProgress) {
+  async function generate(profileInput, onProgress) {
     const profile = cleanProfile(profileInput || {});
-    const jobs = (Array.isArray(jobRows) ? jobRows : [])
-      .filter(job => job && job.status === "published")
-      .slice(0, 40)
-      .map(job => ({
-        id: String(job.id),
-        title: String(job.title || "").slice(0, 100),
-        company: String(job.company || "").slice(0, 80),
-        location: String(job.location || "").slice(0, 80),
-        employment_type: String(job.type || "").slice(0, 40),
-        category: String(job.category || "").slice(0, 60),
-        summary: String(job.summary || "").slice(0, 350),
-        requirements: lines(job.requirements, 8, 180),
-      }));
-    if (!jobs.length) throw new Error("There are no published Workwell jobs available to assess right now.");
+    if (!profile.fullName || !profile.targetRole || !profile.profileSummary || !profile.education.length || !profile.skills.length) {
+      throw new Error("Complete your name, location, target role, profile summary, education and skills before creating your CV.");
+    }
 
     const generator = await loadGenerator(onProgress);
-    report(onProgress, "Writing your CV and assessing the published Workwell jobs…");
+    report(onProgress, "Writing your professional CV…");
 
     const instructions = {
-      task: "Create a truthful master CV and assess this candidate against the supplied Workwell vacancies. Return one JSON object only.",
+      task: "Create one polished, truthful, ATS-friendly CV from the candidate information. Return one JSON object only.",
       rules: [
         "Use only facts explicitly supplied in candidate_profile. Never invent employers, job titles, dates, duties, qualifications, certificates, licences, skills, achievements, results, or years of experience.",
-        "You may improve grammar, clarity, professional wording and structure, but every factual statement must remain supported by candidate_profile.",
+        "Improve grammar, clarity, structure and professional wording, but keep every factual statement supported by the supplied candidate information.",
         "Do not turn an implied skill into a confirmed qualification. If a detail is missing, omit it.",
-        "Assess every supplied job. Score each from 0 to 100 using the candidate profile and job requirements. Scores are estimates, not guarantees of eligibility.",
-        "Return only the best jobs scoring 45 or higher, highest score first, with no more than 5 matches. Return an empty matches array when no role is sufficiently supported.",
-        "For each match, give a concise evidence-based reason (no more than 50 words) and list up to 5 important requirements the profile does not demonstrate.",
-        "Tailored CVs may reorder and emphasize existing information only. Do not add new facts.",
-        "Write a factual, professional cover letter of no more than 120 words for each match.",
-        "Use the exact job_id from the supplied available_jobs. Do not invent job IDs or vacancies.",
-        "The roles are in Nairobi, Kenya. Do not claim the candidate has a driving licence or other licence unless listed in the profile.",
-        "Return valid JSON only, without Markdown or commentary. Do not output your reasoning."
+        "If the candidate has no work experience, do not fabricate any. Emphasize relevant education, projects, transferable skills and achievements only when supplied.",
+        "Use a concise professional summary and clear sections suitable for an entry-level, casual, part-time or experienced applicant as appropriate.",
+        "Do not add references, salary expectations, personal identification numbers, marital status, age or other details not supplied.",
+        "Return valid JSON only, without Markdown, explanations or commentary. Do not output reasoning."
       ],
       output_shape: {
         master_cv: {
-          name: "string", email: "string", phone: "string", location: "string",
-          headline: "string", summary: "string", skills: ["string"],
-          experience: ["string"], education: ["string"], certifications: ["string"],
-          languages: ["string"], portfolio: "string"
-        },
-        matches: [{
-          job_id: "exact supplied job id", score: "integer 45-100",
-          reason: "evidence-based fit explanation",
-          missing_requirements: ["requirements not evidenced"],
-          tailored_cv: "same fields as master_cv",
-          cover_letter: "maximum 120 words"
-        }]
+          name: "string",
+          email: "string",
+          phone: "string",
+          location: "string",
+          headline: "professional target role",
+          summary: "truthful professional summary",
+          skills: ["string"],
+          experience: ["string"],
+          education: ["string"],
+          certifications: ["string"],
+          languages: ["string"],
+          portfolio: "string"
+        }
       },
-      candidate_profile: profile,
-      available_jobs: jobs
+      candidate_profile: profile
     };
 
     const output = await generator([
       {
         role: "system",
-        content: "You are Workwell's careful Kenyan CV writer and job-matching assistant. Follow the user's factual record strictly. Return concise valid JSON only. No reasoning, no Markdown, no invented facts."
+        content: "You are Casual Jobs Kenya's careful CV writer. Create one professional, factual CV using only the user's supplied information. Never invent facts. Return concise valid JSON only."
       },
       {
         role: "user",
         content: JSON.stringify(instructions) + "\n/no_think"
       }
     ], {
-      max_new_tokens: 4096,
+      max_new_tokens: 3072,
       do_sample: false,
       repetition_penalty: 1.04
     });
@@ -194,11 +178,11 @@
       ? (generated[generated.length - 1]?.content || generated[generated.length - 1]?.text || "")
       : String(generated || "");
     const parsed = extractJson(answer);
-    if (!parsed.master_cv || typeof parsed.master_cv !== "object" || !Array.isArray(parsed.matches)) {
-      throw new Error("The AI response was incomplete. Please try generating your CV again.");
+    if (!parsed.master_cv || typeof parsed.master_cv !== "object" || Array.isArray(parsed.master_cv)) {
+      throw new Error("The AI response did not contain a complete CV. Please review your details and try again.");
     }
-    report(onProgress, "Saving your CV and job matches securely to Workwell…");
-    return parsed;
+    report(onProgress, "Your CV is ready. Saving it securely to your account…");
+    return { master_cv: parsed.master_cv };
   }
 
   window.WorkwellLocalAI = {
