@@ -19,9 +19,59 @@ function watchUrl(video) {
   return SITE_URL + "/ai-videos/watch/" + slugPart(video.title) + "-" + String(video.id).toLowerCase() + "/";
 }
 function setMeta(html, attribute, key, value) {
-  const pattern = new RegExp("<meta\\s+" + attribute + "=[\\\"']" + key.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&") + "[\\\"'][^>]*>", "i");
+  const marker = attribute + '="' + key + '"';
+  const index = html.toLowerCase().indexOf(marker.toLowerCase());
   const tag = '<meta ' + attribute + '="' + escapeHtml(key) + '" content="' + escapeHtml(value) + '">';
-  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", "  " + tag + "\\n</head>");
+  if (index < 0) return html.replace("</head>", "  " + tag + "\\n</head>");
+  const start = html.lastIndexOf("<meta", index);
+  const end = html.indexOf(">", index);
+  return start >= 0 && end >= 0 ? html.slice(0, start) + tag + html.slice(end + 1) : html;
+}
+function replaceContentById(html, id, content) {
+  const marker = 'id="' + id + '"';
+  const idIndex = html.indexOf(marker);
+  if (idIndex < 0) return html;
+  const start = html.lastIndexOf("<", idIndex);
+  const openEnd = html.indexOf(">", idIndex);
+  if (start < 0 || openEnd < 0) return html;
+  const nameStart = start + 1;
+  const nameEnd = html.indexOf(" ", nameStart) < 0 ? openEnd : Math.min(html.indexOf(" ", nameStart), openEnd);
+  const tag = html.slice(nameStart, nameEnd).toLowerCase();
+  const closeTag = "</" + tag + ">";
+  const closeAt = html.indexOf(closeTag, openEnd + 1);
+  if (closeAt < 0) return html;
+  return html.slice(0, openEnd + 1) + content + html.slice(closeAt);
+}
+function replaceDivById(html, id, replacement) {
+  const marker = 'id="' + id + '"';
+  const idIndex = html.indexOf(marker);
+  if (idIndex < 0) return html;
+  const start = html.lastIndexOf("<div", idIndex);
+  const openEnd = html.indexOf(">", idIndex);
+  if (start < 0 || openEnd < 0) return html;
+  let depth = 1;
+  let cursor = openEnd + 1;
+  while (depth > 0) {
+    const nextOpen = html.indexOf("<div", cursor);
+    const nextClose = html.indexOf("</div>", cursor);
+    if (nextClose < 0) return html;
+    if (nextOpen >= 0 && nextOpen < nextClose) {
+      depth += 1;
+      cursor = nextOpen + 4;
+    } else {
+      depth -= 1;
+      cursor = nextClose + 6;
+    }
+  }
+  return html.slice(0, start) + replacement + html.slice(cursor);
+}
+function replaceScriptById(html, id, content) {
+  const start = html.indexOf('<script id="' + id + '"');
+  if (start < 0) return html;
+  const openEnd = html.indexOf(">", start);
+  const closeAt = html.indexOf("</script>", openEnd);
+  if (openEnd < 0 || closeAt < 0) return html;
+  return html.slice(0, openEnd + 1) + content + html.slice(closeAt);
 }
 async function getJson(action) {
   const response = await fetch(SUPABASE_URL + "/functions/v1/" + action, {
@@ -94,7 +144,7 @@ async function loadPublishedVideos() {
       videos = [item].concat(videos.filter(function (video) { return video.id !== item.id; }));
     }
   } catch (_) {
-    // The library still works when no homepage video is active.
+    // The public library remains available if there is no active featured banner.
   }
   return videos.filter(function (video) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(video.id || "")) &&
@@ -110,26 +160,24 @@ export async function onRequest(context) {
   let html = await assetResponse.text();
   try {
     const videos = await loadPublishedVideos();
-    const gridStart = html.indexOf('<div id="videoGrid"');
-    const emptyStart = html.indexOf('<div id="videoEmpty"', gridStart);
-    if (gridStart >= 0 && emptyStart > gridStart) {
-      const gridEnd = html.lastIndexOf("</div>", emptyStart) + 6;
-      html = html.slice(0, gridStart) +
-        '<div id="videoGrid" class="yt-video-grid" aria-live="polite">' +
-        videos.map(renderCard).join("") + '</div>' +
-        html.slice(gridEnd);
-    }
-    html = html.replace(
-      /<p id="videoResultCount">[\\s\\S]*?<\\/p>/i,
-      '<p id="videoResultCount">' + videos.length + (videos.length === 1 ? " published lesson" : " published lessons") + '</p>'
-    );
+    const cards = videos.map(renderCard).join("");
+    html = replaceDivById(html, "videoGrid",
+      '<div id="videoGrid" class="yt-video-grid" aria-live="polite">' + cards + '</div>');
+    html = replaceContentById(html, "videoResultCount",
+      videos.length + (videos.length === 1 ? " published lesson" : " published lessons"));
     if (!videos.length) {
-      html = html.replace(/<div id="videoEmpty"([^>]*) hidden>/i, '<div id="videoEmpty"$1>');
+      const emptyId = 'id="videoEmpty"';
+      const at = html.indexOf(emptyId);
+      if (at >= 0) {
+        const openStart = html.lastIndexOf("<div", at);
+        const openEnd = html.indexOf(">", at);
+        if (openStart >= 0 && openEnd >= 0) {
+          const opening = html.slice(openStart, openEnd + 1).replace(/\shidden(?=\s|>)/i, "");
+          html = html.slice(0, openStart) + opening + html.slice(openEnd + 1);
+        }
+      }
     }
-    html = html.replace(
-      /<script id="videoListStructuredData" type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/i,
-      '<script id="videoListStructuredData" type="application/ld+json">' + safeJson(buildItemList(videos)) + '</script>'
-    );
+    html = replaceScriptById(html, "videoListStructuredData", safeJson(buildItemList(videos)));
     const firstWithThumbnail = videos.find(function (video) { return video.thumbnailUrl; });
     if (firstWithThumbnail) {
       html = setMeta(html, "property", "og:image", firstWithThumbnail.thumbnailUrl);
