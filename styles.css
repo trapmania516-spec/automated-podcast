@@ -405,3 +405,40 @@ body.featured-video-modal-open{overflow:hidden}
   background:transparent;
   color:#1688e8;
 }
+
+
+/* Clear verified label and distinct blue checkmark across job cards and details. */
+.verified-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+  border:1px solid #c6dcff;
+  border-radius:999px;
+  padding:3px 8px;
+  background:#eff7ff;
+  color:#1659a8;
+  font:800 10px/1.25 "DM Sans",Arial,sans-serif;
+  vertical-align:middle;
+}
+.verified-badge-check{
+  display:inline-grid;
+  place-items:center;
+  width:14px;
+  height:14px;
+  flex:0 0 14px;
+  border-radius:50%;
+  background:#1688e8;
+  color:#fff;
+  font:900 9px/1 Arial,sans-serif;
+  text-align:center;
+}
+.detail-company .verified-badge-check,
+.pinned-learning-card .verified-badge-check{
+  width:14px;
+  height:14px;
+  flex-basis:14px;
+  border-radius:50%;
+  background:#1688e8;
+  color:#fff;
+}
