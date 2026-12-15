@@ -155,6 +155,27 @@ export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
   }
+  const requestUrl = new URL(context.request.url);
+  const pagePath = requestUrl.pathname;
+  const guidePath = "/ai-videos/learning-guide/";
+  if (pagePath === "/ai-videos/learning-guide") {
+    return Response.redirect("https://casualjobskenya.co.ke" + guidePath, 301);
+  }
+  if (pagePath === guidePath) {
+    const guideResponse = await context.env.ASSETS.fetch(new URL("/ai-videos/learning-guide/index.html", context.request.url));
+    if (!guideResponse.ok) return guideResponse;
+    const guideHeaders = new Headers(guideResponse.headers);
+    guideHeaders.set("Content-Type", "text/html; charset=utf-8");
+    guideHeaders.set("Cache-Control", "public, max-age=300, s-maxage=900");
+    guideHeaders.set("X-Robots-Tag", "index, follow, max-image-preview:large");
+    guideHeaders.set("Link", "<https://casualjobskenya.co.ke/ai-videos/learning-guide/>; rel=canonical");
+    return new Response(context.request.method === "HEAD" ? null : guideResponse.body, {
+      status: guideResponse.status,
+      statusText: guideResponse.statusText,
+      headers: guideHeaders
+    });
+  }
+
   const assetResponse = await context.env.ASSETS.fetch(new URL("/ai-videos/index.html", context.request.url));
   if (!assetResponse.ok) return assetResponse;
   let html = await assetResponse.text();
