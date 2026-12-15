@@ -19,7 +19,8 @@ SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 EDGE_URL = SUPABASE_URL + "/functions/v1/featured-video-r2"
 SITE_ORIGIN = "https://casualjobskenya.co.ke"
-INITIAL_IMPORT_SCAN_LIMIT = max(10, int(os.getenv("YOUTUBE_INITIAL_SCAN_LIMIT", "30")))
+INITIAL_IMPORT_TARGET = 10
+INITIAL_IMPORT_SCAN_LIMIT = max(INITIAL_IMPORT_TARGET, int(os.getenv("YOUTUBE_INITIAL_SCAN_LIMIT", "30")))
 DAILY_SCAN_LIMIT = max(INITIAL_IMPORT_SCAN_LIMIT, int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50")))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
@@ -724,10 +725,49 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         valid_entries = [item for item in entries if VIDEO_ID_RE.fullmatch(str(item.get("id") or ""))]
         known = existing_video_ids([str(item["id"]) for item in valid_entries])
         fresh = [item for item in valid_entries if str(item["id"]) not in known]
-        log("Found " + str(len(valid_entries)) + " videos; " + str(len(known)) + " already imported; " + str(len(fresh)) + " new.")
-        target = YOUTUBE_IMPORT_MAX_PER_CHANNEL
+        channel_rows = rest_get(
+            "ai_learning_videos",
+            {
+                "select": "source_video_id",
+                "source_platform": "eq.youtube",
+                "source_channel_id": "eq." + channel_id,
+            },
+        )
+        channel_existing_ids = {
+            str(row["source_video_id"]) for row in channel_rows
+            if row.get("source_video_id")
+        }
+        total_existing = len(channel_existing_ids)
+        log(
+            "Found " + str(len(valid_entries)) + " channel entries; "
+            + str(len(known)) + " are already present in this scan; "
+            + str(len(fresh)) + " are new. Library already contains "
+            + str(total_existing) + " unique videos for this creator."
+        )
+
+        if not initial_done:
+            remaining_initial = max(0, INITIAL_IMPORT_TARGET - total_existing)
+            if remaining_initial == 0:
+                rest_patch("youtube_channel_sources", str(channel["id"]), {
+                    "initial_import_complete": True,
+                    "last_checked_at": datetime.now(timezone.utc).isoformat(),
+                    "last_error": None,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                })
+                log(
+                    "Initial import already complete: "
+                    + str(total_existing) + " unique videos are in the library; switching to daily monitoring."
+                )
+                return 0, 0
+            target = min(YOUTUBE_IMPORT_MAX_PER_CHANNEL, remaining_initial) if YOUTUBE_IMPORT_MAX_PER_CHANNEL else remaining_initial
+        else:
+            target = YOUTUBE_IMPORT_MAX_PER_CHANNEL
+
         if target:
-            log("Target: " + str(target) + " usable videos; scanning up to " + str(scan_limit) + " channel entries to replace skipped/unsupported items.")
+            log(
+                "Target for this run: " + str(target) + " usable new videos; "
+                + "scanning up to " + str(scan_limit) + " channel entries to replace skipped/unsupported items."
+            )
 
         verified = 0
         staged = 0
@@ -753,16 +793,34 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
                     log("FAILED " + video_id + ": " + message)
 
         status_error = "; ".join(failures[:5]) if failures else None
+        initial_target_met = (
+            not YOUTUBE_IMPORT_DRY_RUN
+            and (total_existing + staged) >= INITIAL_IMPORT_TARGET
+        )
+        complete_after = initial_done or initial_target_met
         rest_patch("youtube_channel_sources", str(channel["id"]), {
             "channel_id": channel_id,
             "channel_name": channel_name[:200],
-            "initial_import_complete": (not failures and not YOUTUBE_IMPORT_DRY_RUN),
+            "initial_import_complete": complete_after,
             "last_checked_at": datetime.now(timezone.utc).isoformat(),
             "last_error": status_error,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         })
-        log("Channel complete: " + str(verified) + " MP4s verified; " + str(staged) + " videos staged as hidden after " + str(attempts) + " candidates.")
-        return staged, len(failures)
+        log(
+            "Channel complete: " + str(verified) + " MP4s verified; "
+            + str(staged) + " videos staged as hidden after " + str(attempts)
+            + " candidates; " + str(len(failures)) + " candidate(s) skipped/failed."
+        )
+        if initial_target_met:
+            log(
+                "Initial import target met: " + str(total_existing + staged)
+                + " unique creator videos are staged. Candidate skips are warnings, not a batch failure."
+            )
+        # Candidate-level 403s, unsupported formats and unavailable videos are
+        # recorded in last_error and skipped. They must not fail the whole job
+        # when the requested initial target was successfully reached (or during
+        # routine daily monitoring).
+        return staged, 0
     except Exception as exc:
         message = str(exc).replace("\n", " ")[:500]
         log("Channel scan failed: " + message)
