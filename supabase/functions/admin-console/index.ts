@@ -605,6 +605,39 @@ Deno.serve(async (req: Request) => {
     if (action === "featured-video-publish") return await publishFeaturedVideo(body, origin);
     if (action === "featured-video-set-active") return await setFeaturedVideoActive(body.active === true, origin);
 
+
+    if (action === "learning-video-list") {
+      const { data, error } = await adminDb.from("ai_learning_videos")
+        .select("id,title,category,file_type,file_size,is_published,source_video_url,source_channel_name,thumbnail_url,created_at")
+        .eq("source_platform", "youtube")
+        .eq("is_published", false)
+        .eq("file_type", "video/mp4")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw new Error("LEARNING_VIDEO_LIST_FAILED");
+      return json({ videos: data ?? [] }, 200, origin);
+    }
+    if (action === "learning-video-set-published") {
+      const videoId = String(body.videoId || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+        return json({ error: "Invalid video identifier." }, 400, origin);
+      }
+      if (body.isPublished !== true) {
+        return json({ error: "Only an explicit publish action is supported here." }, 400, origin);
+      }
+      const { data, error } = await adminDb.from("ai_learning_videos")
+        .update({ is_published: true, updated_at: new Date().toISOString() })
+        .eq("id", videoId)
+        .eq("source_platform", "youtube")
+        .eq("is_published", false)
+        .eq("file_type", "video/mp4")
+        .select("id,title,is_published,updated_at")
+        .maybeSingle();
+      if (error) throw new Error("LEARNING_VIDEO_PUBLISH_FAILED");
+      if (!data) return json({ error: "The unpublished creator video was not found." }, 404, origin);
+      return json({ success: true, video: data }, 200, origin);
+    }
+
     if (action === "metrics") return await metrics(origin);
     if (action === "application-detail") {
       return await applicationDetail(String(body.applicationId || ""), origin);
