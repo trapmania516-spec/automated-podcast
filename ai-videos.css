@@ -216,3 +216,55 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .youtube-watch-page .ai-comment-identity button{margin:0;padding:3px 8px;border:1px solid #4b574d;border-radius:12px;background:transparent;color:#d1d1d1;font-size:10px;font-weight:600;cursor:pointer}
 .youtube-watch-page .ai-comment-identity button:hover{background:#303030;color:#fff}
 .youtube-watch-page .ai-comment-name-entry[hidden]{display:none!important}
+
+
+/* Slim YouTube-style comment composer */
+.youtube-watch-page .ai-comment-compose{
+  padding:8px 0 4px;
+  background:transparent;
+}
+.youtube-watch-page .ai-comment-compose>p{
+  margin:0 0 8px;
+  font-size:11px;
+}
+.youtube-watch-page .ai-comment-compose textarea{
+  display:block;
+  width:100%;
+  min-height:38px;
+  height:38px;
+  padding:9px 1px 7px;
+  resize:none;
+  overflow-y:hidden;
+  border:0;
+  border-bottom:1px solid #555;
+  border-radius:0;
+  outline:0;
+  background:transparent;
+  color:#f1f1f1;
+  font:12px/1.5 "DM Sans",sans-serif;
+  transition:height .18s ease,border-color .18s ease,background .18s ease;
+}
+.youtube-watch-page .ai-comment-compose textarea::placeholder{color:#aaa}
+.youtube-watch-page .ai-comment-compose textarea:focus{
+  height:88px;
+  min-height:88px;
+  border-bottom:2px solid #c9f46a;
+  background:#ffffff05;
+}
+.youtube-watch-page .ai-comment-compose button{
+  min-height:32px;
+  margin-top:9px;
+  padding:7px 13px;
+  border-radius:18px;
+  font-size:10px;
+}
+.youtube-watch-page .ai-comment-name-entry{margin:0 0 8px}
+.youtube-watch-page .ai-comment-name-entry input{
+  height:34px;
+  border:0;
+  border-bottom:1px solid #555;
+  border-radius:0;
+  background:transparent;
+  color:#f1f1f1;
+}
+.youtube-watch-page .ai-comment-name-entry input:focus{border-bottom:2px solid #c9f46a;outline:0}
