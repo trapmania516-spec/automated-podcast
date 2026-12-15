@@ -217,7 +217,20 @@ function jobImage(job,className){
  const roleCandidates=rotate(rule?rule.images:[]);
  const categoryCandidates=rotate(categoryImages[job.category]||[]);
  const defaultCandidates=rotate(officeImages);
- const candidates=Array.from(new Set([uniqueListingImage,...roleCandidates,...categoryCandidates,...defaultCandidates].map(safeHref).filter(Boolean)));
+ const imageWidth=className==="detail-job-image"?1200:640;
+ const optimizedImage=value=>{
+  try{
+   const parsed=new URL(value);
+   if(parsed.hostname==="images.pexels.com"){
+    parsed.searchParams.set("auto","compress");
+    parsed.searchParams.set("cs","tinysrgb");
+    parsed.searchParams.set("w",String(imageWidth));
+    parsed.searchParams.set("q",imageWidth>640?"80":"75");
+   }
+   return parsed.href;
+  }catch(_){return value;}
+ };
+ const candidates=Array.from(new Set([uniqueListingImage,...roleCandidates,...categoryCandidates,...defaultCandidates].map(safeHref).filter(Boolean).map(optimizedImage)));
  const primary=candidates.shift()||"";
  const fallbackChain=esc(candidates.join("|"));
  const alt=esc(job.title||"Job")+" — illustrative workplace photo";
