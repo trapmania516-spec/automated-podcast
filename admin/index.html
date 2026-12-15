@@ -44,7 +44,7 @@
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=youtube-creator-import-20261215"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=ai-youtube-link-20261215-4"></script>
 </head>
 <body>
   <header class="topbar">
@@ -141,7 +141,17 @@
             <div id="youtubeChannelList" style="display:grid;gap:9px;margin-top:14px"><div class="empty">Sign in to manage creator channels.</div></div>
             <p class="intro" style="margin:12px 0 0">To start the first import immediately after adding channels, <a href="https://github.com/trapmania516-spec/automated-podcast/actions/workflows/youtube-creator-video-import.yml" target="_blank" rel="noopener noreferrer">open the YouTube Creator Video Import workflow</a> and select <strong>Run workflow</strong>. Otherwise, the daily scan starts at about 4:20 a.m. Nairobi time.</p>
           </div>
-          <form id="learningVideoForm" class="featured-video-form learning-video-form">
+<div style="border:1px solid #dce6dc;border-radius:12px;padding:16px;margin:0 0 18px;background:#f8fbf7">
+            <h3 style="margin:0 0 6px;font-size:16px">Add a YouTube video by link</h3>
+            <p class="intro" style="margin:0 0 12px">Paste one public YouTube video link. The system fetches its title and original video thumbnail automatically. No downloading or browser cookies required.</p>
+            <form id="learningYoutubeVideoForm" class="featured-video-form learning-video-form" style="margin:0">
+              <label for="learningYoutubeVideoUrl">YouTube video link</label><input id="learningYoutubeVideoUrl" type="url" required placeholder="https://www.youtube.com/watch?v=...">
+              <label for="learningYoutubeVideoCategory">Category</label><select id="learningYoutubeVideoCategory" class="admin-video-select" required><option>AI Side Hustles</option><option>Freelancing</option><option>Content Creation</option><option>AI Tools</option><option>Automation</option><option>Online Business</option><option>Beginner Guides</option></select>
+              <label for="learningYoutubeVideoDescription">Description (optional)</label><textarea id="learningYoutubeVideoDescription" maxlength="4000" placeholder="Add a short explanation of what viewers will learn."></textarea>
+              <div class="featured-video-actions"><button id="learningYoutubeVideoButton" class="button button-primary" type="submit">Add YouTube video</button><span id="learningYoutubeVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span></div>
+            </form>
+          </div>
+                    <form id="learningVideoForm" class="featured-video-form learning-video-form">
             <label for="learningVideoTitle">Video title</label>
             <input id="learningVideoTitle" type="text" maxlength="140" minlength="3" required placeholder="e.g. 5 AI services you can sell as a beginner">
             <label for="learningVideoDescription">Description</label>

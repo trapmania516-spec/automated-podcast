@@ -14,9 +14,10 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-money-hub-20261215-3">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-4">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
-  <script defer src="/ai-videos-watch.js?v=ai-money-watch-20261215-3"></script>
+  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-4"></script>
 </head>
 <body class="ai-video-hub ai-video-watch-page">
   <div class="announcement"><span class="announcement-dot"></span>THE AI MONEY CLASSROOM · PRACTICAL VIDEO LESSONS</div>
@@ -37,7 +38,7 @@
     </div>
     <div id="watchLayout" class="ai-watch-layout" hidden>
       <article class="ai-watch-primary">
-        <div class="ai-watch-player-wrap"><video id="watchPlayer" controls playsinline preload="auto"></video></div>
+        <div class="ai-watch-player-wrap"><video id="watchPlayer" controls playsinline preload="auto"></video><iframe id="watchYoutubePlayer" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe></div>
         <div class="ai-watch-info">
           <span id="watchCategory" class="ai-watch-category"></span>
           <h1 id="watchTitle"></h1>
@@ -45,6 +46,18 @@
           <p id="watchDescription" class="ai-watch-description"></p>
         </div>
         <div class="ai-watch-disclaimer">Educational content only. AI tools, platforms and earning opportunities change. Review current terms and costs before spending money, and do not treat any example as a guaranteed income result.</div>
+        <section id="commentsSection" class="ai-comments" aria-labelledby="commentsTitle" hidden>
+          <div class="ai-comments-heading"><h2 id="commentsTitle">Comments</h2><span id="commentCount">0 comments</span></div>
+          <div id="commentSignedOut" class="ai-comment-signin" hidden><p>Sign in with your Casual Jobs account to join the conversation.</p>
+            <form id="commentSignInForm"><input id="commentEmail" type="email" autocomplete="email" required placeholder="Email address" aria-label="Email address"><input id="commentPassword" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password"><button id="commentSignInButton" type="submit">Sign in to comment</button></form>
+            <a class="ai-comment-create-account" href="/">New here? Create an account on Casual Jobs</a><div id="commentSignInStatus" class="ai-comment-status" role="status" aria-live="polite"></div>
+          </div>
+          <div id="commentSignedIn" class="ai-comment-compose" hidden><p id="commentSignedInAs">You are signed in.</p>
+            <form id="videoCommentForm"><textarea id="videoCommentText" rows="3" maxlength="1000" minlength="2" required placeholder="Add a comment…"></textarea><button id="postVideoCommentButton" type="submit">Comment</button></form>
+            <div id="commentStatus" class="ai-comment-status" role="status" aria-live="polite">Please keep comments respectful. Limit: 5 comments every 10 minutes.</div>
+          </div>
+          <div id="commentList" class="ai-comment-list" aria-live="polite"><p class="ai-watch-loading">Loading comments…</p></div>
+        </section>
       </article>
       <aside class="ai-watch-related">
         <div class="ai-watch-related-head"><span>KEEP LEARNING</span><h2>More AI lessons</h2></div>

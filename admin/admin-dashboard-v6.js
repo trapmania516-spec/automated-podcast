@@ -480,7 +480,7 @@
     list.innerHTML = rows.map((video) => {
       const published = video.isPublished === true;
       return `<article class="learning-video-item">
-        <div><strong>${safe(video.title)}</strong><small>${safe(video.category)} · ${safe(formatDate(video.createdAt))} · ${humanFileSize(Number(video.fileSize || 0))}</small></div>
+        <div><strong>${safe(video.title)}</strong><small>${safe(video.category)} · ${safe(formatDate(video.createdAt))} · ${video.sourcePlatform === "youtube" ? "YouTube · " + safe(video.sourceChannelName || "Original video") : humanFileSize(Number(video.fileSize || 0))}</small></div>
         <span class="status ${published ? "" : "pending"}">${published ? "Published" : "Hidden"}</span>
         <div class="learning-video-item-actions">
           <button class="learning-video-action toggle" type="button" data-learning-action="toggle" data-id="${safe(video.id)}" data-published="${published}">${published ? "Hide" : "Publish"}</button>
@@ -599,6 +599,15 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  async function addYoutubeLearningVideo(event) {
+    event.preventDefault();
+    const button=$("learningYoutubeVideoButton"),videoUrl=String($("learningYoutubeVideoUrl").value||"").trim();
+    const category=String($("learningYoutubeVideoCategory").value||"").trim(),description=String($("learningYoutubeVideoDescription").value||"").trim();
+    button.disabled=true;setMessage("learningYoutubeVideoStatus","Checking the video and fetching its original thumbnail…");
+    try{const result=await api("learning-video-youtube-add",{videoUrl,category,description});$("learningYoutubeVideoForm").reset();$("learningYoutubeVideoCategory").value="AI Side Hustles";await loadLearningVideos();setMessage("learningYoutubeVideoStatus","Added: "+(result.video?.title||"YouTube video")+". Its own thumbnail is now in the library.",true);}
+    catch(error){setMessage("learningYoutubeVideoStatus","Could not add YouTube video: "+error.message);}finally{button.disabled=false;}
   }
 
   async function uploadLearningVideo(event) {
@@ -887,6 +896,7 @@
     $("refreshButton").addEventListener("click", loadDashboard);
     $("featuredVideoForm").addEventListener("submit", uploadFeaturedVideo);
     $("toggleFeaturedVideoButton").addEventListener("click", toggleFeaturedVideo);
+    $("learningYoutubeVideoForm").addEventListener("submit", addYoutubeLearningVideo);
     $("learningVideoForm").addEventListener("submit", uploadLearningVideo);
     $("learningVideoList").addEventListener("click", handleLearningVideoAction);
     $("youtubeChannelForm").addEventListener("submit", addYoutubeChannel);
