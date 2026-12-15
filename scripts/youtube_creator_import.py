@@ -974,6 +974,35 @@ def upload_to_library(
         raise
 
 
+def catalogue_video_description(title: str) -> str:
+    """Create conservative topic metadata from the verified title only."""
+    name = str(title or "AI learning video").strip().rstrip(".")
+    lowered = name.casefold()
+    if "index fund" in lowered:
+        detail = "This lesson discusses index funds and the investing themes named in the title. It is educational content, not a personal recommendation; returns are uncertain and investments carry risk."
+    elif "40 books" in lowered or ("books" in lowered and "rich" in lowered):
+        detail = "This lesson focuses on book recommendations connected with money, learning and personal development. Treat recommendations as starting points and choose material that fits your own circumstances."
+    elif "remote job" in lowered:
+        detail = "This lesson covers remote-work opportunities named in its title. Job availability, eligibility, pay and location restrictions vary; verify each vacancy directly before applying."
+    elif "passive income" in lowered:
+        detail = "This lesson explores passive-income ideas named in its title. Each idea can involve work, costs and risk; any earnings figure is an example, not a guaranteed outcome."
+    elif "digital product" in lowered:
+        detail = "This lesson explores digital products as an online-business topic, including the opportunity described in its title. Results depend on demand, execution, costs and platform rules; income is not guaranteed."
+    elif "dropshipping" in lowered:
+        detail = "This lesson explores the dropshipping business model and the AI-related approach named in its title. Consider supplier reliability, advertising costs, refunds and platform rules before testing any idea."
+    elif "side hustle" in lowered:
+        detail = "This lesson reviews side-hustle ideas named in its title. Compare the time, startup costs, skills and risks of each option; earnings examples are not promises."
+    elif "student" in lowered:
+        detail = "This lesson discusses money-making or business ideas framed for students. Check age limits, school commitments, startup costs and local rules before trying an idea; results are not guaranteed."
+    elif "claude" in lowered or "make money with ai" in lowered or "using ai" in lowered:
+        detail = "This lesson explores the AI or Claude-related online-business idea named in its title. Verify current tool features, pricing, platform policies and customer demand; any income claim is an example, not a guaranteed result."
+    elif "make money online" in lowered or "selling" in lowered:
+        detail = "This lesson discusses the online-income or selling topic stated in its title. Evaluate the practical work, costs, demand and risks before acting; results and earnings are not guaranteed."
+    else:
+        detail = "The title does not identify the specific lesson topic in enough detail to summarise its claims. Watch the video for the creator's full context and independently verify any financial or business claims."
+    return (name + ". " + detail)[:4000]
+
+
 def import_one_video(
     entry: dict[str, Any],
     channel: dict[str, Any],
@@ -1021,6 +1050,8 @@ def import_one_video(
         log("Skipping " + video_id + " because the final source title does not match the requested money-making topics: " + title)
         return False
     description = str(details.get("description") or "").strip()
+    if not description:
+        description = catalogue_video_description(title)
     video_channel_name = str(details.get("author") or details.get("channel") or details.get("uploader") or channel_name).strip()
 
     # Keep the creator's actual YouTube thumbnail URL. The R2 service validates i.ytimg.com.
