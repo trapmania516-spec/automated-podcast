@@ -98,7 +98,7 @@ function renderCard(video) {
   const badge = video.isFeatured ? '<span class="yt-featured-badge">FEATURED</span>' : "";
   return '<a class="yt-video-card" href="' + href + '" aria-label="Watch ' + title + '">' +
     '<div class="yt-video-thumbnail">' + thumbnail + badge + '<span class="yt-video-play" aria-hidden="true">▶</span></div>' +
-    '<div class="yt-video-card-meta"><span class="yt-channel-avatar" aria-hidden="true">AI</span>' +
+    '<div class="yt-video-card-meta"><span class="yt-channel-avatar" aria-hidden="true">CJ</span>' +
     '<div class="yt-video-card-copy"><h2 title="' + title + '">' + title + '</h2>' +
     '<p class="yt-video-channel">' + source + '</p>' +
     '<p class="yt-video-date">' + escapeHtml(formattedDate(video.createdAt || video.updatedAt)) + '</p></div>' +
