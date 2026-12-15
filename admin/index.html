@@ -88,6 +88,7 @@
     .password-actions .message{margin:0}
 
     .video-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 16px}
+    .video-view-number{font:800 14px Manrope,sans-serif;color:#294e32}
     .video-untracked-value{font:700 20px Manrope,sans-serif;letter-spacing:-.02em;margin:17px 0 7px;color:#879188}
     .video-recent-panel{margin-top:14px}
     .video-status{display:inline-block;border-radius:50px;padding:5px 8px;font-size:10px;font-weight:700;background:#edf5e8;color:#355d37}
@@ -125,7 +126,7 @@
 
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=admin-video-statistics-20261215-1"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=admin-video-views-20261215-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -235,13 +236,19 @@
               <article class="metric"><div class="metric-top">Awaiting review <span class="metric-icon">◷</span></div><div id="videoPendingReview" class="metric-value">—</div><div class="metric-note">Imported videos not yet approved</div></article>
               <article class="metric"><div class="metric-top">Comments <span class="metric-icon">▤</span></div><div id="videoComments" class="metric-value">—</div><div id="videoCommentsNote" class="metric-note">— posted today</div></article>
               <article class="metric"><div class="metric-top">Added this week <span class="metric-icon">↗</span></div><div id="videoAddedThisWeek" class="metric-value">—</div><div class="metric-note">New videos in the last 7 days</div></article>
-              <article class="metric"><div class="metric-top">Playback views <span class="metric-icon">◉</span></div><div class="metric-value video-untracked-value">Not tracked</div><div class="metric-note">View analytics are not recorded yet</div></article>
+              <article class="metric"><div class="metric-top">Total views <span class="metric-icon">◉</span></div><div id="videoViewsTotal" class="metric-value">—</div><div class="metric-note">Qualified video plays</div></article>
+              <article class="metric"><div class="metric-top">Views today <span class="metric-icon">↗</span></div><div id="videoViewsToday" class="metric-value">—</div><div class="metric-note">Since midnight · Nairobi</div></article>
+              <article class="metric"><div class="metric-top">Views · last 7 days <span class="metric-icon">▥</span></div><div id="videoViewsWeek" class="metric-value">—</div><div class="metric-note">Qualified plays in the past week</div></article>
             </div>
             <section class="panel video-recent-panel">
-              <div class="panel-head"><h2>Recently added videos</h2><span>Latest 10 library records</span></div>
-              <div class="table-wrap"><table><thead><tr><th>Video</th><th>Source</th><th>Status</th><th>File size</th><th>Added</th></tr></thead><tbody id="recentVideoRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+              <div class="panel-head"><h2>Most viewed videos</h2><span>Ranked by qualified playback views</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Video</th><th>Total views</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody id="topVideoRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
             </section>
-            <p class="security-footnote">Video totals and comments are read from the private library records. Playback views are not available because the player does not currently send view events.</p>
+            <section class="panel video-recent-panel">
+              <div class="panel-head"><h2>Recently added videos</h2><span>Latest 10 library records</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Video</th><th>Source</th><th>Status</th><th>Views</th><th>File size</th><th>Added</th></tr></thead><tbody id="recentVideoRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+            <p class="security-footnote">A view is counted after at least 10 seconds of actual playback. The same browser counts once per video per UTC day. No name, email address or IP address is stored in the view record.</p>
           </section>
 
           <section id="securityView" class="admin-view hidden" data-admin-section="security">
