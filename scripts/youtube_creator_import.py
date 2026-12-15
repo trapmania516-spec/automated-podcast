@@ -26,7 +26,21 @@ FULL_CATALOGUE_SCAN = os.getenv("YOUTUBE_FULL_CATALOGUE_SCAN", "false").strip().
 CATALOGUE_SCAN_LIMIT = max(100, int(os.getenv("YOUTUBE_CATALOGUE_SCAN_LIMIT", "10000")))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
-INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
+DEFAULT_INVIDIOUS_INSTANCES = [
+    "https://invidious.nerdvpn.de",
+    "https://invidious.tiekoetter.com",
+    "https://yt.chocolatemoo53.com",
+    "https://inv.nadeko.net",
+]
+INVIDIOUS_INSTANCES = [
+    item.strip().rstrip("/")
+    for item in os.getenv("INVIDIOUS_INSTANCES", os.getenv("INVIDIOUS_INSTANCE", "")).split(",")
+    if item.strip()
+]
+if not INVIDIOUS_INSTANCES:
+    INVIDIOUS_INSTANCES = DEFAULT_INVIDIOUS_INSTANCES.copy()
+INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCES[0]
+LAST_INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCE
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
 INVIDIOUS_TIMEOUT = (15, 45)
 INVIDIOUS_STREAM_READ_TIMEOUT = max(30, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "60")))
@@ -92,37 +106,49 @@ def edge_post(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def invidious_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
-    """Call the configured Invidious JSON API with bounded retries."""
-    url = INVIDIOUS_INSTANCE + endpoint
-    last_error: Exception | None = None
-    for attempt in range(3):
-        try:
-            response = requests.get(
-                url,
-                params=params,
-                headers=INVIDIOUS_HEADERS,
-                timeout=INVIDIOUS_TIMEOUT,
-            )
-            if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
-                log("Invidious temporarily returned HTTP " + str(response.status_code) + "; retrying.")
-                time.sleep(2 ** (attempt + 1))
-                continue
-            if not response.ok:
-                detail = (response.text or "").replace("\n", " ")[:180]
-                raise RuntimeError(
-                    "Invidious API " + endpoint + " returned HTTP "
-                    + str(response.status_code) + (": " + detail if detail else "")
-                )
+    """Call maintained public Invidious instances in sequence when one blocks the runner."""
+    global LAST_INVIDIOUS_INSTANCE
+    errors: list[str] = []
+    for instance in INVIDIOUS_INSTANCES:
+        for attempt in range(2):
             try:
-                return response.json()
-            except ValueError as exc:
-                raise RuntimeError("Invidious returned invalid JSON for " + endpoint) from exc
-        except requests.RequestException as exc:
-            last_error = exc
-            if attempt < 2:
-                time.sleep(2 ** (attempt + 1))
-                continue
-    raise RuntimeError("Invidious API request failed: " + str(last_error or "unknown error"))
+                response = requests.get(
+                    instance + endpoint,
+                    params=params,
+                    headers=INVIDIOUS_HEADERS,
+                    timeout=INVIDIOUS_TIMEOUT,
+                )
+                if response.status_code in {429, 500, 502, 503, 504} and attempt == 0:
+                    raise requests.HTTPError("temporary HTTP " + str(response.status_code))
+                if not response.ok:
+                    detail = (response.text or "").replace("\n", " ")[:120]
+                    message = (
+                        instance + " returned HTTP " + str(response.status_code)
+                        + (": " + detail if detail else "")
+                    )
+                    errors.append(message)
+                    log("Invidious endpoint blocked/failed on " + instance + " (" + str(response.status_code) + "); trying another instance.")
+                    break
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    errors.append(instance + " returned invalid JSON")
+                    log("Invidious returned invalid JSON on " + instance + "; trying another instance.")
+                    break
+                LAST_INVIDIOUS_INSTANCE = instance
+                log("Using Invidious instance " + instance + " for " + endpoint)
+                return data
+            except requests.RequestException as exc:
+                errors.append(instance + ": " + str(exc)[:180])
+                if attempt == 0:
+                    time.sleep(1)
+                    continue
+                log("Invidious request failed on " + instance + "; trying the next documented instance.")
+                break
+    raise RuntimeError(
+        "All configured Invidious instances failed for " + endpoint + ": "
+        + " | ".join(errors[-4:])
+    )
 
 
 def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -339,14 +365,14 @@ def existing_video_ids(video_ids: list[str]) -> set[str]:
 
 
 def get_video_details(video_id: str) -> tuple[dict[str, Any], str]:
-    """Read public video metadata from the tested Invidious instance."""
+    """Read public video metadata from whichever documented instance responds."""
     from urllib.parse import quote
 
     details = invidious_json("/api/v1/videos/" + quote(video_id, safe=""))
     if not isinstance(details, dict) or details.get("error"):
         raise RuntimeError("Invidious did not return public video metadata.")
-    log("Read video metadata through " + INVIDIOUS_INSTANCE)
-    return details, INVIDIOUS_INSTANCE
+    log("Read video metadata through " + LAST_INVIDIOUS_INSTANCE)
+    return details, LAST_INVIDIOUS_INSTANCE
 
 
 def _format_height(item: dict[str, Any]) -> int:
@@ -367,78 +393,95 @@ def _format_bitrate(item: dict[str, Any]) -> int:
 
 
 def _download_invidious_track(instance: str, video_id: str, itag: Any, destination: Path, label: str) -> Path:
-    """Download a single adaptive track, retrying one stalled/temporary proxy response."""
+    """Download a track, falling back across documented Invidious instances."""
     from urllib.parse import urlencode
 
     query = urlencode({"id": video_id, "itag": str(itag), "local": "true"})
-    url = instance.rstrip("/") + "/latest_version?" + query
+    instance_order = [instance] + [item for item in INVIDIOUS_INSTANCES if item != instance]
     last_error: Exception | None = None
+    started_at = time.monotonic()
 
-    for attempt in range(2):
-        total = 0
-        started_at = time.monotonic()
-        try:
-            log(
-                "Requesting " + label + " stream for " + video_id
-                + " through Invidious local proxy (attempt " + str(attempt + 1) + "/2)."
-            )
-            with requests.get(
-                url,
-                headers=INVIDIOUS_HEADERS,
-                stream=True,
-                timeout=(30, INVIDIOUS_STREAM_READ_TIMEOUT),
-            ) as response:
-                if response.status_code in {429, 500, 502, 503, 504} and attempt == 0:
-                    raise requests.HTTPError("temporary proxy HTTP " + str(response.status_code))
-                if response.status_code not in (200, 206):
-                    raise RuntimeError(
-                        label + " proxy download failed with HTTP " + str(response.status_code)
-                    )
-                content_type = str(response.headers.get("Content-Type") or "").lower()
-                if "text/html" in content_type or "application/json" in content_type:
-                    raise RuntimeError(label + " proxy returned an error page instead of media.")
-                with destination.open("wb") as handle:
-                    for chunk in response.iter_content(chunk_size=1024 * 1024):
-                        if time.monotonic() - started_at > MAX_TRACK_DOWNLOAD_SECONDS:
-                            raise RuntimeError(
-                                label + " stream exceeded the "
-                                + str(MAX_TRACK_DOWNLOAD_SECONDS // 60)
-                                + "-minute download limit; skipping this candidate."
-                            )
-                        if chunk:
-                            handle.write(chunk)
-                            total += len(chunk)
-                            if total and total % (10 * 1024 * 1024) < len(chunk):
-                                log(
-                                    "Downloaded " + str(total // (1024 * 1024))
-                                    + " MB of " + label + " for " + video_id
-                                )
-
-            if total < 100 * 1024:
-                raise RuntimeError(
-                    label + " media response was too small (" + str(total) + " bytes)."
-                )
-            log("Downloaded " + label + ": " + str(total) + " bytes via Invidious local proxy")
-            return destination
-        except requests.RequestException as exc:
-            last_error = exc
-            destination.unlink(missing_ok=True)
-            if attempt == 0:
+    for candidate_instance in instance_order:
+        url = candidate_instance.rstrip("/") + "/latest_version?" + query
+        for attempt in range(2):
+            total = 0
+            try:
                 log(
-                    label + " proxy request stalled or failed temporarily for "
-                    + video_id + "; retrying once."
+                    "Requesting " + label + " for " + video_id + " from "
+                    + candidate_instance + " (attempt " + str(attempt + 1) + "/2)."
                 )
-                time.sleep(2)
-                continue
-            break
-        except Exception:
-            destination.unlink(missing_ok=True)
-            raise
+                with requests.get(
+                    url,
+                    headers=INVIDIOUS_HEADERS,
+                    stream=True,
+                    timeout=(30, INVIDIOUS_STREAM_READ_TIMEOUT),
+                ) as response:
+                    if response.status_code in {429, 500, 502, 503, 504} and attempt == 0:
+                        raise requests.HTTPError("temporary proxy HTTP " + str(response.status_code))
+                    if response.status_code not in (200, 206):
+                        last_error = RuntimeError(
+                            label + " proxy returned HTTP " + str(response.status_code)
+                            + " on " + candidate_instance
+                        )
+                        log(str(last_error) + "; trying another instance.")
+                        break
+                    content_type = str(response.headers.get("Content-Type") or "").lower()
+                    if "text/html" in content_type or "application/json" in content_type:
+                        last_error = RuntimeError(label + " proxy returned a non-media response on " + candidate_instance)
+                        log(str(last_error) + "; trying another instance.")
+                        break
+                    with destination.open("wb") as handle:
+                        for chunk in response.iter_content(chunk_size=1024 * 1024):
+                            if time.monotonic() - started_at > MAX_TRACK_DOWNLOAD_SECONDS:
+                                raise RuntimeError(
+                                    label + " stream exceeded the "
+                                    + str(MAX_TRACK_DOWNLOAD_SECONDS // 60)
+                                    + "-minute total download limit; skipping this candidate."
+                                )
+                            if chunk:
+                                handle.write(chunk)
+                                total += len(chunk)
+                                if total and total % (10 * 1024 * 1024) < len(chunk):
+                                    log(
+                                        "Downloaded " + str(total // (1024 * 1024))
+                                        + " MB of " + label + " for " + video_id
+                                    )
+
+                if total < 100 * 1024:
+                    last_error = RuntimeError(
+                        label + " response was too small (" + str(total) + " bytes) on " + candidate_instance
+                    )
+                    log(str(last_error) + "; trying another instance.")
+                    destination.unlink(missing_ok=True)
+                    break
+                log("Downloaded " + label + ": " + str(total) + " bytes via " + candidate_instance)
+                return destination
+            except requests.RequestException as exc:
+                last_error = exc
+                destination.unlink(missing_ok=True)
+                if attempt == 0:
+                    log(
+                        label + " request failed on " + candidate_instance
+                        + "; retrying once on that instance."
+                    )
+                    time.sleep(1)
+                    continue
+                log("Both media attempts failed on " + candidate_instance + "; trying the next instance.")
+                break
+            except RuntimeError as exc:
+                destination.unlink(missing_ok=True)
+                if "total download limit" in str(exc):
+                    raise
+                last_error = exc
+                log(str(exc) + "; trying another Invidious instance.")
+                break
 
     raise RuntimeError(
-        label + " proxy download failed after one retry: "
-        + str(last_error or "unknown network error")
+        label + " media download failed across configured Invidious instances: "
+        + str(last_error or "unknown error")
     )
+
+
 def download_video(video_id: str, details: dict[str, Any], instance: str, workdir: Path) -> tuple[Path, Path | None]:
     """Download adaptive video/audio tracks only through Invidious local=true proxy."""
     formats = details.get("adaptiveFormats") or details.get("adaptive_formats") or []
