@@ -25,7 +25,7 @@ MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
-INVIDIOUS_TIMEOUT = (20, 90)
+INVIDIOUS_TIMEOUT = (15, 45)
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
@@ -162,16 +162,45 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
     if not CHANNEL_ID_RE.fullmatch(channel_id):
         raise RuntimeError("Invidious could not resolve this creator URL to a valid YouTube channel ID.")
 
+    log("Requesting Invidious channel metadata for " + channel_id)
     channel_info = invidious_json("/api/v1/channels/" + quote(channel_id, safe=""))
     channel_name = str(channel_info.get("author") or channel.get("channel_name") or "").strip()
     continuation: str | None = None
     seen_tokens: set[str] = set()
     videos: list[dict[str, Any]] = []
 
+    # Invidious channel metadata already carries latestVideos. Use it first so
+    # the first ten can be discovered without a second channel-page request.
+    first_page = channel_info.get("latestVideos") or []
+    if isinstance(first_page, list):
+        for item in first_page:
+            if not isinstance(item, dict):
+                continue
+            video_id = str(item.get("videoId") or item.get("id") or "").strip()
+            if not VIDEO_ID_RE.fullmatch(video_id):
+                continue
+            thumbnail = ""
+            for thumb in item.get("videoThumbnails") or []:
+                if isinstance(thumb, dict) and thumb.get("url"):
+                    thumbnail = str(thumb["url"])
+            videos.append({
+                "id": video_id,
+                "title": str(item.get("title") or "").strip(),
+                "channel_id": channel_id,
+                "channel": str(item.get("author") or channel_name).strip(),
+                "thumbnail": thumbnail,
+                "published": item.get("published"),
+                "publishedText": item.get("publishedText"),
+                "lengthSeconds": item.get("lengthSeconds"),
+            })
+            if len(videos) >= limit:
+                break
+
     while len(videos) < limit:
         params = {"continuation": continuation} if continuation else None
+        log("Requesting Invidious latest-video page for " + channel_id)
         payload = invidious_json(
-            "/api/v1/channels/" + quote(channel_id, safe="") + "/videos",
+            "/api/v1/channels/" + quote(channel_id, safe="") + "/latest",
             params,
         )
         if isinstance(payload, dict):
@@ -285,11 +314,12 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
     query = urlencode({"id": video_id, "itag": str(itag), "local": "true"})
     url = instance.rstrip("/") + "/latest_version?" + query
     total = 0
+    log("Requesting " + label + " stream for " + video_id + " through Invidious local proxy.")
     with requests.get(
         url,
         headers=INVIDIOUS_HEADERS,
         stream=True,
-        timeout=(60, 1200),
+        timeout=(30, 300),
     ) as response:
         if response.status_code not in (200, 206):
             raise RuntimeError(label + " proxy download failed with HTTP " + str(response.status_code))
@@ -301,6 +331,8 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
                 if chunk:
                     handle.write(chunk)
                     total += len(chunk)
+                    if total and total % (10 * 1024 * 1024) < len(chunk):
+                        log("Downloaded " + str(total // (1024 * 1024)) + " MB of " + label + " for " + video_id)
     if total < 100 * 1024:
         raise RuntimeError(label + " media response was too small (" + str(total) + " bytes).")
     log("Downloaded " + label + ": " + str(total) + " bytes via Invidious local proxy")
