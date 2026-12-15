@@ -73,23 +73,14 @@
         </div>
         <section id="commentsSection" class="ai-comments" aria-labelledby="commentsTitle" hidden>
           <div class="ai-comments-heading"><h2 id="commentsTitle">Comments</h2><span id="commentCount">0 comments</span></div>
-          <div id="commentSignedOut" class="ai-comment-signin" hidden>
-            <p>Sign in with your Casual Jobs account to join the conversation.</p>
-            <form id="commentSignInForm">
-              <input id="commentEmail" type="email" autocomplete="email" required placeholder="Email address" aria-label="Email address">
-              <input id="commentPassword" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password">
-              <button id="commentSignInButton" type="submit">Sign in to comment</button>
-            </form>
-            <a class="ai-comment-create-account" href="/">New here? Create an account on Casual Jobs</a>
-            <div id="commentSignInStatus" class="ai-comment-status" role="status" aria-live="polite"></div>
-          </div>
-          <div id="commentSignedIn" class="ai-comment-compose" hidden>
-            <p id="commentSignedInAs">You are signed in.</p>
+          <div id="commentCompose" class="ai-comment-compose">
+            <p>Join the conversation — no account or sign-in required.</p>
             <form id="videoCommentForm">
-              <textarea id="videoCommentText" rows="3" maxlength="1000" minlength="2" required placeholder="Add a comment…"></textarea>
-              <button id="postVideoCommentButton" type="submit">Comment</button>
+              <input id="commentDisplayName" type="text" maxlength="40" minlength="2" required placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+              <textarea id="videoCommentText" rows="3" maxlength="1000" minlength="2" required placeholder="Add a comment…" aria-label="Your comment"></textarea>
+              <button id="postVideoCommentButton" type="submit">Post comment</button>
             </form>
-            <div id="commentStatus" class="ai-comment-status" role="status" aria-live="polite">Please keep comments respectful. Limit: 5 comments every 10 minutes.</div>
+            <div id="commentStatus" class="ai-comment-status" role="status" aria-live="polite">Please keep comments respectful.</div>
           </div>
           <div id="commentList" class="ai-comment-list" aria-live="polite"><p class="ai-watch-loading">Loading comments…</p></div>
         </section>
