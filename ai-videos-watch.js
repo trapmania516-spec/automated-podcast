@@ -60,6 +60,7 @@
     // Start preparing the media as soon as its URL is known. Recommendations
     // load separately and never block the player or the first Play action.
     player.preload = "auto";
+    if (video.thumbnailUrl) player.poster = video.thumbnailUrl;
     player.src = video.videoUrl;
     player.load();
 
