@@ -432,7 +432,7 @@ def main() -> None:
     # YouTube and Google authentication domains; never log or artifact secrets.
     safe_cookie_lines = [cookie_lines[0]]
     for line in cookie_lines[1:]:
-        if not line or line.startswith("#"):
+        if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
             continue
         fields = line.split("\t")
         if len(fields) < 7:
