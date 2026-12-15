@@ -1,5 +1,16 @@
 name: Daily Website Visibility Agent
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/daily_visibility_agent.py"
+      - "config/seo-keyword-map.json"
+      - "config/directory-targets.json"
+      - "functions/**"
+      - "index.html"
+      - "sitemap.xml"
+      - "robots.txt"
+      - ".github/workflows/daily-visibility-agent.yml"
   schedule:
     # 08:05 Africa/Nairobi (UTC+3)
     - cron: "5 5 * * *"
