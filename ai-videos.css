@@ -294,3 +294,16 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .yt-feed-heading h2{margin:0;color:#f1f1f1;font:800 22px/1.25 Manrope,sans-serif;letter-spacing:-.03em}
 @media(max-width:920px){.ai-seo-intro{padding:27px 0 18px}.ai-seo-guide{margin-top:36px;padding:22px 20px}}
 @media(max-width:620px){.ai-seo-intro{padding:22px 0 14px}.ai-seo-intro h1{font-size:27px}.ai-seo-lead{font-size:13px}.ai-seo-guide{padding:19px 15px}.ai-seo-guide h2{font-size:18px}.ai-seo-topic-grid{grid-template-columns:1fr;gap:9px}.yt-feed-heading h2{font-size:19px}}
+
+/* Per-video crawlable page context and source metadata */
+.youtube-watch-page .ai-watch-breadcrumb{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:0 0 -5px;color:#9d9d9d;font-size:11px}
+.youtube-watch-page .ai-watch-breadcrumb a{color:#c9f46a;text-decoration:none}
+.youtube-watch-page .ai-watch-breadcrumb a:hover{text-decoration:underline}
+.youtube-watch-page .ai-watch-meta-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px;color:#aaa;font-size:11px}
+.youtube-watch-page .ai-watch-meta-row span{display:inline-flex;align-items:center;min-height:26px;padding:5px 9px;border:1px solid #363636;border-radius:6px;background:#1b1b1b}
+.youtube-watch-page .ai-watch-meta-row a{color:#d8e9bd;text-decoration:underline;text-underline-offset:2px}
+.youtube-watch-page .ai-watch-context{margin-top:23px;padding:17px 18px;border:1px solid #303630;border-radius:10px;background:#171d18}
+.youtube-watch-page .ai-watch-context h2{margin:0 0 8px;color:#e9f1e4;font:800 14px/1.4 Manrope,sans-serif}
+.youtube-watch-page .ai-watch-context p{margin:0 0 9px;color:#aeb8af;font-size:11px;line-height:1.75}
+.youtube-watch-page .ai-watch-context p:last-child{margin-bottom:0}
+@media(max-width:760px){.youtube-watch-page .ai-watch-breadcrumb{margin:0 0 10px;font-size:10px}.youtube-watch-page .ai-watch-meta-row{font-size:10px}.youtube-watch-page .ai-watch-context{padding:14px 13px}}
