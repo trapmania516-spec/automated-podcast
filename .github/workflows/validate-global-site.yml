@@ -24,6 +24,8 @@ on:
       - 'build.sh'
       - 'functions/**'
       - 'scripts/job_scout.py'
+      - 'scripts/youtube_creator_import.py'
+      - '.github/workflows/youtube-creator-video-import.yml'
       - '.github/workflows/hourly-job-publisher.yml'
       - '.github/workflows/kenya-job-posting-cron.yml'
       - '.github/workflows/validate-global-site.yml'
@@ -62,8 +64,10 @@ jobs:
           node --check --input-type=module < admin/admin-dashboard-v5.js
           node --check --input-type=module < admin/admin-dashboard-v6.js
 
-      - name: Validate job publisher Python syntax
-        run: python -m py_compile scripts/job_scout.py
+      - name: Validate Python automation syntax
+        run: |
+          python -m py_compile scripts/job_scout.py
+          python -m py_compile scripts/youtube_creator_import.py
 
       - name: Validate global catalogue and ten-minute country runners
         run: |
@@ -279,6 +283,21 @@ jobs:
 
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
+          assert Path("scripts/youtube_creator_import.py").exists()
+          with open("scripts/youtube_creator_import.py", encoding="utf-8") as handle:
+              youtube_importer = handle.read()
+          assert "INITIAL_IMPORT_LIMIT = 10" in youtube_importer
+          assert "source_platform" in youtube_importer and "source_video_id" in youtube_importer
+          assert "learning-video-multipart-create" in youtube_importer
+          assert "learning-video-multipart-complete" in youtube_importer
+          assert "youtube_channel_sources" in youtube_importer
+          with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
+              youtube_workflow = handle.read()
+          assert 'cron: "20 1 * * *"' in youtube_workflow
+          assert 'yt-dlp==2026.12.12' in youtube_workflow
+          assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
+          assert "workflow_dispatch:" in youtube_workflow
+
           assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
               assert asset in homepage, f"Homepage is missing {asset}"
