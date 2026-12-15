@@ -149,7 +149,7 @@ async function abortUpload(body:any,origin:string){
 function decodeThumbnailDataUrl(value:unknown):Uint8Array|null {
   if (value === undefined || value === null || value === "") return null;
   const dataUrl = String(value);
-  const match = dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+  const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
   if (!match || dataUrl.length > 700_000) throw new Error("The video thumbnail is not a valid small JPEG image.");
   const binary = atob(match[1]);
   if (binary.length < 100 || binary.length > 500 * 1024) {
