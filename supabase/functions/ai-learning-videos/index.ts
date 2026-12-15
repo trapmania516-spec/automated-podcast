@@ -16,15 +16,15 @@ function cors(origin: string) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "apikey, authorization, content-type",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
     "Cache-Control": "public, max-age=60, s-maxage=60"
   };
 }
-function reply(data: unknown, status: number, origin: string) {
+function reply(data: unknown, status: number, origin: string, cacheControl = "public, max-age=60, s-maxage=60") {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...cors(origin), "Content-Type": "application/json" }
+    headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": cacheControl }
   });
 }
 function videoUrl(path: string | null | undefined) {
@@ -59,10 +59,38 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (!ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
-  if (req.method !== "GET") return reply({ error: "Method not allowed." }, 405, origin);
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    return reply({ error: "The video library is temporarily unavailable." }, 503, origin);
+    return reply({ error: "The video library is temporarily unavailable." }, 503, origin, "no-store");
   }
+  if (req.method === "POST") {
+    try {
+      const body = await req.json().catch(() => null) as any;
+      const videoId = String(body?.videoId || "").trim();
+      const viewerId = String(body?.viewerId || "").trim();
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (body?.action !== "record-view" || !uuidPattern.test(videoId) || !uuidPattern.test(viewerId)) {
+        return reply({ error: "Invalid video view event." }, 400, origin, "no-store");
+      }
+      const { data: publishedVideo, error: videoError } = await db.from("ai_learning_videos")
+        .select("id").eq("id", videoId).eq("is_published", true).maybeSingle();
+      if (videoError) throw videoError;
+      if (!publishedVideo) return reply({ error: "Published video not found." }, 404, origin, "no-store");
+      const { error: viewError } = await db.from("ai_learning_video_views").upsert({
+        video_id: videoId,
+        viewer_id: viewerId,
+        view_day: new Date().toISOString().slice(0, 10)
+      }, {
+        onConflict: "video_id,viewer_id,view_day",
+        ignoreDuplicates: true
+      });
+      if (viewError) throw viewError;
+      return reply({ success: true }, 200, origin, "no-store");
+    } catch (error) {
+      console.error("AI learning video view event failed:", error instanceof Error ? error.message : String(error));
+      return reply({ error: "The video view could not be recorded." }, 500, origin, "no-store");
+    }
+  }
+  if (req.method !== "GET") return reply({ error: "Method not allowed." }, 405, origin, "no-store");
   try {
     const url = new URL(req.url);
     const id = (url.searchParams.get("id") || "").trim();
