@@ -479,14 +479,14 @@
     }
     list.innerHTML = rows.map((video) => {
       const published = video.isPublished === true;
-      return \`<article class="learning-video-item">
-        <div><strong>\${safe(video.title)}</strong><small>\${safe(video.category)} · \${safe(formatDate(video.createdAt))} · \${humanFileSize(Number(video.fileSize || 0))}</small></div>
-        <span class="status \${published ? "" : "pending"}">\${published ? "Published" : "Hidden"}</span>
+      return `<article class="learning-video-item">
+        <div><strong>${safe(video.title)}</strong><small>${safe(video.category)} · ${safe(formatDate(video.createdAt))} · ${humanFileSize(Number(video.fileSize || 0))}</small></div>
+        <span class="status ${published ? "" : "pending"}">${published ? "Published" : "Hidden"}</span>
         <div class="learning-video-item-actions">
-          <button class="learning-video-action toggle" type="button" data-learning-action="toggle" data-id="\${safe(video.id)}" data-published="\${published}">\${published ? "Hide" : "Publish"}</button>
-          <button class="learning-video-action delete" type="button" data-learning-action="delete" data-id="\${safe(video.id)}">Delete</button>
+          <button class="learning-video-action toggle" type="button" data-learning-action="toggle" data-id="${safe(video.id)}" data-published="${published}">${published ? "Hide" : "Publish"}</button>
+          <button class="learning-video-action delete" type="button" data-learning-action="delete" data-id="${safe(video.id)}">Delete</button>
         </div>
-      </article>\`;
+      </article>`;
     }).join("");
   }
 
