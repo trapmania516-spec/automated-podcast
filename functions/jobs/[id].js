@@ -257,12 +257,6 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const displayLocation = unconfirmedRecruiterWorkLocation(job)
     ? "Work location to be confirmed"
     : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location);
-  const safeSourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
-  const sourceAttribution = safeSourceUrl
-    ? '<p class="owner-note">Original source: <a href="' + escapeHtml(safeSourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">View original vacancy ↗</a></p>'
-    : (advertiserName
-      ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiserName) + ' · No public vacancy link was supplied.</p>'
-      : (sourceTypeForBadge === "manual" ? '<p class="owner-note">Advertiser-supplied information; no public vacancy link was supplied.</p>' : ""));
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
@@ -303,7 +297,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
-    "<h1>" + escapeHtml(title) + "</h1>" + ownerMarkup + sourceAttribution +
+    "<h1>" + escapeHtml(title) + "</h1>" + ownerMarkup +
     '<div class="facts"><span>Work location: ' + escapeHtml(displayLocation) + "</span><span>Work arrangement: " + escapeHtml(job.is_remote ? "Remote friendly" : "On-site") + "</span>" +
     (postedDateLabel(job.source_posted_at) ? '<span>Originally published: ' + escapeHtml(postedDateLabel(job.source_posted_at)) + "</span>" : "") +
     (postedDateLabel(job.created_at) ? '<span>Added to Casual Jobs: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
