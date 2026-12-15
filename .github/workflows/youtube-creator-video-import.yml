@@ -5,6 +5,10 @@ on:
     # 04:20 East Africa Time (UTC+3). GitHub may start scheduled runs a little later.
     - cron: "20 1 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/youtube-import-start-20261215.txt"
 
 permissions:
   contents: read
