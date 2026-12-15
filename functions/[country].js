@@ -24,8 +24,8 @@ function salary(job, country) {
 }
 function renderPinnedLearningListing() {
   return '<a class="job-card pinned-learning-card" href="/ai-videos/" aria-label="Explore free AI tutorials">' +
-    '<div class="pinned-learning-art"><span class="pinned-learning-label">FREE AI TUTORIALS</span><span class="pinned-learning-pin">★ PINNED PREMIUM</span><strong>AI</strong><span class="pinned-learning-art-caption">LEARN · BUILD · EARN</span></div>' +
-    '<div class="card-top"><div class="company-mark pinned-learning-mark">CJ</div><div class="job-headline"><h3 class="job-title">Learn how to make money using AI</h3><div class="company-line"><span>Casual Jobs Kenya</span><span class="dot-separator">·</span><span>Free tutorials</span></div></div><span class="premium-badge">Premium</span></div>' +
+    '<div class="pinned-learning-art"><img class="pinned-learning-image" src="https://i.ytimg.com/vi/8XAN_LmliG0/hqdefault.jpg" alt="AI money-making tutorial video thumbnail" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="pinned-learning-label">FREE AI TUTORIALS</span><span class="pinned-learning-pin">★ PINNED PREMIUM</span><span class="pinned-learning-art-caption">LEARN · BUILD · EARN</span></div>' +
+    '<div class="card-top"><div class="company-mark pinned-learning-mark">CJ</div><div class="job-headline"><h3 class="job-title">Learn how to make money using AI</h3><div class="company-line"><span>Casual Jobs Kenya</span><span class="verified-badge"><span class="verified-badge-check">✓</span> Verified</span><span class="dot-separator">·</span><span>Free tutorials</span></div></div><span class="premium-badge">Premium</span></div>' +
     '<p class="job-summary">Explore free, practical tutorials on AI tools, freelancing, content creation, side hustles and online business.</p>' +
     '<div class="job-tags"><span class="job-tag">AI tools</span><span class="job-tag">Freelancing</span><span class="job-tag">Online business</span></div>' +
     '<div class="card-bottom"><span class="salary">Free learning</span><span class="pinned-learning-cta">Explore free tutorials ↗</span></div>' +
