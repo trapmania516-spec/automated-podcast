@@ -286,7 +286,7 @@ jobs:
           assert Path("scripts/youtube_creator_import.py").exists()
           with open("scripts/youtube_creator_import.py", encoding="utf-8") as handle:
               youtube_importer = handle.read()
-          assert "INITIAL_IMPORT_LIMIT = 10" in youtube_importer
+          assert "INITIAL_IMPORT_SCAN_LIMIT" in youtube_importer and "YOUTUBE_INITIAL_SCAN_LIMIT" in youtube_importer
           assert "source_platform" in youtube_importer and "source_video_id" in youtube_importer
           assert "learning-video-multipart-create" in youtube_importer
           assert "learning-video-multipart-complete" in youtube_importer
