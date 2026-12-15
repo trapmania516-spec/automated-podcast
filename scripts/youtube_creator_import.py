@@ -628,6 +628,8 @@ def main() -> None:
         log("DRY RUN is enabled: files will be verified locally and will not be uploaded.")
     else:
         log("Staging mode is enabled: completed videos will be uploaded to R2 as hidden library entries.")
+    run_imports()
+
 
 def run_imports() -> None:
     channels = rest_get(
