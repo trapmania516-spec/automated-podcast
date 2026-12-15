@@ -90,63 +90,100 @@ function seoJobTitle(job, countryName) {
 }
 
 function employmentSchema(value) {
+  const normalized = String(value || "").trim().toLowerCase().replace(/[\\s_-]+/g, " ");
   const types = {
-    "Full-time": "FULL_TIME",
-    "Part-time": "PART_TIME",
-    "Contract": "CONTRACTOR",
-    "Temporary": "TEMPORARY",
-    "Internship": "INTERN"
+    "full time": "FULL_TIME",
+    "permanent": "FULL_TIME",
+    "part time": "PART_TIME",
+    "contract": "CONTRACTOR",
+    "contractor": "CONTRACTOR",
+    "temporary": "TEMPORARY",
+    "seasonal": "TEMPORARY",
+    "internship": "INTERN",
+    "intern": "INTERN",
+    "volunteer": "VOLUNTEER",
+    "per diem": "PER_DIEM",
+    "casual": "OTHER",
+    "freelance": "CONTRACTOR",
+    "other": "OTHER"
   };
-  return types[String(value || "")] || "";
+  return types[normalized] || "";
 }
 
 function pageJsonLd(job) {
   const listHtml = function (items) {
-    if (!Array.isArray(items) || !items.length) return "<p>Further details will be confirmed by the employer.</p>";
-    return "<ul>" + items.map(function (item) {
+    if (!Array.isArray(items) || !items.length) return "";
+    const validItems = items.map(item => String(item || "").trim()).filter(Boolean);
+    if (!validItems.length) return "";
+    return "<ul>" + validItems.map(function (item) {
       return "<li>" + escapeHtml(item) + "</li>";
     }).join("") + "</ul>";
   };
 
   const companyInfoForSchema = String(job.company_info || "")
-    .replace(/Source:\s*[^.]+\.\s*/ig, "")
-    .replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig, "")
-    .replace(/\s{2,}/g, " ")
+    .replace(/Source:\\s*[^.]+\\.\\s*/ig, "")
+    .replace(/Original(?: job)? listing:\\s*https?:\\/\\/[^\\s<>"']+/ig, "")
+    .replace(/\\s{2,}/g, " ")
     .trim();
-  const description = [
+  const responsibilities = listHtml(job.responsibilities);
+  const requirements = listHtml(job.requirements);
+  const descriptionParts = [
     job.summary ? "<p>" + escapeHtml(job.summary) + "</p>" : "",
-    "<h3>Responsibilities</h3>" + listHtml(job.responsibilities),
-    "<h3>Requirements</h3>" + listHtml(job.requirements),
-    companyInfoForSchema ? "<h3>Additional role information</h3><p>" + escapeHtml(companyInfoForSchema) + "</p>" : "",
-    "<p>Location: " + escapeHtml(job.location || "") + ".</p>",
-    "<p>Salary: " + escapeHtml(salaryText(job)) + ".</p>"
-  ].filter(Boolean).join("");
+    responsibilities ? "<h3>Responsibilities</h3>" + responsibilities : "",
+    requirements ? "<h3>Requirements</h3>" + requirements : "",
+    companyInfoForSchema ? "<h3>Additional role information</h3><p>" + escapeHtml(companyInfoForSchema) + "</p>" : ""
+  ].filter(Boolean);
+  const description = descriptionParts.join("");
+  const descriptionEvidence = [
+    String(job.summary || ""),
+    ...(Array.isArray(job.responsibilities) ? job.responsibilities : []),
+    ...(Array.isArray(job.requirements) ? job.requirements : []),
+    companyInfoForSchema
+  ].join(" ").replace(/\\s+/g, " ").trim();
 
-  const postalAddress = { "@type": "PostalAddress", "addressCountry": job.country_code || "KE" };
-  if (job.location) postalAddress.addressLocality = String(job.location).trim();
-  if (job.region) postalAddress.addressRegion = String(job.region).trim();
+  const countryCode = /^[A-Z]{2}$/.test(String(job.country_code || "").toUpperCase())
+    ? String(job.country_code).toUpperCase()
+    : "KE";
+  const locationText = String(job.location || "").trim();
   const jobPosting = {
     "@type": "JobPosting",
-    "title": job.title,
+    "title": String(job.title || "").trim(),
     "description": description,
     "identifier": {
       "@type": "PropertyValue",
-      "name": job.company,
+      "name": String(job.company || "").trim(),
       "value": job.id
     },
     "hiringOrganization": {
       "@type": "Organization",
-      "name": job.company
-    },
-    "jobLocation": {
-      "@type": "Place",
-      "address": postalAddress
+      "name": String(job.company || "").trim()
     }
   };
 
   const type = employmentSchema(job.employment_type);
   if (type) jobPosting.employmentType = type;
-  if (job.is_remote) jobPosting.jobLocationType = "TELECOMMUTE";
+  if (job.is_remote) {
+    // A fully remote job is tied to the country where applicants may work,
+    // not a made-up street or city address.
+    jobPosting.jobLocationType = "TELECOMMUTE";
+    jobPosting.applicantLocationRequirements = {
+      "@type": "Country",
+      "name": String(job.country_name || countryCode)
+    };
+  } else {
+    const postalAddress = { "@type": "PostalAddress", "addressCountry": countryCode };
+    if (locationText && !/^(remote|worldwide|anywhere|work from home)$/i.test(locationText)) {
+      if (!/^(kenya|united states|united states of america|usa|united kingdom|uk)$/i.test(locationText)) {
+        postalAddress.addressLocality = locationText;
+      }
+    }
+    if (job.region) postalAddress.addressRegion = String(job.region).trim();
+    jobPosting.jobLocation = {
+      "@type": "Place",
+      "address": postalAddress
+    };
+  }
+
   if (job.expires_at) {
     const expiry = new Date(job.expires_at);
     if (!Number.isNaN(expiry.getTime())) jobPosting.validThrough = expiry.toISOString();
@@ -169,34 +206,32 @@ function pageJsonLd(job) {
     };
   }
 
-  // Use the employer's original source date for imported vacancies. For a direct
-  // employer/government submission, created_at is the date it was first posted here.
-  // Keep JobPosting markup only where Google's core properties can be supplied
-  // truthfully: a real hiring organisation, original publication date, full role
-  // description and a specific physical work location. Optional facts such as
-  // employment type, salary or exact worksite details are omitted when unknown;
-  // they must never be guessed merely to force eligibility.
+  // datePosted must reflect the original employer date whenever the source
+  // provides it. For direct employer/government posts, created_at is the
+  // platform publication date. Never substitute a refresh timestamp.
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const sourceType = String(job.source_type || "").toLowerCase();
   const directEmployerSubmission = sourceType === "manual" && (ownerType === "employer" || ownerType === "government");
-  // Prefer the original source publication date when available. If it is not
-  // supplied, use the date this vacancy was first published on Casual Jobs.
-  // This fallback ensures every published job page has a truthful platform date;
-  // the next ingestion pass should capture the original date whenever the source exposes it.
-  const postingDateValue = job.source_posted_at || job.created_at;
+  const postingDateValue = job.source_posted_at || (directEmployerSubmission ? job.created_at : "");
   const sourcePostedDate = postingDateValue ? new Date(postingDateValue) : null;
-  const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
+  const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()) && sourcePostedDate.getTime() <= Date.now());
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
-  const traceableSource = Boolean(job.source_verified && (/^https:\/\//i.test(String(job.source_url || "")) || directEmployerSubmission));
-  const validHiringOwner = ownerType === "employer" || ownerType === "government";
-  const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()) && !unconfirmedRecruiterWorkLocation(job));
-  // Every published vacancy detail page must carry JobPosting JSON-LD.
-  // Missing optional data is omitted below rather than blocking the entire type.
+
+  const hasTitle = Boolean(String(job.title || "").trim());
+  const companyName = String(job.company || "").trim();
+  const hasHiringOrganization = Boolean(companyName && !/^(employer|employer details not supplied|not specified|unknown)$/i.test(companyName));
+  const hasFullDescription = descriptionEvidence.length >= 60;
+  const hasLocation = job.is_remote
+    ? Boolean(countryCode)
+    : Boolean(locationText && !unconfirmedRecruiterWorkLocation(job));
+  // Google requires the core job facts on the same single-job detail page.
+  // Optional fields are included only when supported by the saved advert.
+  const jobPostingReady = Boolean(hasTitle && hasHiringOrganization && hasFullDescription && hasSourcePostedDate && hasLocation);
 
   const pageUrl = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const pageSchema = {
     "@type": "WebPage",
-    "name": job.title + " job in " + (job.location || ""),
+    "name": String(job.title || "Job opportunity") + " job in " + (job.location || ""),
     "url": pageUrl,
     "description": job.summary || "",
     "inLanguage": "en"
@@ -206,12 +241,11 @@ function pageJsonLd(job) {
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL + "/" },
-      { "@type": "ListItem", "position": 2, "name": "Jobs in " + (job.country_name || "the selected country"), "item": SITE_URL + "/" + String(job.country_code || "KE").toLowerCase() + "/" },
+      { "@type": "ListItem", "position": 2, "name": "Jobs in " + (job.country_name || "the selected country"), "item": SITE_URL + "/" + countryCode.toLowerCase() + "/" },
       { "@type": "ListItem", "position": 3, "name": job.title, "item": pageUrl }
     ]
   };
 
-  const jobPostingReady = Boolean(traceableSource && validHiringOwner && hasSourcePostedDate && specificWorkLocation);
   const graph = [pageSchema, breadcrumb];
   if (jobPostingReady) graph.unshift(jobPosting);
 
