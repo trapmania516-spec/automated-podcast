@@ -8,8 +8,12 @@ function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
 function safeImage(value) {
-  try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; }
-  catch (_) { return ""; }
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:") return "";
+    if (url.hostname === "images.pexels.com") return SITE_URL + "/image-proxy?src=" + encodeURIComponent(url.pathname + url.search);
+    return url.href;
+  } catch (_) { return ""; }
 }
 function salary(job, country) {
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
