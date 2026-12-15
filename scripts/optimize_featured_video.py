@@ -34,7 +34,7 @@ def public_headers() -> dict[str, str]:
 def admin_headers() -> dict[str, str]:
     return {
         "apikey": PUBLIC_KEY,
-        "Authorization": "Bearer " + SERVICE_KEY,
+        "x-automation-token": SERVICE_KEY,
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
@@ -166,7 +166,7 @@ def make_thumbnail(video: Path, destination: Path) -> bytes:
     timestamp = min(2.0, max(0.2, duration * 0.06)) if duration else 1.0
     run([
         "ffmpeg", "-hide_banner", "-y", "-ss", str(timestamp), "-i", str(video),
-        "-frames:v", "1",
+        "-frames:v", "1", "-update", "1",
         "-vf", "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease",
         "-q:v", "5", str(destination),
     ])
@@ -176,7 +176,7 @@ def make_thumbnail(video: Path, destination: Path) -> bytes:
     if len(data) > 500 * 1024:
         run([
             "ffmpeg", "-hide_banner", "-y", "-i", str(video),
-            "-frames:v", "1",
+            "-frames:v", "1", "-update", "1",
             "-vf", "scale=w='min(960,iw)':h='min(540,ih)':force_original_aspect_ratio=decrease",
             "-q:v", "8", str(destination),
         ])
