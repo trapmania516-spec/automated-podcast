@@ -1624,31 +1624,41 @@ def publish_kenya_staged_queue():
 
 
 def enrich_existing_kenya_job_details():
- """One-off, source-grounded repair of already published Kenya listings."""
+ """Fill missing job duties/requirements only from source text already saved in the discovery queue."""
  if not BASE or not KEY:
   raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for detail enrichment.")
  params=urllib.parse.urlencode({
-  "select":"id,title,company,location,category,source_url,summary,responsibilities,requirements",
+  "select":"id,title,company,location,category,source_url,summary,responsibilities,requirements,created_at,expires_at",
   "country_code":"eq.KE",
   "status":"eq.published",
-  "summary":"ilike.*review the original posting*",
-  "order":"created_at.asc"
+  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
+  "source_url":"not.is.null",
+  "order":"created_at.asc",
+  "limit":"1000"
  })
  request=urllib.request.Request(TABLE+"?"+params,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"})
  with urllib.request.urlopen(request,timeout=60) as response:
-  jobs=json.loads(response.read())
- if not isinstance(jobs,list):
+  all_jobs=json.loads(response.read())
+ if not isinstance(all_jobs,list):
   raise RuntimeError("Existing-job detail query returned an unexpected response.")
+ jobs=[
+  row for row in all_jobs
+  if not row.get("responsibilities") or not row.get("requirements")
+  or not str(row.get("summary") or "").strip()
+  or len(str(row.get("summary") or "").strip())<80
+  or "review the original posting" in str(row.get("summary") or "").lower()
+  or "job listing in kenya" in str(row.get("summary") or "").lower()
+ ]
  if not jobs:
-  print("DETAIL ENRICHMENT COMPLETE | no generic Kenya summaries remain")
+  print("DETAIL ENRICHMENT COMPLETE | no active source-backed Kenya jobs need repair")
   return
  queue_by_url={}
  urls=[str(row.get("source_url") or "").strip() for row in jobs]
- urls=[url for url in dict.fromkeys(urls) if url.startswith("https://")]
+ urls=[url for url in dict.fromkeys(url) if url.startswith("https://")]
  for offset in range(0,len(urls),30):
   batch=urls[offset:offset+30]
   filter_value="("+",".join(json.dumps(url,ensure_ascii=False) for url in batch)+")"
-  query=urllib.parse.urlencode({"select":"source_url,source_name,payload","source_url":"in."+filter_value})
+  query=urllib.parse.urlencode({"select":"source_url,source_name,discovered_title,payload","source_url":"in."+filter_value})
   queue_request=urllib.request.Request(QUEUE_TABLE+"?"+query,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"})
   with urllib.request.urlopen(queue_request,timeout=60) as response:
    queue_rows=json.loads(response.read())
@@ -1660,53 +1670,72 @@ def enrich_existing_kenya_job_details():
  if not market:
   raise RuntimeError("Kenya is missing from country-catalog.json.")
  repaired=skipped=failed=0
- print("DETAIL ENRICHMENT START | published Kenya vacancies needing source-based summaries:",len(jobs))
+ duties_added=requirements_added=summaries_added=0
+ stop_words={"about","above","after","also","and","are","as","at","been","being","below","between","both","but","by","can","candidate","candidates","could","day","days","does","during","each","for","from","further","have","having","into","its","job","jobs","must","not","other","our","over","position","positions","role","roles","should","such","than","that","the","their","them","then","there","these","they","this","those","through","to","under","upon","use","using","was","were","which","while","who","will","with","within","work","working","would","you","your"}
+ def clean_items(value,page_text):
+  if not isinstance(value,list):
+   return []
+  source_words=set(re.findall(r"[a-z0-9]{4,}",page_text.lower()))
+  cleaned=[]
+  seen=set()
+  for item in value:
+   item=re.sub(r"\\s+"," ",str(item or "")).strip(" \\t\\r\\n-•")
+   if len(item)<12:
+    continue
+   item=item[:420]
+   words={word for word in re.findall(r"[a-z0-9]{4,}",item.lower()) if word not in stop_words}
+   # Require meaningful overlap with the saved source advert before accepting a rewritten fact.
+   if len(words & source_words)<2:
+    continue
+   key=item.casefold()
+   if key not in seen:
+    seen.add(key)
+    cleaned.append(item)
+   if len(cleaned)>=8:
+    break
+  return cleaned
+ print("DETAIL ENRICHMENT START | published source-backed Kenya jobs needing missing fields:",len(jobs))
  for index,row in enumerate(jobs,1):
   source_url=str(row.get("source_url") or "").strip()
   queue_row=queue_by_url.get(source_url,{})
   payload=queue_row.get("payload") if isinstance(queue_row.get("payload"),dict) else {}
-  page_text=str(payload.get("page_text") or "").strip()
-  if len(page_text)<120:
-   print("DETAIL ENRICHMENT SKIP | source text unavailable |",row.get("title"),source_url)
+  page_text=re.sub(r"\\s+"," ",str(payload.get("page_text") or "")).strip()
+  if len(page_text)<250:
+   print("DETAIL ENRICHMENT SKIP | insufficient saved original source text |",row.get("title"),source_url)
    skipped+=1
    continue
   try:
    extracted=ai_extract(str(row.get("title") or ""),source_url,page_text,market,[])
    if not isinstance(extracted,dict):
     raise RuntimeError("AI extraction returned an invalid object.")
-   summary=re.sub(r"\s+"," ",str(extracted.get("summary") or "")).strip()
-   if len(summary)<35 or "review the original posting for the complete role details" in summary.lower():
-    raise RuntimeError("AI did not produce a role-specific summary.")
-   summary=summary[:220]
-   def clean_items(value):
-    if not isinstance(value,list):
-     return []
-    cleaned=[]
-    seen=set()
-    for item in value:
-     item=re.sub(r"\s+"," ",str(item or "")).strip(" \t\r\n-•")
-     if len(item)<12:
-      continue
-     item=item[:420]
-     key=item.casefold()
-     if key not in seen:
-      seen.add(key)
-      cleaned.append(item)
-     if len(cleaned)>=8:
-      break
-    return cleaned
-   responsibilities=clean_items(extracted.get("responsibilities"))
-   requirements=clean_items(extracted.get("requirements"))
-   patch={"summary":summary,"responsibilities":responsibilities,"requirements":requirements}
+   current_responsibilities=row.get("responsibilities") if isinstance(row.get("responsibilities"),list) else []
+   current_requirements=row.get("requirements") if isinstance(row.get("requirements"),list) else []
+   source_responsibilities=clean_items(extracted.get("responsibilities"),page_text)
+   source_requirements=clean_items(extracted.get("requirements"),page_text)
+   patch={}
+   if not current_responsibilities and source_responsibilities:
+    patch["responsibilities"]=source_responsibilities
+   if not current_requirements and source_requirements:
+    patch["requirements"]=source_requirements
+   current_summary=re.sub(r"\\s+"," ",str(row.get("summary") or "")).strip()
+   needs_summary=(len(current_summary)<80 or "review the original posting" in current_summary.lower() or "job listing in kenya" in current_summary.lower())
+   source_summary=re.sub(r"\\s+"," ",str(extracted.get("summary") or "")).strip()
+   if needs_summary and 35<=len(source_summary)<=220 and "review the original posting" not in source_summary.lower() and "job listing in kenya" not in source_summary.lower():
+    patch["summary"]=source_summary
+   if not patch:
+    skipped+=1
+    print("DETAIL ENRICHMENT SKIP | no source-supported missing facts extracted |",row.get("title"),"| duties",len(source_responsibilities),"| requirements",len(source_requirements))
+    continue
    patch_kenya_job_row(row,patch)
    repaired+=1
-   print("DETAIL ENRICHED",index,"/",len(jobs),"|",row.get("title"),"| duties",len(responsibilities),"| requirements",len(requirements))
+   if "responsibilities" in patch:duties_added+=len(patch["responsibilities"])
+   if "requirements" in patch:requirements_added+=len(patch["requirements"])
+   if "summary" in patch:summaries_added+=1
+   print("DETAIL ENRICHED",index,"/",len(jobs),"|",row.get("title"),"| added duties",len(patch.get("responsibilities",[])),"| added requirements",len(patch.get("requirements",[])),"| summary",("updated" if "summary" in patch else "kept"))
   except Exception as error:
    failed+=1
    print("DETAIL ENRICHMENT FAILED",row.get("title"),str(error)[:200])
- print("DETAIL ENRICHMENT COMPLETE | repaired="+str(repaired)+" | skipped="+str(skipped)+" | failed="+str(failed))
-
-
+ print("DETAIL ENRICHMENT COMPLETE | repaired_jobs="+str(repaired)+" | duties_added="+str(duties_added)+" | requirements_added="+str(requirements_added)+" | summaries_updated="+str(summaries_added)+" | skipped="+str(skipped)+" | failed="+str(failed))
 
 def _indexing_plain_text(value):
  parser=KenyaSourcePageParser()
