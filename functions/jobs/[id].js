@@ -156,11 +156,16 @@ function pageJsonLd(job) {
     Array.isArray(job.requirements) ? job.requirements.join(" ") : ""
   ].join(" ").toLowerCase();
   const hasUnconfirmedDetails = /\b(not yet confirmed|not yet been confirmed|not been confirmed|not yet supplied|not yet been supplied|not been supplied|to be confirmed|not yet provided|not yet been provided|not been provided|did not include|not included|not stated)\b/.test(completenessText);
-  const sourcePostedDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
+  const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const directEmployerSubmission = sourceType === "manual" && (ownerType === "employer" || ownerType === "government");
+  // A direct employer submission is first published on Casual Jobs itself, so its
+  // platform created_at is the truthful datePosted when no external source date exists.
+  const postingDateValue = job.source_posted_at || (directEmployerSubmission ? job.created_at : null);
+  const sourcePostedDate = postingDateValue ? new Date(postingDateValue) : null;
   const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
-  const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
-  const traceableSource = Boolean(job.source_verified && /^https:\/\//i.test(String(job.source_url || "")));
+  const traceableSource = Boolean(job.source_verified && (/^https:\/\//i.test(String(job.source_url || "")) || directEmployerSubmission));
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
   const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()) && !unconfirmedRecruiterWorkLocation(job));
   const jobPostingReady = Boolean(
