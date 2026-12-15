@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -24,16 +25,12 @@ INITIAL_IMPORT_LIMIT = 10
 DAILY_SCAN_LIMIT = int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50"))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
-IMPORTLY_API = "https://api.importly.io"
-IMPORTLY_API_KEY = os.getenv("IMPORTLY_API_KEY", "").strip()
-IMPORTLY_MAX_COST_USD = float(os.getenv("IMPORTLY_MAX_COST_PER_VIDEO_USD", "0.30"))
-IMPORTLY_POLL_SECONDS = 5
-IMPORTLY_JOB_TIMEOUT = 2700
-IMPORTLY_HEADERS = {
-    "Authorization": "Bearer " + IMPORTLY_API_KEY,
-    "Content-Type": "application/json",
-}
-VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+YOUTUBE_COOKIE_ARGS: list[str] = []
+YOUTUBE_EXTRACTOR_ARGS = [
+    "--extractor-args",
+    os.getenv("YOUTUBE_EXTRACTOR_ARGS", "youtube:player-client=mweb,web_safari,tv"),
+]
+VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
 REST_HEADERS = {
     "apikey": SUPABASE_SERVICE_ROLE_KEY,
@@ -87,73 +84,41 @@ def edge_post(payload: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def run_json(command: list[str], timeout: int = 180) -> dict[str, Any]:
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "Command failed").strip()
+        raise RuntimeError(detail[-1200:])
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Could not read downloader metadata: " + str(exc)) from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("Downloader returned an unexpected metadata object.")
+    return payload
+
+
 def stable_channel_id(channel_url: str) -> str:
     return "yt_" + hashlib.sha256(channel_url.encode("utf-8")).hexdigest()[:24]
 
 
-def importly_data(response: requests.Response, context: str) -> dict[str, Any]:
-    try:
-        body = response.json()
-    except ValueError as exc:
-        raise RuntimeError(context + " returned an unreadable response.") from exc
-    if not response.ok or body.get("success") is not True:
-        code = str(body.get("code") or response.status_code)
-        message = str(body.get("error") or body.get("message") or "Request failed.")
-        raise RuntimeError(context + " failed (" + code + "): " + message)
-    data = body.get("data")
-    if not isinstance(data, dict):
-        raise RuntimeError(context + " returned an unexpected response.")
-    return data
-
-
-def poll_importly_job(endpoint: str, job_id: str) -> dict[str, Any]:
-    deadline = time.monotonic() + IMPORTLY_JOB_TIMEOUT
-    while time.monotonic() < deadline:
-        time.sleep(IMPORTLY_POLL_SECONDS)
-        response = requests.get(
-            IMPORTLY_API + endpoint,
-            headers=IMPORTLY_HEADERS,
-            params={"id": job_id},
-            timeout=REQUEST_TIMEOUT,
-        )
-        data = importly_data(response, "Importly job status")
-        status = str(data.get("status") or "").lower()
-        if status == "completed":
-            result = data.get("result")
-            if not isinstance(result, dict):
-                raise RuntimeError("Importly completed the job without returning its result.")
-            return result
-        if status == "failed":
-            code = str(data.get("code") or "IMPORT_FAILED")
-            message = str(data.get("message") or "The media provider could not complete the job.")
-            raise RuntimeError(code + ": " + message)
-    raise TimeoutError("Importly job " + job_id + " did not finish within 15 minutes.")
-
-
 def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    # Importly accepts a channel page, not the /videos subpage URL saved by the admin UI.
-    channel_url = str(channel["channel_url"]).strip().rstrip("/")
-    if channel_url.lower().endswith("/videos"):
-        channel_url = channel_url[:-7].rstrip("/")
-    response = requests.post(
-        IMPORTLY_API + "/collection",
-        headers=IMPORTLY_HEADERS,
-        json={"url": channel_url, "limit": min(max(int(limit), 1), 200)},
-        timeout=REQUEST_TIMEOUT,
-    )
-    data = importly_data(response, "Importly channel listing")
-    job_id = str(data.get("jobId") or "").strip()
-    if not job_id:
-        if data.get("status") == "completed" and isinstance(data.get("result"), dict):
-            result = data["result"]
-        else:
-            raise RuntimeError("Importly did not return a channel-list job ID.")
-    else:
-        result = poll_importly_job("/collection/status", job_id)
-
-    collection = result.get("collection") if isinstance(result.get("collection"), dict) else {}
-    entries = result.get("items") if isinstance(result.get("items"), list) else []
-    return collection, [entry for entry in entries if isinstance(entry, dict)]
+    payload = run_json([
+        "yt-dlp",
+        *YOUTUBE_COOKIE_ARGS,
+        *YOUTUBE_EXTRACTOR_ARGS,
+        "--no-warnings",
+        "--ignore-errors",
+        "--flat-playlist",
+        "--skip-download",
+        "--dump-single-json",
+        "--playlist-end",
+        str(limit),
+        channel["channel_url"],
+    ], timeout=240)
+    entries = payload.get("entries") or []
+    videos = [entry for entry in entries if isinstance(entry, dict) and entry.get("id")]
+    return payload, videos
 
 
 def existing_video_ids(video_ids: list[str]) -> set[str]:
@@ -170,51 +135,30 @@ def existing_video_ids(video_ids: list[str]) -> set[str]:
     return {str(row["source_video_id"]) for row in rows if row.get("source_video_id")}
 
 
-def download_with_importly(video_url: str, video_id: str, workdir: Path) -> tuple[dict[str, Any], Path]:
-    request_body = {
-        "url": video_url,
-        "videoQuality": "720p",
-        "compatibleCodecs": True,
-        "maxCostDollars": IMPORTLY_MAX_COST_USD,
-    }
-    response = requests.post(
-        IMPORTLY_API + "/import",
-        headers=IMPORTLY_HEADERS,
-        json=request_body,
-        timeout=REQUEST_TIMEOUT,
-    )
-    data = importly_data(response, "Importly video download")
-    job_id = str(data.get("jobId") or "").strip()
-    if not job_id:
-        if data.get("status") == "completed" and isinstance(data.get("result"), dict):
-            result = data["result"]
-        else:
-            raise RuntimeError("Importly did not return a video-download job ID.")
-    else:
-        result = poll_importly_job("/import/status", job_id)
+def get_video_details(video_url: str) -> dict[str, Any]:
+    return run_json([
+        "yt-dlp", *YOUTUBE_COOKIE_ARGS, *YOUTUBE_EXTRACTOR_ARGS, "--no-warnings", "--no-playlist", "--skip-download",
+        "--dump-single-json", video_url,
+    ], timeout=180)
 
-    media_url = str(result.get("mediaUrl") or "").strip()
-    if not media_url or not media_url.startswith("https://"):
-        raise RuntimeError("Importly completed without providing a secure MP4 download link.")
-    mime_type = str(result.get("mimeType") or "").lower()
-    if mime_type and mime_type != "video/mp4":
-        raise RuntimeError("Importly returned " + mime_type + " instead of an MP4 file.")
 
-    destination = workdir / (video_id + "-importly.mp4")
-    total_bytes = 0
-    with requests.get(media_url, stream=True, timeout=(60, 900)) as media:
-        media.raise_for_status()
-        with destination.open("wb") as output:
-            for chunk in media.iter_content(chunk_size=1024 * 1024):
-                if not chunk:
-                    continue
-                output.write(chunk)
-                total_bytes += len(chunk)
-    if total_bytes < 1024:
-        raise RuntimeError("The downloaded MP4 was empty or incomplete.")
-    if result.get("fileSizeBytes") and total_bytes < int(result["fileSizeBytes"]) * 0.98:
-        raise RuntimeError("The downloaded MP4 was smaller than Importly's reported file size.")
-    return result, destination
+def download_video(video_url: str, video_id: str, workdir: Path) -> Path:
+    output_template = str(workdir / (video_id + ".%(ext)s"))
+    subprocess.run([
+        "yt-dlp", *YOUTUBE_COOKIE_ARGS, *YOUTUBE_EXTRACTOR_ARGS, "--no-warnings", "--no-playlist",
+        "--format", "bv*+ba/b",
+        "--merge-output-format", "mkv",
+        "--output", output_template,
+        video_url,
+    ], check=True, timeout=5400, capture_output=True, text=True)
+    candidates = [
+        path for path in workdir.glob(video_id + ".*")
+        if path.is_file() and path.suffix.lower() not in (".json", ".part", ".ytdl")
+    ]
+    if not candidates:
+        raise RuntimeError("yt-dlp completed but no downloaded video file was found.")
+    return max(candidates, key=lambda path: path.stat().st_size)
+
 
 def make_fast_start_mp4(source: Path, destination: Path) -> None:
     probe = subprocess.run([
@@ -352,54 +296,58 @@ def import_one_video(
 ) -> bool:
     video_id = str(entry.get("id") or "").strip()
     if not VIDEO_ID_RE.fullmatch(video_id):
-        log("Skipping a channel entry with an invalid YouTube video ID.")
-        return False
-    if entry.get("isLive") is True:
-        log("Skipping live video " + video_id + " until its stream has ended.")
+        log("Skipping a channel entry with an invalid video ID.")
         return False
 
-    source_url = str(entry.get("url") or ("https://www.youtube.com/watch?v=" + video_id)).strip()
-    if not source_url.startswith("https://www.youtube.com/"):
-        source_url = "https://www.youtube.com/watch?v=" + video_id
+    source_url = "https://www.youtube.com/watch?v=" + video_id
+    details = get_video_details(source_url)
+    availability = str(details.get("availability") or "").lower()
+    live_status = str(details.get("live_status") or "").lower()
+    if availability in {"private", "needs_auth", "subscriber_only", "premium_only", "needs_subscription"}:
+        log("Skipping unavailable or restricted video " + video_id)
+        return False
+    if live_status in {"is_live", "is_upcoming"} or details.get("is_live") is True:
+        log("Skipping live/upcoming stream " + video_id)
+        return False
+
+    title = str(details.get("title") or entry.get("title") or "AI learning video").strip()
+    description = str(details.get("description") or "").strip()
+    video_channel_name = str(details.get("channel") or details.get("uploader") or channel_name).strip()
+    # Prefer the creator's actual highest-resolution YouTube video thumbnail.
+    # Only use YouTube's image CDN; fall back to its standard hq thumbnail.
+    thumbnail_candidates = []
+    if details.get("thumbnail"):
+        thumbnail_candidates.append(details["thumbnail"])
+    for item in details.get("thumbnails") or []:
+        if isinstance(item, dict) and item.get("url"):
+            thumbnail_candidates.append(item["url"])
+    thumbnail_url = ""
+    for candidate in reversed(thumbnail_candidates):
+        try:
+            from urllib.parse import urlparse
+            parsed = urlparse(str(candidate))
+            if parsed.scheme == "https" and parsed.hostname == "i.ytimg.com" and parsed.path.startswith("/vi/"):
+                thumbnail_url = str(candidate)
+                break
+        except Exception:
+            continue
+    if not thumbnail_url:
+        thumbnail_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
+    title = title[:140] if len(title) >= 3 else ("AI learning video " + video_id)
+    description = description[:4000]
 
     with tempfile.TemporaryDirectory(prefix=video_id + "-", dir=str(workdir)) as video_temp:
         video_dir = Path(video_temp)
-        details, downloaded = download_with_importly(source_url, video_id, video_dir)
-
-        title = str(details.get("title") or entry.get("title") or ("AI learning video " + video_id)).strip()
-        title = title[:140] if len(title) >= 3 else ("AI learning video " + video_id)
-        description = str(entry.get("description") or "").strip()[:4000]
-        video_channel_name = str(
-            entry.get("uploader") or entry.get("channel") or channel_name
-        ).strip() or channel_name
-
-        # Keep the creator's original YouTube thumbnail for the card and the poster.
-        thumbnail_url = str(details.get("thumbnailUrl") or "").strip()
-        try:
-            from urllib.parse import urlparse
-            parsed = urlparse(thumbnail_url)
-            if not (
-                parsed.scheme == "https"
-                and parsed.hostname == "i.ytimg.com"
-                and parsed.path.startswith("/vi/" + video_id + "/")
-            ):
-                thumbnail_url = ""
-        except Exception:
-            thumbnail_url = ""
-        if not thumbnail_url:
-            thumbnail_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
-
+        downloaded = download_video(source_url, video_id, video_dir)
         mp4_path = video_dir / (video_id + "-web.mp4")
         make_fast_start_mp4(downloaded, mp4_path)
         upload_to_library(
             mp4_path, title, description, str(channel["category"]),
-            video_id, channel_id, video_channel_name, source_url, thumbnail_url,
+            video_id, channel_id, video_channel_name or channel_name, source_url, thumbnail_url,
         )
-
-        cost = details.get("costInDollars")
-        cost_note = (" (download cost $" + format(float(cost), ".3f") + ")") if cost is not None else ""
-        log("Published to R2: " + title + cost_note)
+    log("Published: " + title)
     return True
+
 
 def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
     channel_id = str(channel.get("channel_id") or "").strip()
@@ -407,28 +355,26 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
     initial_done = channel.get("initial_import_complete") is True
     scan_limit = DAILY_SCAN_LIMIT if initial_done else INITIAL_IMPORT_LIMIT
     channel_url = str(channel["channel_url"])
-    log("Checking " + (channel_name or channel_url) + " via Importly's public channel listing (up to " + str(scan_limit) + ").")
+    log("Checking " + (channel_name or channel_url) + " (scan up to " + str(scan_limit) + " videos)")
 
     try:
-        collection, entries = discover_channel(channel, scan_limit)
+        channel_info, entries = discover_channel(channel, scan_limit)
         channel_id = (
-            channel_id
-            or str(collection.get("id") or "").strip()
+            str(channel_info.get("channel_id") or "").strip()
+            or next((str(item.get("channel_id") or "").strip() for item in entries if item.get("channel_id")), "")
+            or channel_id
             or stable_channel_id(channel_url)
         )
         channel_name = (
-            str(collection.get("uploader") or collection.get("title") or "").strip()
+            str(channel_info.get("channel") or channel_info.get("uploader") or "").strip()
+            or next((str(item.get("channel") or item.get("uploader") or "").strip() for item in entries if item.get("channel") or item.get("uploader")), "")
             or channel_name
             or channel_url
         )
-        valid_entries = [
-            item for item in entries
-            if VIDEO_ID_RE.fullmatch(str(item.get("id") or ""))
-            and item.get("isCollection") is not True
-        ][:scan_limit]
+        valid_entries = [item for item in entries if VIDEO_ID_RE.fullmatch(str(item.get("id") or ""))]
         known = existing_video_ids([str(item["id"]) for item in valid_entries])
         fresh = [item for item in valid_entries if str(item["id"]) not in known]
-        log("Channel listing returned " + str(len(valid_entries)) + " videos; " + str(len(known)) + " already in R2; " + str(len(fresh)) + " new.")
+        log("Found " + str(len(valid_entries)) + " videos; " + str(len(known)) + " already imported; " + str(len(fresh)) + " new.")
 
         published = 0
         failures: list[str] = []
@@ -437,7 +383,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             for index, entry in enumerate(fresh, start=1):
                 video_id = str(entry["id"])
                 try:
-                    log("Downloading and uploading " + str(index) + "/" + str(len(fresh)) + ": " + video_id)
+                    log("Importing " + str(index) + "/" + str(len(fresh)) + ": " + video_id)
                     if import_one_video(entry, channel, channel_id, channel_name, workdir):
                         published += 1
                 except Exception as exc:
@@ -454,7 +400,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             "last_error": status_error,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         })
-        log("Channel complete: " + str(published) + " videos downloaded and published to R2.")
+        log("Channel complete: " + str(published) + " videos imported.")
         return published, len(failures)
     except Exception as exc:
         message = str(exc).replace("\n", " ")[:500]
@@ -466,12 +412,54 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         })
         return 0, 1
 
+
 def main() -> None:
+    global YOUTUBE_COOKIE_ARGS
+
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in GitHub Actions secrets.")
-    if not IMPORTLY_API_KEY:
-        raise RuntimeError("Add the IMPORTLY_API_KEY GitHub Actions secret. Importly provides $3 trial credit without a card.")
 
+    encoded_cookies = os.getenv("YOUTUBE_COOKIES_BASE64", "").strip()
+    if encoded_cookies:
+        try:
+            cookie_bytes = base64.b64decode(encoded_cookies, validate=True)
+            cookie_text = cookie_bytes.decode("utf-8-sig")
+        except Exception as exc:
+            raise RuntimeError("YOUTUBE_COOKIES_BASE64 is not valid base64-encoded UTF-8 cookie data.") from exc
+
+        cookie_lines = cookie_text.splitlines()
+        if not cookie_lines or not cookie_lines[0].startswith("#"):
+            raise RuntimeError("The YouTube cookie file must be in Netscape format.")
+        # Keep only YouTube/Google authentication domains; never log cookie values.
+        safe_cookie_lines = [cookie_lines[0]]
+        for line in cookie_lines[1:]:
+            if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
+                continue
+            fields = line.split("\t")
+            if len(fields) < 7:
+                continue
+            domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
+            if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
+                safe_cookie_lines.append(line)
+        if len(safe_cookie_lines) < 2:
+            raise RuntimeError("The cookie file contains no YouTube or Google sign-in cookies.")
+        with tempfile.TemporaryDirectory(prefix="youtube-auth-") as auth_dir:
+            cookie_path = Path(auth_dir) / "youtube-cookies.txt"
+            cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
+            try:
+                cookie_path.chmod(0o600)
+            except OSError:
+                pass
+            YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
+            log("Using the optional YouTube session cookie secret.")
+            run_imports()
+            return
+
+    log("No browser cookies supplied; using the free BgUtils proof-of-origin token provider.")
+    run_imports()
+
+
+def run_imports() -> None:
     channels = rest_get(
         "youtube_channel_sources",
         {"select": "*", "is_active": "eq.true", "order": "created_at.asc"},
@@ -489,11 +477,9 @@ def main() -> None:
         total_imported += imported
         total_errors += errors
 
-    log("Run finished: " + str(total_imported) + " MP4 files uploaded to R2; " + str(total_errors) + " errors.")
+    log("Run finished: " + str(total_imported) + " videos imported; " + str(total_errors) + " video/channel errors.")
     if total_errors:
         raise SystemExit(1)
-
-
 
 
 if __name__ == "__main__":
