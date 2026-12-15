@@ -25,10 +25,6 @@ let localApplications=readStore(STORAGE_APPLICATIONS,[]);
 let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null,pendingPhoneSetupReturnJobId=null;
 let presenceHeartbeatTimer=null;
 let visitorHeartbeatTimer=null,visitorIdCache=null;
-const ADSTERRA_NATIVE_SRC="https://bauval.org/21/25639200a555a279c7d9cc80851e2df0";
-const ADSTERRA_NATIVE_CONTAINER_ID="container-25639200a555a279c7d9cc80851e2df0";
-let adsterraNativeSlot=document.getElementById("adsterraNativeBanner")||null;
-let adsterraNativeScriptRequested=Boolean(adsterraNativeSlot&&adsterraNativeSlot.querySelector('script[src="'+ADSTERRA_NATIVE_SRC+'"]'));
 let aiHasAccess=false,aiSessionId=null,aiMatches=[],aiMasterCv=null;
 const $=id=>document.getElementById(id);
 const detailModal=$("detailModal"),postModal=$("postModal"),authModal=$("authModal"),dashboardModal=$("dashboardModal"),aiCareerModal=$("aiCareerModal");
@@ -250,31 +246,7 @@ const PINNED_LEARNING_CARD = '<a class="job-card pinned-learning-card" href="/ai
 function renderStats(){ $("statJobs").textContent=String(jobs.length).padStart(2,"0");$("statRemote").textContent=String(jobs.filter(j=>j.remote).length).padStart(2,"0");$("countFull").textContent=jobs.filter(j=>j.type==="Full-time").length;$("countPart").textContent=jobs.filter(j=>j.type==="Part-time").length;$("countContract").textContent=jobs.filter(j=>j.type==="Contract").length;$("countTbc").textContent=jobs.filter(j=>j.type==="To be confirmed").length;}
 function renderChips(){const f=searchFilters(),chips=[];if(f.term)chips.push(["term",f.term]);if(f.location)chips.push(["location",f.location]);if(f.category!=="all")chips.push(["category",f.category]);f.types.forEach(t=>chips.push(["type:"+t,t]));if(f.remote)chips.push(["remote","Remote only"]);$("activeFilters").innerHTML=chips.map(([k,v])=>'<span class="filter-chip">'+esc(v)+'<button type="button" data-remove-filter="'+esc(k)+'" aria-label="Remove '+esc(v)+' filter">×</button></span>').join("");}
 function syncSaved(){const saved=new Set(readStore(STORAGE_SAVED,[]));document.querySelectorAll("[data-save-job]").forEach(b=>{const yes=saved.has(b.dataset.saveJob);b.classList.toggle("saved",yes);b.textContent=yes?"♥":"♡";b.setAttribute("aria-label",yes?"Remove saved job":"Save job");});}
-function ensureAdsterraNativeSlot(){
-  const listNode=$("jobList");
-  if(!listNode)return;
-  const jobCards=listNode.querySelectorAll("article[data-job-card]");
-  if(jobCards.length<4)return;
-  if(!adsterraNativeSlot){
-    adsterraNativeSlot=document.createElement("aside");
-    adsterraNativeSlot.className="adsterra-native-slot";
-    adsterraNativeSlot.id="adsterraNativeBanner";
-    adsterraNativeSlot.setAttribute("aria-label","Advertisement");
-    adsterraNativeSlot.innerHTML='<span class="adsterra-native-label">ADVERTISEMENT</span><div id="'+ADSTERRA_NATIVE_CONTAINER_ID+'"></div>';
-  }
-  jobCards[3].after(adsterraNativeSlot);
-  if(!adsterraNativeScriptRequested){
-    const script=document.createElement("script");
-    script.async=true;
-    script.setAttribute("fetchpriority","high");
-    script.setAttribute("data-cfasync","false");
-    script.src=ADSTERRA_NATIVE_SRC;
-    const container=adsterraNativeSlot.querySelector("#"+ADSTERRA_NATIVE_CONTAINER_ID);
-    adsterraNativeSlot.insertBefore(script,container);
-    adsterraNativeScriptRequested=true;
-  }
-}
-function renderJobs(){const list=filteredJobs();const visible=list.slice(0,visibleJobCount);$("resultsCount").textContent=list.length+" "+(list.length===1?"job":"jobs");$("jobList").innerHTML=PINNED_LEARNING_CARD+visible.map(card).join("")+(list.length>visible.length?'<div class="job-list-more"><button class="button button-outline" type="button" data-load-more-jobs>Load '+Math.min(30,list.length-visible.length)+' more jobs</button><span>Showing '+visible.length+' of '+list.length+' opportunities</span></div>':"");ensureAdsterraNativeSlot();$("jobList").hidden=false;$("emptyState").hidden=!!list.length;renderStats();renderChips();syncSaved();if(COUNTRY_CONTEXT)applyCountryPresentation(COUNTRY_CONTEXT);}
+function renderJobs(){const list=filteredJobs();const visible=list.slice(0,visibleJobCount);$("resultsCount").textContent=list.length+" "+(list.length===1?"job":"jobs");$("jobList").innerHTML=PINNED_LEARNING_CARD+visible.map(card).join("")+(list.length>visible.length?'<div class="job-list-more"><button class="button button-outline" type="button" data-load-more-jobs>Load '+Math.min(30,list.length-visible.length)+' more jobs</button><span>Showing '+visible.length+' of '+list.length+' opportunities</span></div>':"");$("jobList").hidden=false;$("emptyState").hidden=!!list.length;renderStats();renderChips();syncSaved();if(COUNTRY_CONTEXT)applyCountryPresentation(COUNTRY_CONTEXT);}
 function clearFilters(){$("keywordInput").value="";$("locationInput").value="";$("categoryFilter").value="all";$("remoteFilter").checked=false;document.querySelectorAll('input[name="jobType"]').forEach(n=>n.checked=false);$("sortFilter").value="newest";renderJobs();}
 async function shareJob(id){const job=jobs.find(j=>String(j.id)===String(id));if(!job)return;const url=location.origin+"/jobs/"+encodeURIComponent(job.id);const data={title:job.title+" — "+job.company,text:"Check out this job opportunity on Casual Jobs.",url};try{if(navigator.share){await navigator.share(data);return;}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast("Job link copied. Share it with anyone.");return;}const field=document.createElement("textarea");field.value=url;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();toast(copied?"Job link copied. Share it with anyone.":"Could not copy the link. Please copy the page address.");}catch(error){if(error?.name!=="AbortError")toast("Unable to share this job right now.");}}
 function saveJob(id,button){const set=new Set(readStore(STORAGE_SAVED,[]));if(set.has(id)){set.delete(id);toast("Removed from saved jobs.");}else{set.add(id);toast("Job saved on this device.");}writeStore(STORAGE_SAVED,Array.from(set));syncSaved();}
