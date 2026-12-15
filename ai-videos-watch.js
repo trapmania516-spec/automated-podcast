@@ -18,25 +18,41 @@ async function getJson(url){const r=await fetch(url,{method:"GET",headers:{apike
 function playerStatus(message){const node=$("watchPlaybackStatus");if(node)node.textContent=message||"";}
 function showVideo(v){
  const frame=$("watchYoutubePlayer");
- $("watchTitle").textContent=v.title||"AI learning video";
+ const title=String(v.title||"AI learning video").trim();
+ const description=String(v.description||"").trim()||"Watch this free practical AI tutorial from AI Money Classroom by Casual Jobs Kenya. Explore the tools, skills and workflow demonstrated in this lesson.";
+ const category=String(v.category||"AI learning").trim();
+ $("watchTitle").textContent=title;
  $("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
- $("watchDescription").textContent=v.description||"Watch this practical lesson and explore more AI learning videos.";
- document.title=(v.title||"Watch AI lesson")+" | AI Money Classroom | Casual Jobs Kenya";
- const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=v.description||"Watch this free practical AI tutorial from Casual Jobs Kenya.";
- const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.content=v.title||"AI Money Classroom video";
- const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.content=v.description||"A free practical AI learning video from Casual Jobs Kenya.";
- const ogImage=document.querySelector('meta[property="og:image"]');if(ogImage&&v.thumbnailUrl)ogImage.content=v.thumbnailUrl;
- const twitterImage=document.querySelector('meta[name="twitter:image"]');if(twitterImage&&v.thumbnailUrl)twitterImage.content=v.thumbnailUrl;
+ $("watchDescription").textContent=description;
+ const categoryNode=$("watchCategory");
+ if(categoryNode)categoryNode.textContent=category;
+ document.title=title+" | AI Money Classroom | Casual Jobs Kenya";
+ const canonical=window.location.origin+window.location.pathname;
+ const canonicalNode=document.querySelector('link[rel="canonical"]');
+ if(canonicalNode)canonicalNode.href=canonical;
+ const updateMeta=(selector,value)=>{const node=document.querySelector(selector);if(node)node.content=value;};
+ updateMeta('meta[name="description"]',description.slice(0,300));
+ updateMeta('meta[property="og:title"]',title);
+ updateMeta('meta[property="og:description"]',description.slice(0,300));
+ updateMeta('meta[property="og:url"]',canonical);
+ updateMeta('meta[property="og:type"]',"video.other");
+ updateMeta('meta[property="og:image"]',v.thumbnailUrl||"");
+ updateMeta('meta[property="og:image:alt"]',title);
+ updateMeta('meta[name="twitter:title"]',title);
+ updateMeta('meta[name="twitter:description"]',description.slice(0,300));
+ updateMeta('meta[name="twitter:image"]',v.thumbnailUrl||"");
+ updateMeta('meta[name="twitter:card"]',"summary_large_image");
  $("watchLoading").hidden=true;$("watchLayout").hidden=false;
 
  if(v.youtubeEmbedUrl){
-  player.pause();player.removeAttribute("src");player.hidden=true;frame.hidden=false;frame.src=v.youtubeEmbedUrl;
+  player.pause();
+  if(player.hasAttribute("src")){player.removeAttribute("src");player.load();}
+  player.hidden=true;frame.hidden=false;
+  if(frame.src!==v.youtubeEmbedUrl)frame.src=v.youtubeEmbedUrl;
   playerStatus("YouTube video player");
   return;
  }
  frame.hidden=true;frame.removeAttribute("src");player.hidden=false;
- player.pause();
- player.removeAttribute("src");
  player.preload="auto";player.autoplay=true;player.muted=false;player.defaultMuted=false;player.volume=1;player.playsInline=true;
  player.controls=true;
  if("fetchPriority" in player)player.fetchPriority="high";
@@ -50,7 +66,12 @@ function showVideo(v){
  player.onwaiting=()=>playerStatus("Buffering video…");
  player.onplaying=()=>playerStatus("Playing with sound.");
  player.oncanplay=()=>{if(player.paused)playerStatus("Ready. Starting playback…");};
- player.src=v.videoUrl;player.load();
+ const source=String(v.videoUrl||"");
+ if((player.getAttribute("src")||"")!==source){
+  player.pause();player.src=source;player.load();
+ }else if(player.readyState===0){
+  player.load();
+ }
  const attempt=player.play();
  if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>playerStatus("Tap Play to start with sound."));
 }
