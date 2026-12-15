@@ -137,9 +137,19 @@ jobs:
           assert "MIN_INDEXABLE_COUNTRY_JOBS = 10" in sitemap_function, "Sitemap must omit thin country feeds"
           assert "stats.count < MIN_INDEXABLE_COUNTRY_JOBS" in sitemap_function, "Country sitemap entries must meet the inventory threshold"
           assert 'last_refreshed_at' in sitemap_function, "Sitemap lastmod must reflect listing refreshes"
-          assert 'SITE_URL + "/ai-videos/</loc>' in sitemap_function and 'functions/v1/ai-learning-videos' in sitemap_function, "The AI video library and published watch pages must be included in the dynamic sitemap"
+          assert 'SITE_URL + "/ai-videos/</loc>' in sitemap_function and 'SITE_URL + "/ai-videos/learning-guide/</loc>' in sitemap_function and 'functions/v1/ai-learning-videos' in sitemap_function, "The AI video library, learning guide and published watch pages must be included in the dynamic sitemap"
           assert '"/ai-videos/watch/" + videoSlug' in sitemap_function, "Each published video must receive a unique watch URL"
+          with open("ai-videos/learning-guide/index.html", encoding="utf-8") as handle:
+              video_learning_guide = handle.read()
+          assert 'rel="canonical" href="https://casualjobskenya.co.ke/ai-videos/learning-guide/"' in video_learning_guide
+          assert 'name="robots" content="index,follow,max-image-preview:large"' in video_learning_guide
+          assert "Frequently asked questions" in video_learning_guide and "How to choose AI tools responsibly" in video_learning_guide
+          assert "/ai-videos/" in video_learning_guide and "AI Money Classroom" in video_learning_guide
           with open("ai-videos/index.html", encoding="utf-8") as handle:
+              video_library_html = handle.read()
+          assert "/ai-videos/learning-guide/" in video_library_html, "The clean video library must link to its separate learning guide"
+          assert "What can you learn in the AI Money Classroom?" not in video_library_html, "Long learning-guide content must remain off the video library page"
+
               video_library_html = handle.read()
           assert 'rel="canonical" href="https://casualjobskenya.co.ke/ai-videos/"' in video_library_html
           assert 'CollectionPage' in video_library_html and 'EducationalAudience' in video_library_html
@@ -514,7 +524,7 @@ jobs:
 
           for filename in (
               "index.html", "app.js", "featured-video.js", "ai-videos.js", "ai-videos-watch.js", "ai-videos.css", "styles.css", "config.js", "ai-model.js",
-              "ai-videos/index.html", "ai-videos/watch/index.html",
+              "ai-videos/index.html", "ai-videos/watch/index.html", "ai-videos/learning-guide/index.html",
               "2bf3c9d1044b436f84da220a4e68b05e.txt",
               "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
