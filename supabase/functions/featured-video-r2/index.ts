@@ -344,8 +344,12 @@ async function completeLearningUpload(body:any,origin:string){
     await client.send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path}));
     throw new Error("R2_VIDEO_VERIFICATION_FAILED");
   }
+  // Creator imports are staged as hidden library entries by default when the
+  // importer explicitly sends isPublished=false. Manual uploads omit the flag
+  // and retain the existing published-by-default behavior.
+  const isPublished=body.isPublished!==false;
   const {data,error}=await db.from("ai_learning_videos").insert({
-    title,description,category,storage_path:path,file_type:type,file_size:size,is_published:true,
+    title,description,category,storage_path:path,file_type:type,file_size:size,is_published:isPublished,
     source_platform:sourcePlatform,source_video_id:sourceVideoId,source_channel_id:sourceChannelId,
     source_channel_name:sourceChannelName,source_video_url:sourceVideoUrl,thumbnail_url:thumbnailUrl
   }).select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at").single();
