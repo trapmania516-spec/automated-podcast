@@ -30,6 +30,7 @@ function renderJob(job) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
   const advertiser = String(job.advertiser || "").trim();
+  const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
@@ -58,7 +59,7 @@ function renderJob(job) {
     '<div class="job-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' + ownerMarkup +
     '<p class="location">' + escapeHtml(location) + '</p>' +
-    (advertiser ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiser) + '</p>' : "") +
+    (advertiser ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiser) + (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : "") +
     '<p class="summary">' + escapeHtml(job.summary || "Review the job responsibilities and requirements before applying.") + '</p>' +
     '<div class="tags">' + tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>' +
     '<div class="card-footer"><strong>' + escapeHtml(formatSalary(job)) + '</strong><span>' +
