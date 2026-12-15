@@ -15,6 +15,7 @@
 
   let videos = [];
   let activeCategory = "all";
+  let searchText = "";
 
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -63,10 +64,13 @@
   }
 
   function filtered() {
-    const rows = videos.filter((video) =>
-      activeCategory === "all" ||
-      String(video.category || "").toLowerCase() === activeCategory.toLowerCase()
-    );
+    const rows = videos.filter((video) => {
+      const categoryMatches = activeCategory === "all" ||
+        String(video.category || "").toLowerCase() === activeCategory.toLowerCase();
+      const searchable = [video.title, video.description, video.category, video.sourceChannelName]
+        .join(" ").toLowerCase();
+      return categoryMatches && searchable.includes(searchText);
+    });
     const sort = $("videoSort")?.value || "newest";
     if (sort === "oldest") return rows.slice().reverse();
     if (sort === "title") return rows.slice().sort((a, b) => String(a.title).localeCompare(String(b.title)));
@@ -242,6 +246,17 @@
       category(button.dataset.category);
       if (compactMenu.matches) setMenuOpen(false);
     });
+  });
+  $("videoSearch")?.addEventListener("input", (event) => {
+    searchText = String(event.target.value || "").trim().toLowerCase();
+    render();
+  });
+  $("videoSearch")?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.target.value = "";
+      searchText = "";
+      render();
+    }
   });
   $("videoSort").addEventListener("change", render);
   $("clearVideoFilters").addEventListener("click", () => category("all"));
