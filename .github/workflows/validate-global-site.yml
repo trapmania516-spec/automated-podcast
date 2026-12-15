@@ -273,7 +273,7 @@ jobs:
               routes = json.load(handle)
           assert routes.get("version") == 1
           assert routes.get("include", []) == ["/*"]
-          required_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html", "/admin/*"]
+          required_exclusions = ["/*.js", "/*.css", "/*.json", "/*.svg", "/robots.txt", "/*.html", "/admin/*", "/ai-videos", "/ai-videos/*"]
           assert all(rule in routes.get("exclude", []) for rule in required_exclusions)
           assert "/*.txt" not in routes.get("exclude", [])
 
@@ -379,6 +379,7 @@ jobs:
           assert routes.get("include") == ["/*"]
           assert "/*.txt" not in routes.get("exclude", [])
           assert "/robots.txt" in routes.get("exclude", [])
+          assert "/ai-videos/*" in routes.get("exclude", []), "AI video pages must bypass the dynamic country route"
           assert "/*.js" in routes.get("exclude", []) and "/*.css" in routes.get("exclude", [])
 
           for filename in (
