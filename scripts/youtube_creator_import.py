@@ -42,7 +42,7 @@ if not INVIDIOUS_INSTANCES:
 INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCES[0]
 LAST_INVIDIOUS_INSTANCE = INVIDIOUS_INSTANCE
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
-INVIDIOUS_TIMEOUT = (15, 45)
+INVIDIOUS_TIMEOUT = (8, 15)
 INVIDIOUS_STREAM_READ_TIMEOUT = max(30, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "60")))
 MAX_TRACK_DOWNLOAD_SECONDS = max(120, int(os.getenv("YOUTUBE_STREAM_MAX_SECONDS", "600")))
 FFMPEG_TIMEOUT_SECONDS = max(300, int(os.getenv("YOUTUBE_FFMPEG_TIMEOUT_SECONDS", "1200")))
@@ -110,7 +110,7 @@ def invidious_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
     global LAST_INVIDIOUS_INSTANCE
     errors: list[str] = []
     for instance in INVIDIOUS_INSTANCES:
-        for attempt in range(2):
+        for attempt in range(1):
             try:
                 response = requests.get(
                     instance + endpoint,
@@ -403,7 +403,7 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
 
     for candidate_instance in instance_order:
         url = candidate_instance.rstrip("/") + "/latest_version?" + query
-        for attempt in range(2):
+        for attempt in range(1):
             total = 0
             try:
                 log(
@@ -414,7 +414,7 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
                     url,
                     headers=INVIDIOUS_HEADERS,
                     stream=True,
-                    timeout=(30, INVIDIOUS_STREAM_READ_TIMEOUT),
+                    timeout=(20, min(30, INVIDIOUS_STREAM_READ_TIMEOUT)),
                 ) as response:
                     if response.status_code in {429, 500, 502, 503, 504} and attempt == 0:
                         raise requests.HTTPError("temporary proxy HTTP " + str(response.status_code))
