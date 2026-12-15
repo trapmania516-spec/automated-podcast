@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import html
 import os
 import re
 import subprocess
@@ -1245,9 +1246,90 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         return 0, 1
 
 
+
+def refresh_existing_video_descriptions() -> None:
+    """Replace title-only fallback copy only when the matching source returns real description text."""
+    rows = rest_get("ai_learning_videos", {
+        "select": "id,title,description,source_video_id,source_platform,is_published",
+        "source_platform": "eq.youtube",
+        "is_published": "eq.true",
+        "limit": "1000",
+        "order": "created_at.desc",
+    })
+    candidates = []
+    for row in rows:
+        video_id = str(row.get("source_video_id") or "").strip()
+        current = str(row.get("description") or "").strip()
+        if not VIDEO_ID_RE.fullmatch(video_id):
+            continue
+        fallback = (
+            current.startswith("This lesson explores ")
+            or current.startswith("This lesson discusses ")
+            or current.startswith("The title does not identify ")
+        )
+        if fallback:
+            candidates.append(row)
+
+    if not candidates:
+        log("VIDEO DESCRIPTION ENRICHMENT | no published title-only fallback descriptions found.")
+        return
+
+    updated = skipped = unavailable = failed = 0
+    log("VIDEO DESCRIPTION ENRICHMENT START | title-only fallbacks:", len(candidates))
+
+    for index, row in enumerate(candidates, 1):
+        video_id = str(row.get("source_video_id") or "").strip()
+        title = str(row.get("title") or "").strip()
+        try:
+            details, provider = get_video_details(video_id)
+            raw = details.get("description")
+            if not isinstance(raw, str) or not raw.strip():
+                unavailable += 1
+                log("VIDEO DESCRIPTION SKIP | source has no description | " + title)
+                continue
+
+            description = html.unescape(raw)
+            description = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1>", " ", description)
+            description = re.sub(r"(?s)<[^>]+>", " ", description)
+            description = re.sub(r"https?://\S+", " ", description)
+            description = re.sub(r"\bwww\.\S+", " ", description)
+            description = re.sub(r"[ \t]+", " ", description)
+            description = re.sub(r"\n[ \t]+", "\n", description)
+            description = re.sub(r"\n{3,}", "\n\n", description).strip()
+
+            # Keep the original content details, but avoid using bare links as page copy.
+            if len(description) < 100:
+                skipped += 1
+                log("VIDEO DESCRIPTION SKIP | source description too short after link cleanup | " + title)
+                continue
+
+            description = description[:3500]
+            rest_patch("ai_learning_videos", str(row["id"]), {
+                "description": description,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            })
+            updated += 1
+            log("VIDEO DESCRIPTION UPDATED " + str(index) + "/" + str(len(candidates)) + " | " + title + " | " + str(len(description)) + " chars | " + provider)
+        except Exception as exc:
+            failed += 1
+            log("VIDEO DESCRIPTION FAILED | " + title + " | " + str(exc).replace("\n", " ")[:180])
+
+    log(
+        "VIDEO DESCRIPTION ENRICHMENT COMPLETE | updated=" + str(updated)
+        + " | no_source_description=" + str(unavailable)
+        + " | too_short=" + str(skipped)
+        + " | failed=" + str(failed)
+    )
+
+
+
 def main() -> None:
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in GitHub Actions secrets.")
+    import_mode = os.getenv("YOUTUBE_IMPORT_MODE", "import").strip().lower()
+    if import_mode == "refresh_descriptions":
+        refresh_existing_video_descriptions()
+        return
     log("Using Invidious for channel resolution, video metadata and local=true video/audio proxy downloads.")
     log("Full catalogue mode: " + ("enabled (up to " + str(CATALOGUE_SCAN_LIMIT) + " videos per creator)" if FULL_CATALOGUE_SCAN else "disabled; daily recent-upload mode applies."))
     if YOUTUBE_IMPORT_DRY_RUN:
