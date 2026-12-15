@@ -314,6 +314,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '.role-image{display:block;width:100%;height:310px;object-fit:cover;background:#e8ede5}.role-body{padding:32px}' +
     '.breadcrumbs{font-size:13px;color:#526356;margin:0 0 22px}.breadcrumbs a{color:#315b42;text-decoration:none}.breadcrumbs a:hover{text-decoration:underline}' +
     '.related-section{border-top:1px solid #e8ece6;margin-top:26px;padding-top:24px}.related-section h2{font-size:22px;margin:0 0 15px}.related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.related-grid article{background:#f7f9f5;border:1px solid #e4eae1;border-radius:12px;padding:14px}.related-grid h3{font-size:16px;margin:0 0 6px}.related-grid p{font-size:13px;color:#607163;margin:0 0 8px}.related-grid a{font-weight:700;color:#31563a;text-decoration:none}.related-all{margin:16px 0 0;font-weight:700}' +
+    '.adsterra-native-slot{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;min-height:112px;margin:22px 0;padding:12px;border:1px solid #e5e9e2;border-radius:14px;background:#fff;overflow:hidden}.adsterra-native-label{display:block;color:#788579;font:800 9px/1.3 Arial,sans-serif;letter-spacing:.14em;text-align:right}.adsterra-native-slot [id^="container-"]{display:flex;align-items:center;justify-content:center;width:100%;min-height:88px;overflow:hidden}' +
     '.eyebrow{font-size:12px;letter-spacing:1.7px;font-weight:800;color:#66816d;text-transform:uppercase}.role-body h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-1.5px;margin:10px 0 8px}' +
     '.employer{font-weight:700;color:#526b58;margin:0}.owner-note{font-size:13px;color:#68796b;margin:4px 0}.facts{display:flex;flex-wrap:wrap;gap:10px 18px;margin:20px 0;color:#425c49;font-weight:700}' +
     '.tags{display:flex;flex-wrap:wrap;gap:8px}.tag{background:#eef3ec;color:#3c5a42;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}' +
@@ -335,6 +336,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '<div class="tags">' + category + employment + remote + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
     '<p class="summary">' + escapeHtml(description) + "</p>" +
+     '<aside class="adsterra-native-slot" aria-label="Advertisement"><span class="adsterra-native-label">ADVERTISEMENT</span><script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/25639200a555a279c7d9cc80851e2df0"></script><div id="container-25639200a555a279c7d9cc80851e2df0"></div></aside>' +
     '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
     '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
     companyInfo + relatedJobsHtml(relatedJobs, countryName, countryCode) +
