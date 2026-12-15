@@ -22,6 +22,7 @@ on:
       - 'supabase/functions/admin-console/**'
       - 'index.html'
       - 'styles.css'
+      - 'dark-mode.css'
       - 'country-catalog.json'
       - 'job-source-catalog.json'
       - '_routes.json'
@@ -526,9 +527,11 @@ jobs:
           assert "/robots.txt" in routes.get("exclude", [])
           assert "/ai-videos/*" not in routes.get("exclude", []), "Dedicated AI video watch routes must reach their Pages Functions"
           assert "/*.js" in routes.get("exclude", []) and "/*.css" in routes.get("exclude", [])
+          dark_theme = (output / "dark-mode.css").read_text(encoding="utf-8")
+          assert "color-scheme:dark" in dark_theme and "Independent admin workspace" in dark_theme
 
           for filename in (
-              "index.html", "app.js", "featured-video.js", "ai-videos.js", "ai-videos-watch.js", "ai-videos.css", "styles.css", "config.js", "ai-model.js",
+              "index.html", "app.js", "featured-video.js", "ai-videos.js", "ai-videos-watch.js", "ai-videos.css", "styles.css", "dark-mode.css", "config.js", "ai-model.js",
               "ai-videos/index.html", "ai-videos/watch/index.html", "ai-videos/learning-guide/index.html",
               "2bf3c9d1044b436f84da220a4e68b05e.txt",
               "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
