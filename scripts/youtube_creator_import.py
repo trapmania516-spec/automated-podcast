@@ -29,7 +29,9 @@ REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
 INVIDIOUS_TIMEOUT = (15, 45)
-INVIDIOUS_STREAM_READ_TIMEOUT = max(45, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "120")))
+INVIDIOUS_STREAM_READ_TIMEOUT = max(30, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "60")))
+MAX_TRACK_DOWNLOAD_SECONDS = max(120, int(os.getenv("YOUTUBE_STREAM_MAX_SECONDS", "600")))
+FFMPEG_TIMEOUT_SECONDS = max(300, int(os.getenv("YOUTUBE_FFMPEG_TIMEOUT_SECONDS", "1200")))
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
 YOUTUBE_MAX_VIDEO_HEIGHT = max(144, int(os.getenv("YOUTUBE_MAX_VIDEO_HEIGHT", "480")))
@@ -374,6 +376,7 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
 
     for attempt in range(2):
         total = 0
+        started_at = time.monotonic()
         try:
             log(
                 "Requesting " + label + " stream for " + video_id
@@ -396,6 +399,12 @@ def _download_invidious_track(instance: str, video_id: str, itag: Any, destinati
                     raise RuntimeError(label + " proxy returned an error page instead of media.")
                 with destination.open("wb") as handle:
                     for chunk in response.iter_content(chunk_size=1024 * 1024):
+                        if time.monotonic() - started_at > MAX_TRACK_DOWNLOAD_SECONDS:
+                            raise RuntimeError(
+                                label + " stream exceeded the "
+                                + str(MAX_TRACK_DOWNLOAD_SECONDS // 60)
+                                + "-minute download limit; skipping this candidate."
+                            )
                         if chunk:
                             handle.write(chunk)
                             total += len(chunk)
@@ -457,6 +466,15 @@ def download_video(video_id: str, details: dict[str, Any], instance: str, workdi
             if 0 < _format_height(item) <= YOUTUBE_MAX_VIDEO_HEIGHT
         ]
         video_pool = within_limit or [min(video_formats, key=_format_height)]
+        # Prefer H.264/AVC when Invidious exposes it at the chosen resolution.
+        # This avoids expensive AV1-to-H.264 conversion and improves compatibility.
+        h264_pool = [
+            item for item in video_pool
+            if "avc1" in str(item.get("codecs") or "").lower()
+            or "h264" in str(item.get("codecs") or "").lower()
+        ]
+        if h264_pool:
+            video_pool = h264_pool
         video_format = max(video_pool, key=lambda item: (_format_height(item), _format_bitrate(item)))
 
         # Prefer an MP4/M4A audio track when the source exposes one, otherwise
@@ -551,7 +569,7 @@ def make_fast_start_mp4(video_source: Path, audio_source: Path | None, destinati
         "-map_metadata", "-1",
         str(destination),
     ])
-    subprocess.run(command, capture_output=True, text=True, check=True, timeout=5400)
+    subprocess.run(command, capture_output=True, text=True, check=True, timeout=FFMPEG_TIMEOUT_SECONDS)
     if not destination.exists() or destination.stat().st_size < 1024:
         raise RuntimeError("MP4 conversion did not produce a valid video file.")
 
