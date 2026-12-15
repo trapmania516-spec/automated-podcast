@@ -291,8 +291,12 @@ jobs:
           assert "learning-video-multipart-create" in youtube_importer
           assert "learning-video-multipart-complete" in youtube_importer
           assert "youtube_channel_sources" in youtube_importer
-          assert "YOUTUBE_COOKIES_BASE64" in youtube_importer
-          assert "YOUTUBE_EXTRACTOR_ARGS" in youtube_importer
+          assert "INVIDIOUS_INSTANCE" in youtube_importer
+          assert "/api/v1/resolveurl" in youtube_importer and "/api/v1/channels/" in youtube_importer, "Creator discovery must use Invidious channel APIs, not YouTube page scraping"
+          assert "/api/v1/videos/" in youtube_importer and "latest_version" in youtube_importer
+          assert '"local": "true"' in youtube_importer, "Media tracks must use the proven Invidious local proxy"
+          assert '"isPublished": False' in youtube_importer, "Creator imports must be staged hidden for admin review"
+          assert "yt-dlp" not in youtube_importer and "YOUTUBE_COOKIES_BASE64" not in youtube_importer
           assert "learning-video-multipart-create" in youtube_importer
           assert "thumbnail_url" in youtube_importer
           with open("ai-videos.js", encoding="utf-8") as handle:
@@ -310,13 +314,14 @@ jobs:
           with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
               youtube_workflow = handle.read()
           assert 'cron: "20 1 * * *"' in youtube_workflow
-          assert 'yt-dlp[default]==2026.12.12' in youtube_workflow
-          assert 'bgutil-ytdlp-pot-provider==2.0.2' in youtube_workflow
-          assert 'brainicism/bgutil-ytdlp-pot-provider:2.0.2' in youtube_workflow
-          assert "YOUTUBE_COOKIES_BASE64:" in youtube_workflow
+          assert 'requests==2.32.5' in youtube_workflow
+          assert 'INVIDIOUS_INSTANCE:' in youtube_workflow
+          assert 'YOUTUBE_IMPORT_DRY_RUN: "true"' in youtube_workflow
+          assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "1"' in youtube_workflow
+          assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
-          assert "ffmpeg" in youtube_workflow and "yt-dlp" in youtube_workflow
+          assert "ffmpeg" in youtube_workflow and "requests==2.32.5" in youtube_workflow
 
           assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
