@@ -88,7 +88,11 @@ class Page(HTMLParser):
 def audit(url):
     row={"url":url,"status":0,"issues":[],"error":""}
     try:
-        status,final,ctype,body=get(url)
+        page_path=urllib.parse.urlparse(url).path or "/"
+        # The homepage is geo-personalized for visitors. Googlebot gets the Kenya-first
+        # server-rendered response through the edge middleware, so test it as a crawler.
+        request_headers={"User-Agent":"Googlebot"} if page_path=="/" else None
+        status,final,ctype,body=get(url,headers=request_headers)
         row.update({"status":status,"final_url":final,"content_type":ctype})
         if "html" not in ctype.lower(): row["issues"].append("non_html_sitemap_url"); return row
         p=Page(); p.feed(body.decode("utf-8",errors="replace")); row.update(p.result())
@@ -100,7 +104,15 @@ def audit(url):
         elif not 70<=row["description_length"]<=170: row["issues"].append("description_length_review")
         if not row["canonical"]: row["issues"].append("missing_canonical")
         elif not is_local(row["canonical"]): row["issues"].append("external_or_insecure_canonical")
-        elif (urllib.parse.urlparse(row["canonical"]).path.rstrip("/") or "/")!=(urllib.parse.urlparse(url).path.rstrip("/") or "/"): row["issues"].append("canonical_mismatch")
+        else:
+            canonical_path=urllib.parse.urlparse(row["canonical"]).path.rstrip("/") or "/"
+            requested_path=urllib.parse.urlparse(url).path.rstrip("/") or "/"
+            # Root is a geo-personalized entry point; crawlers receive /ke/ as canonical.
+            expected_root_canonical=(requested_path=="/" and canonical_path=="/ke/")
+            if canonical_path!=requested_path and not expected_root_canonical:
+                row["issues"].append("canonical_mismatch")
+            elif requested_path=="/" and canonical_path!="/ke/":
+                row["issues"].append("root_geo_canonical_mismatch")
         if "noindex" in row["robots"].lower(): row["issues"].append("noindex_url_in_sitemap")
         if row["h1_count"]==0: row["issues"].append("missing_h1")
         elif row["h1_count"]>1: row["issues"].append("multiple_h1")
@@ -197,7 +209,17 @@ def main():
     with ThreadPoolExecutor(max_workers=10) as pool:
         for f in as_completed([pool.submit(audit,u) for u in urls]): rows.append(f.result())
     rows.sort(key=lambda x:x["url"])
-    tc=Counter(x.get("title","").casefold() for x in rows if x.get("title")); dc=Counter(x.get("description","").casefold() for x in rows if x.get("description"))
+    # Job detail pages legitimately repeat role titles across different vacancy IDs;
+    # video watch pages can reuse a source title. Check duplicate metadata only on
+    # indexable landing/editorial pages, not individual vacancy or video records.
+    def duplicate_check_page(row):
+        path=urllib.parse.urlparse(row["url"]).path or "/"
+        if path=="/": return False  # geo-personalized entry URL canonicalizes to /ke/
+        if re.fullmatch(r"/jobs/[0-9a-f-]{36}/?",path,re.I): return False
+        if path.startswith("/ai-videos/watch/"): return False
+        return True
+    duplicate_pages=[x for x in rows if duplicate_check_page(x)]
+    tc=Counter(x.get("title","").casefold() for x in duplicate_pages if x.get("title")); dc=Counter(x.get("description","").casefold() for x in duplicate_pages if x.get("description"))
     dup=[x for x,n in tc.items() if n>1]; dupd=[x for x,n in dc.items() if n>1]
     issues=Counter(i for r in rows for i in r.get("issues",[]))
     coverage=[]
@@ -216,7 +238,7 @@ def main():
             except urllib.error.HTTPError as e: x[field+"_http_status"]=e.code; x[field+"_final_url"]=e.geturl()
             except Exception as e: x[field+"_error"]=str(e)[:120]
         dirs.append(x)
-    critical=[r for r in rows if any(i in r.get("issues",[]) for i in ("http_error","fetch_error","noindex_url_in_sitemap","external_or_insecure_canonical","canonical_mismatch"))]
+    critical=[r for r in rows if any(i in r.get("issues",[]) for i in ("http_error","fetch_error","noindex_url_in_sitemap","external_or_insecure_canonical","canonical_mismatch","root_geo_canonical_mismatch"))]
     summary={"run_at_utc":started,"urls_audited":len(rows),"critical_issues":len(critical),"issue_counts":dict(issues),"duplicate_titles":len(dup),"duplicate_descriptions":len(dupd),"keyword_suggestions":len(keywords),"google_search_console":gsc.get("status"),"bing_webmaster":bing.get("status")}
     write_csv("page-audit.csv",rows,["url","status","final_url","title","title_length","description","description_length","canonical","robots","h1_count","h1","word_count","internal_links","jsonld_count","jsonld_invalid","issues","error"])
     write_csv("keyword-suggestions.csv",keywords,["seed","keyword","source","volume"])
