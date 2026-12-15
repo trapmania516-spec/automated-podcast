@@ -105,7 +105,8 @@ function employmentSchema(value) {
     "per diem": "PER_DIEM",
     "casual": "OTHER",
     "freelance": "CONTRACTOR",
-    "other": "OTHER"
+    "other": "OTHER",
+    "to be confirmed": "OTHER"
   };
   return types[normalized] || "";
 }
