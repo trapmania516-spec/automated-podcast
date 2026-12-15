@@ -117,7 +117,7 @@ jobs:
         run: python -m py_compile scripts/job_scout.py
 
       - name: Verify current source availability and publish unique USA jobs
-                env:
+        env:
           SCOUT_MODE: publish_usa_backfill
           SCOUT_BACKFILL_TARGET: ${{ inputs.target }}
           SCOUT_OUTPUT_DIR: scout-output
