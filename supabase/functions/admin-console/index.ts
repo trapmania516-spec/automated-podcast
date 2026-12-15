@@ -308,6 +308,150 @@ async function applicationDetail(applicationId: string, origin: string) {
   }, 200, origin);
 }
 
+
+
+const FEATURED_VIDEO_BUCKET = "featured-videos";
+const FEATURED_VIDEO_TYPES: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov"
+};
+
+async function ensureFeaturedVideoBucket() {
+  const { data, error } = await adminDb.storage.getBucket(FEATURED_VIDEO_BUCKET);
+  if (data && !error) {
+    // Remove this bucket's custom upload cap. Supabase's project/plan-wide
+    // maximum still applies independently of this bucket setting.
+    const { error: updateError } = await adminDb.storage.updateBucket(FEATURED_VIDEO_BUCKET, {
+      public: true,
+      fileSizeLimit: null,
+      allowedMimeTypes: Object.keys(FEATURED_VIDEO_TYPES)
+    });
+    if (updateError) throw updateError;
+    return;
+  }
+  const message = String(error?.message || "");
+  if (error && !/not found|does not exist|404/i.test(message)) throw error;
+  const { error: createError } = await adminDb.storage.createBucket(FEATURED_VIDEO_BUCKET, {
+    public: true,
+    allowedMimeTypes: Object.keys(FEATURED_VIDEO_TYPES)
+  });
+  if (createError && !/already exists|duplicate/i.test(String(createError.message || ""))) {
+    throw createError;
+  }
+}
+
+async function readFeaturedVideo() {
+  const { data, error } = await adminDb.from("featured_videos")
+    .select("id,title,storage_path,is_active,created_at,updated_at")
+    .eq("id", "main").maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function featuredVideoDetails(origin: string) {
+  await ensureFeaturedVideoBucket();
+  const video = await readFeaturedVideo();
+  if (!video) return json({ video: null }, 200, origin);
+  const { data } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(video.storage_path);
+  return json({
+    video: {
+      title: video.title,
+      storagePath: video.storage_path,
+      videoUrl: data.publicUrl,
+      isActive: video.is_active === true,
+      updatedAt: video.updated_at
+    },
+  }, 200, origin);
+}
+
+async function createFeaturedVideoUploadUrl(body: any, origin: string) {
+  await ensureFeaturedVideoBucket();
+  const mime = String(body.fileType || "").toLowerCase();
+  const extension = FEATURED_VIDEO_TYPES[mime];
+  const size = Number(body.fileSize || 0);
+  const title = String(body.title || "").trim();
+  if (!extension) return json({ error: "Choose an MP4, WebM or MOV video." }, 400, origin);
+  if (!Number.isFinite(size) || size < 1) {
+    return json({ error: "Select a valid video file." }, 400, origin);
+  }
+  if (title.length < 3 || title.length > 140) {
+    return json({ error: "The video title must be between 3 and 140 characters." }, 400, origin);
+  }
+  const path = "featured/" + crypto.randomUUID() + "." + extension;
+  const { data, error } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET).createSignedUploadUrl(path);
+  if (error || !data?.token) {
+    console.error("Featured video signed upload URL failed:", error?.message || "No upload token returned");
+    throw new Error("FEATURED_VIDEO_UPLOAD_URL_FAILED");
+  }
+  return json({ path, token: data.token, bucket: FEATURED_VIDEO_BUCKET }, 200, origin);
+}
+
+async function publishFeaturedVideo(body: any, origin: string) {
+  const title = String(body.title || "").trim();
+  const path = String(body.path || "");
+  if (title.length < 3 || title.length > 140) {
+    return json({ error: "The video title must be between 3 and 140 characters." }, 400, origin);
+  }
+  if (!/^featured\/[0-9a-f-]{36}\.(mp4|webm|mov)$/i.test(path)) {
+    return json({ error: "The uploaded video path is invalid." }, 400, origin);
+  }
+
+  await ensureFeaturedVideoBucket();
+  const slash = path.lastIndexOf("/");
+  const folder = path.slice(0, slash);
+  const filename = path.slice(slash + 1);
+  const { data: objects, error: listError } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET)
+    .list(folder, { limit: 100, search: filename });
+  if (listError) throw listError;
+  if (!(objects || []).some((item: any) => item.name === filename)) {
+    return json({ error: "The video upload has not completed. Please upload it again." }, 400, origin);
+  }
+
+  const previous = await readFeaturedVideo();
+  const { error } = await adminDb.from("featured_videos").upsert({
+    id: "main",
+    title,
+    storage_path: path,
+    is_active: true,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "id" });
+  if (error) throw error;
+
+  if (previous?.storage_path && previous.storage_path !== path) {
+    const { error: removeError } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET).remove([previous.storage_path]);
+    if (removeError) console.error("Previous featured video cleanup failed:", removeError.message || "Unknown storage error");
+  }
+
+  const { data: publicData } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(path);
+  return json({
+    success: true,
+    video: { title, storagePath: path, videoUrl: publicData.publicUrl, isActive: true }
+  }, 200, origin);
+}
+
+async function setFeaturedVideoActive(active: boolean, origin: string) {
+  const existing = await readFeaturedVideo();
+  if (!existing) return json({ error: "Upload a video before publishing it." }, 404, origin);
+  const { data, error } = await adminDb.from("featured_videos")
+    .update({ is_active: active, updated_at: new Date().toISOString() })
+    .eq("id", "main")
+    .select("title,storage_path,is_active,updated_at")
+    .single();
+  if (error) throw error;
+  const { data: publicData } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(data.storage_path);
+  return json({
+    success: true,
+    video: {
+      title: data.title,
+      storagePath: data.storage_path,
+      videoUrl: publicData.publicUrl,
+      isActive: data.is_active === true,
+      updatedAt: data.updated_at
+    }
+  }, 200, origin);
+}
+
 async function metrics(origin: string) {
   const today = nairobiMidnightIso();
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -455,6 +599,11 @@ Deno.serve(async (req: Request) => {
     if (credential.must_change_password === true && action !== "change-password" && action !== "logout") {
       return json({ error: "Change your temporary password before accessing dashboard data.", mustChangePassword: true }, 403, origin);
     }
+
+    if (action === "featured-video-details") return await featuredVideoDetails(origin);
+    if (action === "featured-video-upload-url") return await createFeaturedVideoUploadUrl(body, origin);
+    if (action === "featured-video-publish") return await publishFeaturedVideo(body, origin);
+    if (action === "featured-video-set-active") return await setFeaturedVideoActive(body.active === true, origin);
 
     if (action === "metrics") return await metrics(origin);
     if (action === "application-detail") {
