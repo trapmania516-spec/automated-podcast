@@ -102,56 +102,6 @@
     render();
   }
 
-  function startFeaturedVideo(video) {
-    const section = $("ytFeaturedSection");
-    const player = $("ytFeaturedPlayer");
-    if (!section || !player || !video?.videoUrl) return;
-
-    $("ytFeaturedTitle").textContent = video.title || "Featured AI money lesson";
-    $("ytFeaturedChannel").textContent = "AI Money Classroom";
-    $("ytFeaturedOpen").href = "/ai-videos/watch/?featured=1";
-
-    // Only the main featured player downloads the MP4; thumbnails stay lightweight.
-    player.pause();
-    player.removeAttribute("src");
-    player.autoplay = true;
-    player.muted = true;
-    player.defaultMuted = true;
-    player.playsInline = true;
-    player.preload = "auto";
-    player.controls = true;
-    if ("fetchPriority" in player) player.fetchPriority = "high";
-
-    try {
-      const mediaOrigin = new URL(video.videoUrl).origin;
-      if (!document.querySelector('link[rel="preconnect"][href="' + mediaOrigin + '"]')) {
-        const preconnect = document.createElement("link");
-        preconnect.rel = "preconnect";
-        preconnect.href = mediaOrigin;
-        preconnect.crossOrigin = "anonymous";
-        document.head.appendChild(preconnect);
-      }
-    } catch (_) {}
-
-    player.onerror = () => {
-      $("ytFeaturedPlaybackHint").textContent =
-        "The video file could not be decoded or reached. Check the MP4 format and R2 file.";
-    };
-    player.onplaying = () => {
-      $("ytFeaturedPlaybackHint").textContent = "Now playing. Sound is muted automatically; use the volume control to turn it on.";
-    };
-    player.src = video.videoUrl;
-    section.hidden = false;
-    player.load();
-    const playback = player.play();
-    if (playback && typeof playback.catch === "function") {
-      playback.catch(() => {
-        $("ytFeaturedPlaybackHint").textContent =
-          "Press Play to start. Autoplay is muted; use the player volume control for sound.";
-      });
-    }
-  }
-
   async function load() {
     try {
       const featuredResponse = await fetch(featuredEndpoint, {
@@ -189,7 +139,6 @@
           isFeatured: true
         };
         videos = [featuredVideo, ...videos.filter((video) => video.id !== featuredVideo.id)];
-        startFeaturedVideo(featuredVideo);
       }
 
       render();
