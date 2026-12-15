@@ -42,9 +42,82 @@
 
     @media(max-width:980px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.panels{grid-template-columns:1fr}}
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
+  
+    main{max-width:1460px;margin:30px auto;padding:0 24px 60px}
+    .admin-shell{display:grid;grid-template-columns:224px minmax(0,1fr);gap:22px;align-items:start}
+    .admin-sidebar{position:sticky;top:22px;background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px 12px;box-shadow:0 8px 25px #1b302008}
+    .sidebar-caption{padding:3px 10px 13px;color:#89938b;font-size:10px;font-weight:800;letter-spacing:.14em}
+    .admin-navigation{display:grid;gap:5px}
+    .admin-nav-link{width:100%;display:flex;align-items:center;gap:11px;border:0;border-radius:10px;background:transparent;color:#56645a;text-align:left;padding:12px 11px;font:600 13px "DM Sans",sans-serif;cursor:pointer;transition:background .15s,color .15s}
+    .admin-nav-link:hover{background:#f3f7f1;color:#172820}
+    .admin-nav-link.is-active{background:#edf5e8;color:#254b30;font-weight:800}
+    .admin-nav-link:disabled{opacity:.42;cursor:not-allowed}
+    .nav-symbol{width:22px;display:inline-grid;place-items:center;font-size:17px}
+    .sidebar-note{border-top:1px solid var(--line);margin:16px 4px 0;padding:14px 7px 2px;color:#829087;font-size:11px}
+    .admin-content{min-width:0}
+    .admin-content .page-head{align-items:center;margin:2px 0 22px}
+    .admin-content .page-head h1{font-size:clamp(27px,3.6vw,34px)}
+    .admin-view.hidden{display:none!important}
+    .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 17px}
+    .metric{min-height:126px;padding:16px}
+    .metric-value{font-size:30px}
+    .quick-panel{margin-top:16px}
+    .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px}
+    .quick-link{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+    .quick-link:hover{border-color:#b8cda9;background:#fbfdf9;transform:translateY(-1px)}
+    .quick-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#edf5e8;color:#355d37;font-size:17px}
+    .quick-link strong{font:700 13px Manrope,sans-serif}
+    .quick-link small{color:#849087;font-size:11px;line-height:1.5}
+    .quick-arrow{position:absolute;right:13px;top:17px;color:#66824a;font-size:17px}
+    .admin-view>.panel,.admin-view>.panels{margin-top:0}
+    .admin-view .panel{min-width:0}
+    .user-panels{grid-template-columns:1fr 1fr;gap:14px}
+    .security-panel{max-width:820px}
+    .security-panel .panel-head{padding:21px 24px}
+    .security-panel .panel-head h2{font-size:18px}
+    .security-icon{display:grid;place-items:center;width:38px;height:38px;background:#edf5e8;border-radius:11px;color:#355d37;font-size:18px}
+    .security-body{padding:22px 24px 25px}
+    .security-body .intro{margin:0 0 18px}
+    .security-requirement{border:1px solid #ead9a9;background:#fff8e7;color:#765a1c;border-radius:11px;padding:12px 14px;margin-bottom:16px;font-size:12px;line-height:1.55}
+    .password-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .password-form input{margin-top:0}
+    .password-form>div:nth-child(3){grid-column:1/-1}
+    .password-actions{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .password-actions .button{min-width:160px}
+    .password-actions .message{margin:0}
+    .security-footnote{max-width:820px;color:#829087;font-size:11px;line-height:1.6;margin:13px 2px}
+    .admin-content .foot{text-align:left;margin:15px 2px}
+    .admin-content .last-refresh{text-align:left;margin-top:17px}
+    @media(max-width:1100px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-grid{grid-template-columns:1fr}}
+    @media(max-width:820px){
+      main{margin:22px auto;padding:0 16px 42px}
+      .admin-shell{grid-template-columns:1fr;gap:15px}
+      .admin-sidebar{position:static;padding:10px}
+      .sidebar-caption{padding:2px 7px 8px}
+      .admin-navigation{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+      .admin-nav-link{width:auto;min-width:max-content;padding:10px 12px}
+      .sidebar-note{display:none}
+      .user-panels{grid-template-columns:1fr}
+    }
+    @media(max-width:620px){
+      .admin-content .page-head{align-items:flex-start;flex-direction:column;gap:13px}
+      .head-actions{width:100%}
+      .head-actions .button{flex:1}
+      .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .metric{padding:13px;min-height:116px}
+      .metric-value{font-size:27px}
+      .security-body{padding:17px}
+      .security-panel .panel-head{padding:17px}
+      .password-form{grid-template-columns:1fr}
+      .password-form>div:nth-child(3){grid-column:auto}
+      .password-actions{grid-column:auto;align-items:flex-start;flex-direction:column}
+      .password-actions .button{width:100%}
+      .quick-grid{padding:11px}
+    }
+
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=creator-video-review-20261215-1"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=admin-workspace-20261215-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -71,54 +144,101 @@
     </section>
 
     <section id="dashboardPanel" class="hidden">
-      <div class="page-head">
-        <div><div class="eyebrow">Casual Jobs · operations overview</div><h1>Admin dashboard</h1><p>Accounts, applications and live signed-in activity.</p></div>
-        <div class="head-actions"><button id="refreshButton" class="button button-primary" type="button">↻ Refresh data</button></div>
+      <div class="admin-shell">
+        <aside class="admin-sidebar" aria-label="Admin workspace navigation">
+          <div class="sidebar-caption">WORKSPACE</div>
+          <nav id="adminNavigation" class="admin-navigation">
+            <button class="admin-nav-link is-active" type="button" data-admin-view="overview"><span class="nav-symbol">⌂</span><span>Overview</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="applications"><span class="nav-symbol">▤</span><span>Applications</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="users"><span class="nav-symbol">♙</span><span>Users</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="videos"><span class="nav-symbol">▶</span><span>Video review</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="security"><span class="nav-symbol">⚙</span><span>Account security</span></button>
+          </nav>
+          <div class="sidebar-note"><span class="live-dot"></span>Private admin workspace</div>
+        </aside>
+
+        <div class="admin-content">
+          <div class="page-head">
+            <div>
+              <div id="adminViewEyebrow" class="eyebrow">Casual Jobs · operations overview</div>
+              <h1 id="adminViewTitle">Overview</h1>
+              <p id="adminViewDescription">A clear view of site activity and the work that needs attention.</p>
+            </div>
+            <div class="head-actions"><button id="refreshButton" class="button button-primary" type="button">↻ Refresh data</button></div>
+          </div>
+          <div id="dashboardAlert" class="dashboard-alert" role="alert" aria-live="polite"></div>
+
+          <section id="overviewView" class="admin-view" data-admin-section="overview">
+            <div class="metrics">
+              <article class="metric"><div class="metric-top">Active visitors <span class="metric-icon">●</span></div><div id="activeVisitors" class="metric-value">—</div><div class="metric-note"><span class="live-dot"></span>Active in the last 5 minutes</div></article>
+              <article class="metric"><div class="metric-top">Signed-in users <span class="metric-icon">◎</span></div><div id="activeSignedInUsers" class="metric-value">—</div><div class="metric-note">Authenticated accounts active now</div></article>
+              <article class="metric"><div class="metric-top">Unique visitors <span class="metric-icon">◉</span></div><div id="totalVisitors" class="metric-value">—</div><div class="metric-note">Distinct browsers recorded</div></article>
+              <article class="metric"><div class="metric-top">Visitors today <span class="metric-icon">↗</span></div><div id="visitorsToday" class="metric-value">—</div><div class="metric-note">Distinct browsers active today</div></article>
+              <article class="metric"><div class="metric-top">Applications <span class="metric-icon">▤</span></div><div id="totalApplications" class="metric-value">—</div><div id="todayApplications" class="metric-note">— submitted today</div></article>
+              <article class="metric"><div class="metric-top">Accounts created <span class="metric-icon">＋</span></div><div id="totalAccounts" class="metric-value">—</div><div id="todayAccounts" class="metric-note">— created today</div></article>
+              <article class="metric"><div class="metric-top">Pending applications <span class="metric-icon">◷</span></div><div id="pendingApplications" class="metric-value">—</div><div class="metric-note">Awaiting a decision</div></article>
+              <article class="metric"><div class="metric-top">New accounts · 7 days <span class="metric-icon">↗</span></div><div id="weekAccounts" class="metric-value">—</div><div class="metric-note">Registered in the last 7 days</div></article>
+            </div>
+            <section class="panel quick-panel">
+              <div class="panel-head"><h2>Quick access</h2><span>Jump directly to a task</span></div>
+              <div class="quick-grid">
+                <button class="quick-link" type="button" data-admin-view="applications"><span class="quick-icon">▤</span><strong>Manage applications</strong><small>Review applicant details and update decisions.</small><span class="quick-arrow">→</span></button>
+                <button class="quick-link" type="button" data-admin-view="users"><span class="quick-icon">♙</span><strong>View users</strong><small>See new registrations and active accounts.</small><span class="quick-arrow">→</span></button>
+                <button class="quick-link" type="button" data-admin-view="videos"><span class="quick-icon">▶</span><strong>Review creator videos</strong><small>Check submitted videos before publishing.</small><span class="quick-arrow">→</span></button>
+              </div>
+            </section>
+          </section>
+
+          <section id="applicationsView" class="admin-view hidden" data-admin-section="applications">
+            <section class="panel">
+              <div class="panel-head"><h2>Recent applications</h2><span>Latest 50 submissions · open a form to manage its status</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Applicant</th><th>Email</th><th>Phone</th><th>Position</th><th>Status</th><th>Submitted</th><th>Form</th></tr></thead><tbody id="recentApplications"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+          </section>
+
+          <section id="usersView" class="admin-view hidden" data-admin-section="users">
+            <div class="panels user-panels">
+              <section class="panel">
+                <div class="panel-head"><h2>Recently created accounts</h2><span>Latest 10 registrations</span></div>
+                <div class="table-wrap"><table><thead><tr><th>Account</th><th>Email</th><th>Phone</th><th>Type</th><th>Created</th></tr></thead><tbody id="recentAccounts"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+              </section>
+              <section class="panel">
+                <div class="panel-head"><h2>Currently signed-in users</h2><span>Active in the last 5 minutes</span></div>
+                <div class="table-wrap"><table><thead><tr><th>Account</th><th>Email</th><th>Phone</th><th>Last active</th></tr></thead><tbody id="activeUsersList"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+              </section>
+            </div>
+          </section>
+
+          <section id="videosView" class="admin-view hidden" data-admin-section="videos">
+            <section id="creatorVideoReviewPanel" class="panel creator-video-review">
+              <div class="panel-head"><h2>Creator videos awaiting review</h2><span id="creatorVideoReviewSummary">Loading creator videos…</span></div>
+              <p class="intro" style="margin:14px 16px 0">These MP4s are hidden from the public AI videos page. Open the source to review each video, then publish only the ones you approve.</p>
+              <div id="creatorVideoReviewRows" class="creator-video-grid"><p class="creator-video-empty">Loading…</p></div>
+              <p id="creatorVideoReviewFeedback" class="message" role="status" aria-live="polite"></p>
+            </section>
+          </section>
+
+          <section id="securityView" class="admin-view hidden" data-admin-section="security">
+            <section id="passwordPanel" class="panel security-panel">
+              <div class="panel-head"><div><h2>Account security</h2><span>Update the password used to access this admin workspace.</span></div><span class="security-icon">⚿</span></div>
+              <div class="security-body">
+                <div id="securityRequirement" class="security-requirement hidden" role="status">Your one-time password must be replaced before you can view private dashboard data. Choose a unique password with at least 12 characters.</div>
+                <p id="securityIntro" class="intro">Change your admin password at any time. Use a unique password with at least 12 characters.</p>
+                <form id="changePasswordForm" class="password-form">
+                  <div><label for="currentAdminPassword">Current password</label><input id="currentAdminPassword" name="currentPassword" type="password" autocomplete="current-password" required></div>
+                  <div><label for="newAdminPassword">New password</label><input id="newAdminPassword" name="newPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+                  <div><label for="confirmAdminPassword">Confirm new password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+                  <div class="password-actions"><button id="changePasswordButton" class="button button-primary" type="submit">Update password</button><span id="passwordMessage" class="message" role="status" aria-live="polite"></span></div>
+                </form>
+              </div>
+            </section>
+            <p class="security-footnote">Your password is handled by the private admin service. It is not displayed or stored in this page.</p>
+          </section>
+
+          <div id="lastRefresh" class="last-refresh"></div>
+          <p class="foot">Automatic refresh every 30 seconds · Nairobi time (EAT)</p>
+        </div>
       </div>
-      <div id="dashboardAlert" class="dashboard-alert" role="alert"></div>
-      <section id="passwordPanel" class="login-card" style="max-width:none;margin:0 0 18px;padding:20px 22px">
-        <div class="eyebrow">Account security</div>
-        <h2 style="font:700 18px Manrope,sans-serif;margin:7px 0">Change your password</h2>
-        <p class="intro" style="margin-bottom:12px">Your one-time password must be replaced before you can view private dashboard data. Choose a unique password with at least 12 characters.</p>
-        <form id="changePasswordForm" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end">
-          <div><label for="currentAdminPassword">Current temporary password</label><input id="currentAdminPassword" name="currentPassword" type="password" autocomplete="current-password" required></div>
-          <div><label for="newAdminPassword">New password</label><input id="newAdminPassword" name="newPassword" type="password" minlength="12" autocomplete="new-password" required></div>
-          <div><label for="confirmAdminPassword">Confirm new password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" minlength="12" autocomplete="new-password" required></div>
-          <div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="changePasswordButton" class="button button-primary" type="submit">Update password</button><span id="passwordMessage" class="message" role="status" aria-live="polite"></span></div>
-        </form>
-      </section>
-      <div class="metrics">
-        <article class="metric"><div class="metric-top">Active visitors <span class="metric-icon">●</span></div><div id="activeVisitors" class="metric-value">—</div><div class="metric-note"><span class="live-dot"></span>All visitors active in last 5 minutes</div></article>
-        <article class="metric"><div class="metric-top">Active signed-in users <span class="metric-icon">◎</span></div><div id="activeSignedInUsers" class="metric-value">—</div><div class="metric-note">Authenticated accounts active now</div></article>
-        <article class="metric"><div class="metric-top">Unique visitors <span class="metric-icon">◉</span></div><div id="totalVisitors" class="metric-value">—</div><div class="metric-note">Distinct browsers recorded</div></article>
-        <article class="metric"><div class="metric-top">Visitors today <span class="metric-icon">↗</span></div><div id="visitorsToday" class="metric-value">—</div><div class="metric-note">Distinct browsers active today</div></article>
-        <article class="metric"><div class="metric-top">Applications submitted <span class="metric-icon">↗</span></div><div id="totalApplications" class="metric-value">—</div><div id="todayApplications" class="metric-note">— submitted today</div></article>
-        <article class="metric"><div class="metric-top">Accounts created <span class="metric-icon">＋</span></div><div id="totalAccounts" class="metric-value">—</div><div id="todayAccounts" class="metric-note">— created today</div></article>
-        <article class="metric"><div class="metric-top">Pending applications <span class="metric-icon">◷</span></div><div id="pendingApplications" class="metric-value">—</div><div class="metric-note">Awaiting a decision</div></article>
-        <article class="metric"><div class="metric-top">New accounts · 7 days <span class="metric-icon">↗</span></div><div id="weekAccounts" class="metric-value">—</div><div class="metric-note">Registered in the last 7 days</div></article>
-      </div>
-      <div class="panels">
-        <section class="panel">
-          <div class="panel-head"><h2>Recent applications</h2><span>Latest 50 submissions · select View full form to manage status</span></div>
-          <div class="table-wrap"><table><thead><tr><th>Applicant</th><th>Email</th><th>Phone</th><th>Position</th><th>Status</th><th>Submitted</th><th>Form</th></tr></thead><tbody id="recentApplications"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><h2>Recently created accounts</h2><span>Latest 10 registrations</span></div>
-          <div class="table-wrap"><table><thead><tr><th>Account</th><th>Email</th><th>Phone</th><th>Type</th><th>Created</th></tr></thead><tbody id="recentAccounts"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><h2>Currently signed-in users</h2><span>Active in the last 5 minutes</span></div>
-          <div class="table-wrap"><table><thead><tr><th>Account</th><th>Email</th><th>Phone</th><th>Last active</th></tr></thead><tbody id="activeUsersList"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
-        </section>
-        <section id="creatorVideoReviewPanel" class="panel creator-video-review">
-          <div class="panel-head"><h2>Creator videos awaiting review</h2><span id="creatorVideoReviewSummary">Loading creator videos…</span></div>
-          <p class="intro" style="margin:14px 16px 0">These MP4s are hidden from the public AI videos page. Open the source to review each video, then publish only the ones you approve.</p>
-          <div id="creatorVideoReviewRows" class="creator-video-grid"><p class="creator-video-empty">Loading…</p></div>
-          <p id="creatorVideoReviewFeedback" class="message" role="status" aria-live="polite"></p>
-        </section>
-      </div>
-      <div id="lastRefresh" class="last-refresh"></div>
-      <p class="foot">Automatic refresh every 30 seconds · Nairobi time (EAT)</p>
     </section>
   </main>
   <div id="applicationDetailModal" class="detail-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="applicationDetailTitle">
