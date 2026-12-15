@@ -20,10 +20,10 @@
 </head>
 <body class="ai-video-hub youtube-library-page">
 <header class="yt-topbar">
-  <div class="yt-brand-side"><button id="ytSidebarToggle" class="yt-menu-button" type="button" aria-label="Toggle navigation">☰</button><a class="yt-brand" href="/ai-videos/" aria-label="AI Money Classroom home"><span class="yt-brand-play">▶</span><span class="yt-brand-name">AI Money</span><small>CLASSROOM</small></a></div>
-  <div class="yt-search-wrap"><div class="yt-search"><input id="videoSearch" type="search" placeholder="Search videos" autocomplete="off" aria-label="Search videos"><button id="videoSearchClear" type="button" aria-label="Clear search">×</button><span class="yt-search-submit" aria-hidden="true">⌕</span></div></div>
+  <div class="yt-brand-side"><button id="ytSidebarToggle" class="yt-menu-button" type="button" aria-label="Toggle navigation" aria-controls="ytSidebar" aria-expanded="true">☰</button><a class="yt-brand" href="/ai-videos/" aria-label="AI Money Classroom home"><span class="yt-brand-play">▶</span><span class="yt-brand-name">AI Money</span><small>CLASSROOM</small></a></div>
   <div class="yt-top-actions"><a href="/" class="yt-jobs-link">Casual Jobs</a><span class="yt-account-avatar" aria-label="Casual Jobs">CJ</span></div>
 </header>
+<button id="ytSidebarBackdrop" class="yt-sidebar-backdrop" type="button" aria-label="Close navigation" hidden></button>
 <div class="yt-app-shell">
   <aside id="ytSidebar" class="yt-sidebar" aria-label="Video navigation">
     <div class="yt-sidebar-section">
@@ -52,7 +52,7 @@
     <section class="yt-feed" aria-labelledby="ytFeedTitle">
       <div class="yt-feed-heading"><div><h1 id="ytFeedTitle">Videos</h1><p id="videoResultCount">Loading videos…</p></div><label class="yt-sort">Sort <select id="videoSort" aria-label="Sort videos"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label></div>
       <div id="videoGrid" class="yt-video-grid" aria-live="polite"><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div></div>
-      <div id="videoEmpty" class="yt-empty" hidden><div class="yt-empty-icon">▶</div><h2 id="videoEmptyTitle">No videos published yet</h2><p id="videoEmptyCopy">Paste a YouTube video link in the admin dashboard to add the first lesson.</p><button id="clearVideoFilters" type="button">Show all videos</button></div>
+      <div id="videoEmpty" class="yt-empty" hidden><div class="yt-empty-icon">▶</div><h2 id="videoEmptyTitle">No videos published yet</h2><p id="videoEmptyCopy">Add a video in the admin dashboard and it will appear here.</p><button id="clearVideoFilters" type="button">Show all videos</button></div>
     </section>
   </main>
 </div>
