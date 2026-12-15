@@ -361,7 +361,6 @@
     const title = String($("featuredVideoTitle").value || "").trim();
     const file = $("featuredVideoFile").files?.[0];
     const allowedTypes = ["video/mp4", "video/webm", "video/quicktime"];
-    const maxBytes = 50 * 1024 * 1024;
     if (title.length < 3 || title.length > 140) {
       setFeaturedVideoStatus("Enter a title between 3 and 140 characters.");
       return;
@@ -374,11 +373,6 @@
       setFeaturedVideoStatus("Choose an MP4, WebM or MOV video.");
       return;
     }
-    if (file.size > maxBytes) {
-      setFeaturedVideoStatus("This video is " + humanFileSize(file.size) + ". The current Free storage limit is 50 MB.");
-      return;
-    }
-
     featuredVideoUploading = true;
     const button = $("featuredVideoUploadButton");
     const progressWrap = $("featuredVideoProgressWrap");
