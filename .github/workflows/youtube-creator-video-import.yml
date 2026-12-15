@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: youtube-creator-video-import
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   import-creator-videos:
@@ -44,26 +44,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Start free YouTube PO-token provider
-        run: |
-          docker run --detach --init --name bgutil-provider \
-            --publish 127.0.0.1:4416:4416 \
-            brainicism/bgutil-ytdlp-pot-provider:2.0.2
-          for attempt in $(seq 1 20); do
-            if [ "$(docker inspect --format='{{.State.Running}}' bgutil-provider 2>/dev/null || true)" = "true" ]; then
-              break
-            fi
-            sleep 2
-          done
-          test "$(docker inspect --format='{{.State.Running}}' bgutil-provider)" = "true"
-          docker logs bgutil-provider
-
-      - name: Install free yt-dlp and PO-token plugin
+      - name: Install yt-dlp for channel discovery and HTTP client
         run: |
           python -m pip install --disable-pip-version-check \
             "yt-dlp[default]==2026.12.12" \
             "yt-dlp-ejs" \
-            "bgutil-ytdlp-pot-provider==2.0.2" \
             "requests==2.32.5"
           yt-dlp --version
 
@@ -73,5 +58,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           YOUTUBE_DAILY_SCAN_LIMIT: "50"
           YOUTUBE_EXTRACTOR_ARGS: "youtube:player-client=mweb,web_safari,tv"
+          INVIDIOUS_INSTANCE: "https://yt.chocolatemoo53.com"
+          YOUTUBE_IMPORT_DRY_RUN: "true"
+          YOUTUBE_IMPORT_MAX_PER_CHANNEL: "1"
           YOUTUBE_COOKIES_BASE64: ${{ secrets.YOUTUBE_COOKIES_BASE64 }}
         run: python -u scripts/youtube_creator_import.py
