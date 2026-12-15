@@ -40,7 +40,12 @@ function renderJob(job) {
   const sourceType = String(job.source_type || "").toLowerCase();
   const externalSource = /^https:\/\//i.test(String(job.source_url || ""));
   const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && externalSource);
-  const badge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>' : "";
+  const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
+  const badge = verified
+    ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>'
+    : ownerConfirmedManual
+      ? '<span class="verified-badge" title="Manually verified by Casual Jobs" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified by Casual Jobs</span>'
+      : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiser || company) + " " + badge + "</p>" +
