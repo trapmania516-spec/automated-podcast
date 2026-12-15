@@ -43,9 +43,12 @@
     const href = video.isFeatured
       ? "/ai-videos/watch/?featured=1"
       : "/ai-videos/watch/?v=" + encodeURIComponent(video.id);
+    const poster = '<div class="yt-featured-poster"><span class="yt-featured-poster-kicker">AI MONEY CLASSROOM</span><strong class="yt-featured-poster-title">' + title + '</strong><span class="yt-featured-poster-foot">PRACTICAL AI LESSONS · WATCH NOW</span></div>';
     const thumbnail = video.thumbnailUrl
       ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="" loading="lazy" decoding="async">'
-      : '<div class="yt-featured-poster"><span class="yt-featured-poster-kicker">AI MONEY CLASSROOM</span><strong class="yt-featured-poster-title">' + title + '</strong><span class="yt-featured-poster-foot">PRACTICAL AI LESSONS · WATCH NOW</span></div>';
+      : video.isFeatured && video.videoUrl
+        ? poster + '<video class="yt-featured-video-thumb" src="' + safe(video.videoUrl) + '" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>'
+        : poster;
     const featuredBadge = video.isFeatured
       ? '<span class="yt-featured-badge">FEATURED</span>'
       : "";
@@ -72,10 +75,28 @@
     return rows;
   }
 
+  function initializeFeaturedThumbnails() {
+    grid.querySelectorAll(".yt-featured-video-thumb").forEach((preview) => {
+      if (preview.dataset.thumbInit === "true") return;
+      preview.dataset.thumbInit = "true";
+      preview.addEventListener("seeked", () => preview.classList.add("is-ready"), { once: true });
+      preview.addEventListener("loadedmetadata", () => {
+        if (Number.isFinite(preview.duration) && preview.duration > 0) {
+          try {
+            preview.currentTime = Math.min(1, preview.duration / 10);
+          } catch (_) {
+            // The branded poster remains visible if the browser cannot seek.
+          }
+        }
+      }, { once: true });
+    });
+  }
+
   function render() {
     const rows = filtered();
     $("videoResultCount").textContent = rows.length + (rows.length === 1 ? " video" : " videos");
     grid.innerHTML = rows.map(card).join("");
+    initializeFeaturedThumbnails();
     $("videoEmpty").hidden = rows.length > 0;
 
     if (!rows.length) {
