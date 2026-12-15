@@ -43,7 +43,7 @@ function renderJob(job, country) {
   const sourceType = String(job.source_type || "").toLowerCase();
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
   const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
-  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
+  const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>' : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>' +
