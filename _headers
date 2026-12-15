@@ -3,3 +3,6 @@
   Pragma: no-cache
 /config.js
   Cache-Control: no-store, max-age=0
+/robots.txt
+  Cache-Control: no-cache, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
