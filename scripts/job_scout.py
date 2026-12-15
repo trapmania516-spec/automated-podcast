@@ -794,30 +794,30 @@ def fallback_category(title):
 
 
 def normalize_job_category(value,title=""):
- title_text=re.sub(r"\\s+"," ",str(title or "").strip()).casefold()
- raw=re.sub(r"\\s+"," ",str(value or "").strip())
+ title_text=re.sub(r"\s+"," ",str(title or "").strip()).casefold()
+ raw=re.sub(r"\s+"," ",str(value or "").strip())
  key=raw.casefold()
  title_rules=[
-  (r"\\b(nurse|midwife|doctor|physician|medical officer|clinician|pharmac|healthcare|community health|clinical|medical writer)\\b","Healthcare & Life Sciences"),
-  (r"\\b(teacher|lecturer|tutor|trainer|instructor|education|graduate trainee|internship)\\b","Education & Training"),
-  (r"\\b(agricultur|farm|livestock|veterinary|horticultur)\\b","Agriculture"),
-  (r"\\b(lawyer|legal counsel|county attorney|attorney|solicitor|compliance officer|regulatory affairs)\\b","Legal & Compliance"),
-  (r"\\b(accountant|accounts|auditor|audit|tax assistant|finance officer|financial analyst|bancassurance|banking|treasury)\\b","Finance & Accounting"),
-  (r"\\b(human resource|hr |recruiter|recruitment|resourcing|talent acquisition|people operations)\\b","Human Resources & Recruitment"),
-  (r"\\b(cleaner|cleaning|housekeeper|housekeeping|nanny|caregiver|domestic|childcare|nightsoil|septic helper)\\b","Cleaning & Domestic Services"),
-  (r"\\b(chef|cook|waiter|waitress|barista|hotel|hospitality|restaurant|catering|food service)\\b","Hospitality & Food Service"),
-  (r"\\b(cashier|store assistant|shop assistant|retail|merchandiser|sales attendant|supermarket)\\b","Retail & Merchandising"),
-  (r"\\b(security|guard|safety officer|environment health and safety|ehs)\\b","Security & Safety"),
-  (r"\\b(driver|rider|delivery|warehouse|storekeeper|forklift|fleet|supply chain|procurement|clearing|forwarding|transit|logistics|outbound clerk|inventory|distribution centre)\\b","Logistics & Supply Chain"),
-  (r"\\b(software|developer|programmer|data scientist|data engineer|data analyst|cyber|ict|information technology|systems administrator|systems engineer|computer|ai/ml|machine learning|game designer|game developer|prompt engineer|technical support|web designer|digital business)\\b","IT, Software & Data"),
-  (r"\\b(civil|construction|mason|carpenter|plumber|electrician|architect|site engineer|building|structural works|welder)\\b","Construction & Trades"),
-  (r"\\b(engineer|engineering|technician|mechanic|quality assurance|ceramic coating|automotive|vehicle supervisor|assembly)\\b","Engineering & Technical"),
-  (r"\\b(writer|writing|editor|content|translator|translation|designer|design|creative|communications|print production|media|public communication)\\b","Creative, Media & Communications"),
-  (r"\\b(sales|account executive|business development|business growth|commercial growth|partnership|client services|customer success|customer service|relationship manager|trade developer|affiliate manager)\\b","Sales & Business Development"),
-  (r"\\b(marketing|brand|communications|paid search|ppc|public relations)\\b","Sales & Marketing"),
-  (r"\\b(county executive|county director|county secretary|public service|government|public administration|chief executive officer|cecm)\\b","Government & Public Service"),
-  (r"\\b(administrator|administration|office assistant|office administrator|secretary|executive assistant|personal assistant|receptionist|front desk|clerical)\\b","Administration & Office Support"),
-  (r"\\b(manager|director|supervisor|coordinator|executive committee|executive officer|executive director|sector head|chief officer|head of|project manager|programme manager)\\b","Management & Operations")
+  (r"\b(nurse|midwife|doctor|physician|medical officer|clinician|pharmac|healthcare|community health|clinical|medical writer)\b","Healthcare & Life Sciences"),
+  (r"\b(teacher|lecturer|tutor|trainer|instructor|education|graduate trainee|internship)\b","Education & Training"),
+  (r"\b(agricultur|farm|livestock|veterinary|horticultur)\b","Agriculture"),
+  (r"\b(lawyer|legal counsel|county attorney|attorney|solicitor|compliance officer|regulatory affairs)\b","Legal & Compliance"),
+  (r"\b(accountant|accounts|auditor|audit|tax assistant|finance officer|financial analyst|bancassurance|banking|treasury)\b","Finance & Accounting"),
+  (r"\b(human resource|hr |recruiter|recruitment|resourcing|talent acquisition|people operations)\b","Human Resources & Recruitment"),
+  (r"\b(cleaner|cleaning|housekeeper|housekeeping|nanny|caregiver|domestic|childcare|nightsoil|septic helper)\b","Cleaning & Domestic Services"),
+  (r"\b(chef|cook|waiter|waitress|barista|hotel|hospitality|restaurant|catering|food service)\b","Hospitality & Food Service"),
+  (r"\b(cashier|store assistant|shop assistant|retail|merchandiser|sales attendant|supermarket)\b","Retail & Merchandising"),
+  (r"\b(security|guard|safety officer|environment health and safety|ehs)\b","Security & Safety"),
+  (r"\b(driver|rider|delivery|warehouse|storekeeper|forklift|fleet|supply chain|procurement|clearing|forwarding|transit|logistics|outbound clerk|inventory|distribution centre)\b","Logistics & Supply Chain"),
+  (r"\b(software|developer|programmer|data scientist|data engineer|data analyst|cyber|ict|information technology|systems administrator|systems engineer|computer|ai/ml|machine learning|game designer|game developer|prompt engineer|technical support|web designer|digital business)\b","IT, Software & Data"),
+  (r"\b(civil|construction|mason|carpenter|plumber|electrician|architect|site engineer|building|structural works|welder)\b","Construction & Trades"),
+  (r"\b(engineer|engineering|technician|mechanic|quality assurance|ceramic coating|automotive|vehicle supervisor|assembly)\b","Engineering & Technical"),
+  (r"\b(writer|writing|editor|content|translator|translation|designer|design|creative|communications|print production|media|public communication)\b","Creative, Media & Communications"),
+  (r"\b(sales|account executive|business development|business growth|commercial growth|partnership|client services|customer success|customer service|relationship manager|trade developer|affiliate manager)\b","Sales & Business Development"),
+  (r"\b(marketing|brand|communications|paid search|ppc|public relations)\b","Sales & Marketing"),
+  (r"\b(county executive|county director|county secretary|public service|government|public administration|chief executive officer|cecm)\b","Government & Public Service"),
+  (r"\b(administrator|administration|office assistant|office administrator|secretary|executive assistant|personal assistant|receptionist|front desk|clerical)\b","Administration & Office Support"),
+  (r"\b(manager|director|supervisor|coordinator|executive committee|executive officer|executive director|sector head|chief officer|head of|project manager|programme manager)\b","Management & Operations")
  ]
  for pattern,category in title_rules:
   if re.search(pattern,title_text,re.I):
