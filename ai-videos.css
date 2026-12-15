@@ -307,3 +307,32 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
 .youtube-watch-page .ai-watch-context p{margin:0 0 9px;color:#aeb8af;font-size:11px;line-height:1.75}
 .youtube-watch-page .ai-watch-context p:last-child{margin-bottom:0}
 @media(max-width:760px){.youtube-watch-page .ai-watch-breadcrumb{margin:0 0 10px;font-size:10px}.youtube-watch-page .ai-watch-meta-row{font-size:10px}.youtube-watch-page .ai-watch-context{padding:14px 13px}}
+
+/* Clean video-library header and standalone AI learning guide */
+.ai-video-compact-intro{padding:17px 0 15px}
+.ai-video-compact-intro .ai-seo-kicker{margin-bottom:7px}
+.ai-video-compact-intro h1{margin-bottom:7px;font-size:clamp(24px,3vw,34px)}
+.ai-video-compact-intro .ai-seo-lead{margin-bottom:5px;font-size:13px;line-height:1.55}
+.ai-video-compact-intro .ai-seo-trust{font-size:11px;line-height:1.5}
+.ai-guide-teaser{max-width:1180px;display:flex;align-items:center;justify-content:space-between;gap:24px;margin:30px auto 26px;padding:16px 19px;border:1px solid #303630;border-radius:12px;background:#171d18}
+.ai-guide-teaser h2{margin:0 0 4px;color:#f1f1f1;font:800 15px/1.35 Manrope,sans-serif}
+.ai-guide-teaser p{margin:0;color:#b9b9b9;font-size:11px;line-height:1.6}
+.ai-guide-teaser>a{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;color:#c9f46a;font-size:11px;font-weight:800;text-decoration:none}
+.ai-guide-teaser>a:hover{text-decoration:underline;text-underline-offset:3px}
+.ai-guide-main{padding-top:24px}
+.ai-guide-breadcrumb{max-width:1180px;display:flex;align-items:center;gap:9px;margin:0 auto 16px;color:#9d9d9d;font-size:11px}
+.ai-guide-breadcrumb a{color:#c9f46a;text-decoration:none}
+.ai-guide-breadcrumb a:hover{text-decoration:underline}
+.ai-learning-guide-page .ai-seo-intro{padding:16px 0 9px}
+.ai-learning-guide-page .ai-seo-guide{margin-top:18px}
+.ai-learning-guide-page .ai-seo-guide h2{scroll-margin-top:24px}
+.ai-learning-guide-page .ai-seo-publisher{margin-top:20px}
+@media(max-width:760px){
+ .ai-video-compact-intro{padding:13px 0 12px}
+ .ai-video-compact-intro h1{font-size:25px}
+ .ai-video-compact-intro .ai-seo-lead{font-size:12px}
+ .ai-guide-teaser{display:block;margin:22px 0 20px;padding:14px}
+ .ai-guide-teaser>a{margin-top:11px}
+ .ai-guide-main{padding:18px 14px 45px}
+ .ai-guide-breadcrumb{font-size:10px;margin-bottom:12px}
+}
