@@ -285,9 +285,14 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
       : ownerTypeForDisplay === "employer"
         ? '<p class="employer">Employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>" + (advertiserName && !sameAdvertiser ? '<p class="owner-note">Advertised by: ' + escapeHtml(advertiserName) + "</p>" : "")
         : '<p class="employer">Listing contact: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>";
-  const displayLocation = unconfirmedRecruiterWorkLocation(job)
-    ? "Work location to be confirmed"
-    : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location);
+  const ownerConfirmedNairobi = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true &&
+    ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) &&
+    /^nairobi, kenya$/i.test(String(job.location || "").trim());
+  const displayLocation = ownerConfirmedNairobi
+    ? "Nairobi, Kenya"
+    : (unconfirmedRecruiterWorkLocation(job)
+      ? "Work location to be confirmed"
+      : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location));
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
@@ -435,7 +440,7 @@ export async function onRequest(context) {
     }
 
     return htmlResponse(renderJobPage(job, relatedJobs, relatedHeading), 200, {
-      "Cache-Control": "public, max-age=60, s-maxage=180",
+      "Cache-Control": "public, max-age=60, s-maxage=60",
       "Vary": "Accept-Encoding"
     });
   } catch (_) {
