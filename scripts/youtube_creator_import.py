@@ -424,40 +424,41 @@ def main() -> None:
         try:
             cookie_bytes = base64.b64decode(encoded_cookies, validate=True)
             cookie_text = cookie_bytes.decode("utf-8-sig")
-        except Exception as exc:
-            raise RuntimeError("YOUTUBE_COOKIES_BASE64 is not valid base64-encoded UTF-8 cookie data.") from exc
+            cookie_lines = cookie_text.splitlines()
+            if not cookie_lines or not cookie_lines[0].startswith("#"):
+                raise ValueError("not Netscape cookie format")
 
-        cookie_lines = cookie_text.splitlines()
-        if not cookie_lines or not cookie_lines[0].startswith("#"):
-            raise RuntimeError("The YouTube cookie file must be in Netscape format.")
-        # Keep only YouTube/Google authentication domains; never log cookie values.
-        safe_cookie_lines = [cookie_lines[0]]
-        for line in cookie_lines[1:]:
-            if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
-                continue
-            fields = line.split("\t")
-            if len(fields) < 7:
-                continue
-            domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
-            if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
-                safe_cookie_lines.append(line)
-        if len(safe_cookie_lines) < 2:
-            raise RuntimeError("The cookie file contains no YouTube or Google sign-in cookies.")
-        with tempfile.TemporaryDirectory(prefix="youtube-auth-") as auth_dir:
-            cookie_path = Path(auth_dir) / "youtube-cookies.txt"
-            cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
-            try:
-                cookie_path.chmod(0o600)
-            except OSError:
-                pass
-            YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
-            log("Using the optional YouTube session cookie secret.")
-            run_imports()
-            return
+            # Keep only YouTube/Google authentication domains; never log cookie values.
+            safe_cookie_lines = [cookie_lines[0]]
+            for line in cookie_lines[1:]:
+                if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
+                    continue
+                fields = line.split("\t")
+                if len(fields) < 7:
+                    continue
+                domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
+                if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
+                    safe_cookie_lines.append(line)
+            if len(safe_cookie_lines) < 2:
+                raise ValueError("no YouTube or Google sign-in cookies")
+        except Exception:
+            # Optional credential data must never prevent a no-cookie import attempt.
+            log("Ignoring invalid optional YOUTUBE_COOKIES_BASE64; continuing without browser cookies.")
+        else:
+            with tempfile.TemporaryDirectory(prefix="youtube-auth-") as auth_dir:
+                cookie_path = Path(auth_dir) / "youtube-cookies.txt"
+                cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
+                try:
+                    cookie_path.chmod(0o600)
+                except OSError:
+                    pass
+                YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
+                log("Using the optional YouTube session cookie secret.")
+                run_imports()
+                return
 
-    log("No browser cookies supplied; using the free BgUtils proof-of-origin token provider.")
+    log("Using the free BgUtils proof-of-origin token provider without browser cookies.")
     run_imports()
-
 
 def run_imports() -> None:
     channels = rest_get(
