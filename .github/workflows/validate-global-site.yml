@@ -351,7 +351,7 @@ jobs:
           assert 'cancel-in-progress: true' in youtube_workflow
           assert "Stage new creator videos as hidden MP4s in R2" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow and "schedule:" in youtube_workflow
-          assert ("push:" not in youtube_workflow) or ("YOUTUBE_FULL_CATALOGUE_SCAN:" in youtube_workflow), "A temporary push trigger is permitted only for the full-catalogue bootstrap"
+          assert "push:" not in youtube_workflow, "The creator importer must not run on every repository push"
           assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
