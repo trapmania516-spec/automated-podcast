@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'ai-model.js'
       - 'ai-videos.js'
       - 'ai-videos-watch.js'
       - 'ai-videos.css'
@@ -59,6 +60,7 @@ jobs:
             node --check --input-type=module < "$file"
           done < <(find functions -type f -name '*.js' -print0)
           node --check --input-type=module < app.js
+          node --check --input-type=module < ai-model.js
           node --check --input-type=module < featured-video.js
           node --check --input-type=module < ai-videos.js
           node --check --input-type=module < ai-videos-watch.js
