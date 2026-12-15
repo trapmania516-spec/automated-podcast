@@ -72,8 +72,11 @@ function jobOwnerMarkup(job) {
 }
 function jobWorkLocation(job) {
   const owner = String(job.listing_owner_type || "").toLowerCase();
+  const ownerConfirmedNairobi = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true &&
+    ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) &&
+    /^nairobi, kenya$/i.test(String(job.location || "").trim());
   const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
-  if (owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence))) return "Work location to be confirmed";
+  if (!ownerConfirmedNairobi && owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence))) return "Work location to be confirmed";
   const location = String(job.location || "Location to be confirmed");
   return /^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location;
 }
