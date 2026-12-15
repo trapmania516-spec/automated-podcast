@@ -257,7 +257,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const displayLocation = unconfirmedRecruiterWorkLocation(job)
     ? "Work location to be confirmed"
     : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location);
-  const safeSourceUrl = /^https:\\/\\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
+  const safeSourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const sourceAttribution = safeSourceUrl
     ? '<p class="owner-note">Original source: <a href="' + escapeHtml(safeSourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">View original vacancy ↗</a></p>'
     : (advertiserName
