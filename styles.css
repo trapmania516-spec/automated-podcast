@@ -372,3 +372,36 @@ body.featured-video-modal-open{overflow:hidden}
 .ai-feature-copy h2 span{color:#456b25}
 .ai-feature-copy>p,.ai-feature-note{color:#526356}
 .ai-art-kicker{color:#526356}
+
+/* Owner-verified job badge: blue checkmark and concise verified label. */
+.verified-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border:1px solid #c6dcff;
+  border-radius:999px;
+  padding:2px 7px;
+  background:#eff7ff;
+  color:#1659a8;
+  font:700 10px/1.25 "DM Sans",Arial,sans-serif;
+  vertical-align:middle;
+}
+.verified-badge-check{
+  display:inline-block;
+  width:auto;
+  height:auto;
+  flex:0 0 auto;
+  border-radius:0;
+  background:transparent;
+  color:#1688e8;
+  font:900 15px/1 Arial,sans-serif;
+  text-align:center;
+}
+.detail-company .verified-badge-check,
+.pinned-learning-card .verified-badge-check{
+  width:auto;
+  height:auto;
+  flex-basis:auto;
+  background:transparent;
+  color:#1688e8;
+}
