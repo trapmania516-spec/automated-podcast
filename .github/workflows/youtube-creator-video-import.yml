@@ -55,6 +55,7 @@ jobs:
           YOUTUBE_INITIAL_SCAN_LIMIT: "30"
           YOUTUBE_MAX_DURATION_SECONDS: "7200"
           INVIDIOUS_INSTANCE: "https://yt.chocolatemoo53.com"
+          INVIDIOUS_INSTANCES: "https://invidious.nerdvpn.de,https://invidious.tiekoetter.com,https://yt.chocolatemoo53.com,https://inv.nadeko.net"
           YOUTUBE_IMPORT_DRY_RUN: "false"
           YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"
           YOUTUBE_MAX_VIDEO_HEIGHT: "480"
