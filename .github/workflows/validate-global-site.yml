@@ -156,6 +156,7 @@ jobs:
           with open("functions/ai-videos/index.js", encoding="utf-8") as handle:
               video_library_function = handle.read()
           assert "function renderCard(video)" in video_library_function and 'replaceDivById(html, "videoGrid"' in video_library_function
+          assert 'pagePath === "/ai-videos/learning-guide/"' in video_library_function and '"/ai-videos/learning-guide/index.html"' in video_library_function, "The AI Learning Guide path must be served as its own page, not the video-library template"
           assert "buildItemList(videos)" in video_library_function and "ai-learning-videos" in video_library_function, "AI video library must server-render published lessons and ItemList metadata"
           with open("functions/ai-videos/watch/[slug].js", encoding="utf-8") as handle:
               video_watch_function = handle.read()
