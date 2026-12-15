@@ -12,10 +12,6 @@ on:
         type: boolean
         default: true
 
-  # Temporary recovery trigger, restricted to a single marker file.
-  push:
-    paths:
-      - "scripts/run-creator-scan.trigger"
 
 
 
