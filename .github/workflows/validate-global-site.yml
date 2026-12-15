@@ -291,10 +291,9 @@ jobs:
           assert "learning-video-multipart-create" in youtube_importer
           assert "learning-video-multipart-complete" in youtube_importer
           assert "youtube_channel_sources" in youtube_importer
-          assert "IMPORTLY_API_KEY" in youtube_importer
-          assert 'IMPORTLY_API + "/collection"' in youtube_importer
-          assert 'IMPORTLY_API + "/import"' in youtube_importer
-          assert "maxCostDollars" in youtube_importer
+          assert "YOUTUBE_COOKIES_BASE64" in youtube_importer
+          assert "YOUTUBE_EXTRACTOR_ARGS" in youtube_importer
+          assert "learning-video-multipart-create" in youtube_importer
           assert "thumbnail_url" in youtube_importer
           with open("ai-videos.js", encoding="utf-8") as handle:
               ai_video_cards = handle.read()
@@ -311,11 +310,13 @@ jobs:
           with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
               youtube_workflow = handle.read()
           assert 'cron: "20 1 * * *"' in youtube_workflow
-          assert "IMPORTLY_API_KEY:" in youtube_workflow
-          assert "IMPORTLY_MAX_COST_PER_VIDEO_USD: \"0.30\"" in youtube_workflow
+          assert 'yt-dlp[default]==2026.12.12' in youtube_workflow
+          assert 'bgutil-ytdlp-pot-provider==2.0.2' in youtube_workflow
+          assert 'brainicism/bgutil-ytdlp-pot-provider:2.0.2' in youtube_workflow
+          assert "YOUTUBE_COOKIES_BASE64:" in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
-          assert "ffmpeg" in youtube_workflow and "yt-dlp" not in youtube_workflow
+          assert "ffmpeg" in youtube_workflow and "yt-dlp" in youtube_workflow
 
           assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
