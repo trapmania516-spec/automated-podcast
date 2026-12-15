@@ -46,6 +46,9 @@
     const description = safe(video.description || "");
     const href = video.isFeatured ? "/ai-videos/watch/?featured=1" : "/ai-videos/watch/?v=" + encodeURIComponent(video.id);
     const featuredLabel = video.isFeatured ? '<span class="ai-hub-featured-label">FEATURED</span>' : "";
+    const thumbnail = video.thumbnailUrl
+      ? '<img class="ai-hub-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="" loading="lazy" decoding="async">'
+      : "";
     return `<a class="ai-hub-video-card" href="${href}" aria-label="Watch ${title}">
       <div class="ai-hub-thumbnail" data-theme="${theme}">
         ${featuredLabel}
