@@ -63,7 +63,7 @@ function jobOwnerMarkup(job) {
   if (owner === "government") return '<p class="employer">Government employer: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>';
   if (owner === "employer") {
     const advertiserLine = advertiser && !sameName ? '<span style="display:block;color:#66766a;font-size:12px;margin-top:3px">Advertised by: ' + escapeHtml(advertiser) + '</span>' : "";
-    return '<div style="margin-bottom:5px"><p class="employer">Employer: ' + escapeHtml(company) + ' ' + verified + premium + '</p>' + advertiserLine + '</div>';
+    return '<div style="margin-bottom:5px"><p class="employer">Employer: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>' + advertiserLine + '</div>';
   }
   return '<p class="employer">Listing contact: ' + escapeHtml(advertiser || company) + ' ' + verified + reviewed + premium + '</p>';
 }
