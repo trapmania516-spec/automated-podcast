@@ -308,10 +308,13 @@ jobs:
           with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
               youtube_workflow = handle.read()
           assert 'cron: "20 1 * * *"' in youtube_workflow
-          assert 'yt-dlp[default]==2026.12.12' in youtube_workflow
-          assert "YOUTUBE_COOKIES_BASE64:" in youtube_workflow
+          assert 'runs-on: [self-hosted, Windows, X64]' in youtube_workflow
+          assert 'YOUTUBE_BROWSER: "edge"' in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
+          assert "cookies-from-browser" in youtube_importer
+          assert "yt-dlp.exe" in youtube_workflow and "ffmpeg.exe" in youtube_workflow
+          assert Path("scripts/install_youtube_windows_tools.ps1").exists()
 
           assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
