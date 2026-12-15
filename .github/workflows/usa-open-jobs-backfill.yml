@@ -1,10 +1,10 @@
-name: USA Open Jobs Backfill (Manual)
+name: USA Open Jobs Backfill
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Number of new live USA vacancies to publish (up to 1000)"
+        description: Number of currently live new USA vacancies to publish
         required: true
         type: number
         default: 300
@@ -17,12 +17,10 @@ permissions:
   contents: read
 
 jobs:
-  scan-usa:
-    name: Scan USA remote vacancies (including older live adverts)
-    outputs:
-      has_candidates: ${{ steps.candidates.outputs.has_candidates }}
+  backfill-usa:
+    name: Scan, verify and publish USA vacancies
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 360
     steps:
       - name: Check out website
         uses: actions/checkout@v4
@@ -32,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Scan up to 12 pages of the USA Jobicy feed
+      - name: Scan up to 12 pages of the USA Jobicy feed, including older adverts
         env:
           SCOUT_MODE: scan
           SCOUT_COUNTRY_CODE: US
@@ -44,7 +42,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python -u scripts/job_scout.py
 
-      - name: Validate USA scan artifact
+      - name: Validate USA scan and report candidate count
         id: candidates
         shell: bash
         run: |
@@ -67,39 +65,11 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print("candidate_count=" + str(len(candidates)), file=output)
               print("has_candidates=" + ("true" if candidates else "false"), file=output)
-          print("USA candidates with original publication dates (any date):", len(candidates))
+          print("USA scan candidates with valid original dates (any date):", len(candidates))
           PY
 
-      - name: Save USA scan results
-        uses: actions/upload-artifact@v4
-        with:
-          name: usa-backfill-scan
-          path: scout-output/US.json
-          if-no-files-found: error
-          retention-days: 1
-
-  publish-usa:
-    name: Recheck live adverts and publish up to the requested target
-    needs: scan-usa
-    if: ${{ needs.scan-usa.outputs.has_candidates == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    steps:
-      - name: Check out website
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Download USA scan results
-        uses: actions/download-artifact@v4
-        with:
-          name: usa-backfill-scan
-          path: scout-output
-
       - name: Restore free local AI model cache
+        if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
         uses: actions/cache@v4
         with:
           path: .model-cache
@@ -109,6 +79,7 @@ jobs:
             qwen25-3b-instruct-q4km-v1
 
       - name: Install CPU inference runtime
+        if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
         run: |
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
@@ -116,7 +87,8 @@ jobs:
       - name: Validate publisher syntax
         run: python -m py_compile scripts/job_scout.py
 
-      - name: Verify current source availability and publish unique USA jobs
+      - name: Recheck live source adverts and publish up to the requested target
+        if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
         env:
           SCOUT_MODE: publish_usa_backfill
           SCOUT_BACKFILL_TARGET: ${{ inputs.target }}
@@ -126,3 +98,6 @@ jobs:
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
 
+      - name: Report an empty source scan
+        if: ${{ steps.candidates.outputs.has_candidates != 'true' }}
+        run: echo "No eligible USA remote adverts were returned by Jobicy. No jobs were invented or duplicated."
