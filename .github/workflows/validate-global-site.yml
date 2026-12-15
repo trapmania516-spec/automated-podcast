@@ -308,6 +308,14 @@ jobs:
           with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
               ai_video_feed = handle.read()
           assert "thumbnail_url" in ai_video_feed
+          assert '.eq("is_published", true)' in ai_video_feed, "Public video feed must hide creator videos until admin publication"
+          with open("supabase/functions/featured-video-r2/index.ts", encoding="utf-8") as handle:
+              video_upload_api = handle.read()
+          assert "const isPublished=body.isPublished!==false" in video_upload_api
+          assert "is_published:isPublished" in video_upload_api and "isPublished:data.is_published" in video_upload_api
+          with open("admin/admin-dashboard-v6.js", encoding="utf-8") as handle:
+              admin_video_ui = handle.read()
+          assert "learning-video-set-published" in admin_video_ui and "Publish" in admin_video_ui, "Admin must be able to publish staged creator videos"
           with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
               thumbnail_migration = handle.read()
           assert "thumbnail_url" in thumbnail_migration
