@@ -291,6 +291,12 @@ def relevance_reason(title: str) -> str | None:
         r"start a company|start a business|business ideas?)\b",
         text,
     )
+    business_model = re.search(
+        r"\b(?:shopify|etsy|amazon fba|amazon storefront|gumroad|woocommerce|"
+        r"print[- ]on[- ]demand|digital products?|dropship(?:ping)?|affiliate marketing|"
+        r"sell(?:ing)? courses|sell(?:ing)? templates|online store)\b",
+        text,
+    )
     jobs = re.search(
         r"\b(?:remote jobs?|work from home|work-from-home|online jobs?|high[- ]paying jobs?|"
         r"jobs that pay|online work|virtual assistant|freelance jobs?)\b",
@@ -302,6 +308,8 @@ def relevance_reason(title: str) -> str | None:
     if re.search(r"\b(?:passive income|side hustles?|ways to make money|make money online|"
                  r"making money online|earn money online|online income|income ideas)\b", text):
         return "passive income and side hustles"
+    if business_model:
+        return "online business models and selling platforms"
     if jobs:
         return "remote work and high-paying jobs"
     if student and (money or business or jobs):
