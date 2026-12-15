@@ -22,7 +22,7 @@ function setMeta(html, attribute, key, value) {
   const marker = attribute + '="' + key + '"';
   const index = html.toLowerCase().indexOf(marker.toLowerCase());
   const tag = '<meta ' + attribute + '="' + escapeHtml(key) + '" content="' + escapeHtml(value) + '">';
-  if (index < 0) return html.replace("</head>", "  " + tag + "\\n</head>");
+  if (index < 0) return html.replace("</head>", "  " + tag + "\n</head>");
   const start = html.lastIndexOf("<meta", index);
   const end = html.indexOf(">", index);
   return start >= 0 && end >= 0 ? html.slice(0, start) + tag + html.slice(end + 1) : html;
@@ -172,8 +172,10 @@ export async function onRequest(context) {
         const openStart = html.lastIndexOf("<div", at);
         const openEnd = html.indexOf(">", at);
         if (openStart >= 0 && openEnd >= 0) {
-          const opening = html.slice(openStart, openEnd + 1).replace(/\shidden(?=\s|>)/i, "");
-          html = html.slice(0, openStart) + opening + html.slice(openEnd + 1);
+          const opening = html.slice(openStart, openEnd + 1);
+          const hiddenAt = opening.lastIndexOf(" hidden");
+          const visibleOpening = hiddenAt >= 0 ? opening.slice(0, hiddenAt) + opening.slice(hiddenAt + 7) : opening;
+          html = html.slice(0, openStart) + visibleOpening + html.slice(openEnd + 1);
         }
       }
     }
