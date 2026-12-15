@@ -52,33 +52,40 @@
   function updateVideoStructuredData(rows) {
     const node = $("videoListStructuredData");
     if (!node) return;
-    const items = rows.filter(video =>
+    const videosForSchema = rows.filter(video =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(video.id || ""))
-    ).map((video, index) => {
-      const item = {
-        "@type": "VideoObject",
-        "name": String(video.title || "AI learning video"),
-        "description": String(video.description || "A free practical AI learning video from Casual Jobs Kenya."),
-        "url": "https://casualjobskenya.co.ke" + watchHref(video)
+    );
+    const items = videosForSchema.map((video, index) => {
+      const url = "https://casualjobskenya.co.ke" + watchHref(video);
+      return {
+        "@type": "ListItem",
+        "position": index + 1,
+        "item": {
+          "@type": "WebPage",
+          "@id": url,
+          "url": url,
+          "name": String(video.title || "AI learning video"),
+          "description": String(video.description || "A free practical AI learning video from Casual Jobs Kenya.")
+        }
       };
-      if (video.thumbnailUrl) item.thumbnailUrl = [String(video.thumbnailUrl)];
-      if (video.createdAt) item.uploadDate = String(video.createdAt);
-      if (video.videoUrl) item.contentUrl = String(video.videoUrl);
-      if (video.youtubeEmbedUrl) item.embedUrl = String(video.youtubeEmbedUrl);
-      return { "@type": "ListItem", "position": index + 1, "item": item };
     });
     node.textContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "ItemList",
-      "name": "AI Money Classroom video lessons",
+      "@id": "https://casualjobskenya.co.ke/ai-videos/#video-list",
+      "name": "Free AI tutorials and digital skills video lessons",
+      "numberOfItems": items.length,
       "itemListElement": items
     });
-    if (rows[0]?.thumbnailUrl) {
-      const image = String(rows[0].thumbnailUrl);
+    const firstWithThumbnail = rows.find(video => video.thumbnailUrl);
+    if (firstWithThumbnail) {
+      const image = String(firstWithThumbnail.thumbnailUrl);
       const og = document.querySelector('meta[property="og:image"]');
       if (og) og.content = image;
       const twitter = document.querySelector('meta[name="twitter:image"]');
       if (twitter) twitter.content = image;
+      const twitterCard = document.querySelector('meta[name="twitter:card"]');
+      if (twitterCard) twitterCard.content = "summary_large_image";
     }
   }
 
