@@ -19,8 +19,8 @@ SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 EDGE_URL = SUPABASE_URL + "/functions/v1/featured-video-r2"
 SITE_ORIGIN = "https://casualjobskenya.co.ke"
-INITIAL_IMPORT_LIMIT = 10
-DAILY_SCAN_LIMIT = int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50"))
+INITIAL_IMPORT_SCAN_LIMIT = max(10, int(os.getenv("YOUTUBE_INITIAL_SCAN_LIMIT", "30")))
+DAILY_SCAN_LIMIT = max(INITIAL_IMPORT_SCAN_LIMIT, int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50")))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
@@ -30,10 +30,9 @@ INVIDIOUS_STREAM_READ_TIMEOUT = max(45, int(os.getenv("YOUTUBE_STREAM_READ_TIMEO
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
 YOUTUBE_MAX_VIDEO_HEIGHT = max(144, int(os.getenv("YOUTUBE_MAX_VIDEO_HEIGHT", "480")))
+YOUTUBE_MAX_DURATION_SECONDS = max(600, int(os.getenv("YOUTUBE_MAX_DURATION_SECONDS", "7200")))
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 CHANNEL_ID_RE = re.compile(r"^UC[A-Za-z0-9_-]{20,30}$")
-
-VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
 REST_HEADERS = {
     "apikey": SUPABASE_SERVICE_ROLE_KEY,
@@ -460,12 +459,34 @@ def make_fast_start_mp4(video_source: Path, audio_source: Path | None, destinati
     if audio_source is None and not embedded_audio:
         raise RuntimeError("Downloaded video has no audio stream.")
 
-    # Copy H.264 video where possible; normalize other codecs to browser-friendly H.264.
+    # Probe the separate audio track when present. The normal itag 140 track is
+    # already AAC; copying it avoids hours of needless re-encoding on long videos.
+    audio_stream = embedded_audio
+    if audio_source is not None:
+        audio_probe = subprocess.run([
+            "ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name",
+            "-of", "json", str(audio_source),
+        ], capture_output=True, text=True, check=True, timeout=120)
+        audio_streams = json.loads(audio_probe.stdout).get("streams", [])
+        audio_stream = next((item for item in audio_streams if item.get("codec_type") == "audio"), None)
+    if not audio_stream:
+        raise RuntimeError("Downloaded audio track could not be verified.")
+
+    # Copy H.264 video and AAC audio where possible. Only transcode when a
+    # source codec is not browser-compatible.
     video_args = (
         ["-c:v", "copy"] if video_stream.get("codec_name") == "h264"
         else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p"]
     )
-    audio_args = ["-c:a", "aac", "-b:a", "128k"]
+    audio_args = (
+        ["-c:a", "copy"] if audio_stream.get("codec_name") == "aac"
+        else ["-c:a", "aac", "-b:a", "128k"]
+    )
+    log(
+        "Finalizing MP4 with video codec " + str(video_stream.get("codec_name"))
+        + " and audio codec " + str(audio_stream.get("codec_name"))
+        + (" (copy)" if audio_stream.get("codec_name") == "aac" else " (AAC encode)")
+    )
     command = ["ffmpeg", "-y", "-i", str(video_source)]
     if audio_source is not None:
         command.extend(["-i", str(audio_source)])
@@ -616,6 +637,18 @@ def import_one_video(
         log("Skipping live/upcoming stream " + video_id)
         return False
 
+    try:
+        duration_seconds = int(details.get("lengthSeconds") or entry.get("lengthSeconds") or 0)
+    except (TypeError, ValueError):
+        duration_seconds = 0
+    if duration_seconds > YOUTUBE_MAX_DURATION_SECONDS:
+        log(
+            "Skipping " + video_id + ": duration " + str(duration_seconds // 60)
+            + " minutes exceeds the " + str(YOUTUBE_MAX_DURATION_SECONDS // 60)
+            + "-minute classroom limit."
+        )
+        return False
+
     title = str(details.get("title") or entry.get("title") or "").strip()
     if len(title) < 3:
         raise RuntimeError("The source did not provide a real video title; refusing to publish a placeholder.")
@@ -671,7 +704,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
     channel_id = str(channel.get("channel_id") or "").strip()
     channel_name = str(channel.get("channel_name") or "").strip()
     initial_done = channel.get("initial_import_complete") is True
-    scan_limit = DAILY_SCAN_LIMIT if initial_done else INITIAL_IMPORT_LIMIT
+    scan_limit = DAILY_SCAN_LIMIT if initial_done else INITIAL_IMPORT_SCAN_LIMIT
     channel_url = str(channel["channel_url"])
     log("Checking " + (channel_name or channel_url) + " (scan up to " + str(scan_limit) + " videos)")
 
@@ -692,19 +725,24 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
         known = existing_video_ids([str(item["id"]) for item in valid_entries])
         fresh = [item for item in valid_entries if str(item["id"]) not in known]
         log("Found " + str(len(valid_entries)) + " videos; " + str(len(known)) + " already imported; " + str(len(fresh)) + " new.")
-        if YOUTUBE_IMPORT_MAX_PER_CHANNEL:
-            fresh = fresh[:YOUTUBE_IMPORT_MAX_PER_CHANNEL]
-            log("This run is limited to " + str(len(fresh)) + " video(s) for this channel.")
+        target = YOUTUBE_IMPORT_MAX_PER_CHANNEL
+        if target:
+            log("Target: " + str(target) + " usable videos; scanning up to " + str(scan_limit) + " channel entries to replace skipped/unsupported items.")
 
         verified = 0
         staged = 0
+        attempts = 0
         failures: list[str] = []
         with tempfile.TemporaryDirectory(prefix="youtube-import-") as temp_dir:
             workdir = Path(temp_dir)
-            for index, entry in enumerate(fresh, start=1):
+            for entry in fresh:
+                completed = verified if YOUTUBE_IMPORT_DRY_RUN else staged
+                if target and completed >= target:
+                    break
+                attempts += 1
                 video_id = str(entry["id"])
                 try:
-                    log("Importing " + str(index) + "/" + str(len(fresh)) + ": " + video_id)
+                    log("Importing candidate " + str(attempts) + "/" + str(len(fresh)) + ": " + video_id)
                     if import_one_video(entry, channel, channel_id, channel_name, workdir):
                         verified += 1
                         if not YOUTUBE_IMPORT_DRY_RUN:
@@ -723,7 +761,7 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             "last_error": status_error,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         })
-        log("Channel complete: " + str(verified) + " MP4s verified; " + str(staged) + " videos staged as hidden.")
+        log("Channel complete: " + str(verified) + " MP4s verified; " + str(staged) + " videos staged as hidden after " + str(attempts) + " candidates.")
         return staged, len(failures)
     except Exception as exc:
         message = str(exc).replace("\n", " ")[:500]
