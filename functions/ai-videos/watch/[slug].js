@@ -17,14 +17,14 @@ function slugPart(value) {
     .slice(0, 72).replace(/-+$/g, "") || "ai-learning-video";
 }
 function videoDescription(video) {
-  const supplied = String(video.description || "").replace(/\\s+/g, " ").trim();
+  const supplied = String(video.description || "").replace(/\s+/g, " ").trim();
   if (supplied) return supplied.slice(0, 4000);
   return "Watch " + String(video.title || "this lesson") + ", a free " +
     String(video.category || "AI learning") +
     " tutorial from AI Money Classroom by Casual Jobs Kenya. This practical educational video is for learners in Kenya and beyond. It does not promise a particular income or outcome.";
 }
 function searchSnippet(value, maxLength) {
-  const clean = String(value || "").replace(/\\s+/g, " ").trim();
+  const clean = String(value || "").replace(/\s+/g, " ").trim();
   if (clean.length <= maxLength) return clean;
   const cut = clean.slice(0, maxLength - 1);
   const boundary = cut.lastIndexOf(" ");
