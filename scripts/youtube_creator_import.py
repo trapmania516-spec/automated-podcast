@@ -278,7 +278,7 @@ def discover_channel(channel: dict[str, Any], limit: int | None) -> tuple[dict[s
 def relevance_reason(title: str) -> str | None:
     """Return a topic label only for titles related to practical earning opportunities."""
     text = re.sub(r"\s+", " ", str(title or "")).casefold()
-    ai = re.search(r"\b(?:ai|artificial intelligence|chatgpt|gpt|ai agents?|ai tools?|automation|automate)\b", text)
+    ai = re.search(r"\b(?:a\.i|ai|artificial intelligence|chatgpt|gpt|ai agents?|ai tools?|automation|automate)\b", text)
     money = re.search(
         r"\b(?:make money|making money|earn money|earning money|money-making|income|passive income|"
         r"side hustle|side hustles|cash|profit|profitable|earnings|paid|paying|salary|millionaire|"
@@ -294,7 +294,7 @@ def relevance_reason(title: str) -> str | None:
     business_model = re.search(
         r"\b(?:shopify|etsy|amazon fba|amazon storefront|gumroad|woocommerce|"
         r"print[- ]on[- ]demand|digital products?|dropship(?:ping)?|affiliate marketing|"
-        r"sell(?:ing)? courses|sell(?:ing)? templates|online store)\b",
+        r"sell(?:ing)? courses|sell(?:ing)? templates|online store|side hustles?)\b",
         text,
     )
     jobs = re.search(
