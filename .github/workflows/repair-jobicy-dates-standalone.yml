@@ -1,0 +1,36 @@
+name: Recover Verified Jobicy Publication Dates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/repair-jobicy-dates-standalone.yml"
+      - "scripts/job_scout.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'run standalone Jobicy publication date recovery')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate source-date recovery script
+        run: python -m py_compile scripts/job_scout.py
+
+      - name: Recover original dates from matching Jobicy vacancy records
+        env:
+          SCOUT_MODE: enrich_jobicy_dates
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py
