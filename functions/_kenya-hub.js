@@ -103,8 +103,12 @@ function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
 function safeImage(value) {
-  try { const u = new URL(String(value || "")); return u.protocol === "https:" ? u.href : ""; }
-  catch (_) { return ""; }
+  try {
+    const u = new URL(String(value || ""));
+    if (u.protocol !== "https:") return "";
+    if (u.hostname === "images.pexels.com") return SITE_URL + "/image-proxy?src=" + encodeURIComponent(u.pathname + u.search);
+    return u.href;
+  } catch (_) { return ""; }
 }
 function dateLabel(value) {
   const d = value ? new Date(value) : null;
