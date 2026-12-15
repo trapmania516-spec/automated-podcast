@@ -437,3 +437,5 @@ jobs:
               assert (output / filename).is_file(), f"Built output is missing {filename}"
           print(f"Build verified with {len(countries)} country entries and country-aware routing.")
           PY
+
+# Keep AI video library and YouTube-link checks covered by this workflow.
