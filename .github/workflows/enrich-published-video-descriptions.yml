@@ -1,0 +1,43 @@
+name: Enrich Published AI Video Descriptions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/youtube_creator_import.py"
+      - ".github/workflows/enrich-published-video-descriptions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: casual-jobs-video-description-enrichment
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'enrich published videos from original creator descriptions')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned metadata client
+        run: python -m pip install "requests==2.32.5"
+
+      - name: Validate importer syntax
+        run: python -m py_compile scripts/youtube_creator_import.py
+
+      - name: Retrieve and save creator-provided descriptions for published videos
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          YOUTUBE_IMPORT_MODE: refresh_descriptions
+        run: python -u scripts/youtube_creator_import.py
