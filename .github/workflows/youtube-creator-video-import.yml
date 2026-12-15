@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - ".github/youtube-import-start-20261215.txt"
+      - "scripts/youtube_creator_import.py"
 
 permissions:
   contents: read
@@ -51,5 +52,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           YOUTUBE_DAILY_SCAN_LIMIT: "50"
+          YOUTUBE_EXTRACTOR_ARGS: "youtube:player_client=tv_samsung,mweb,visionos"
           YOUTUBE_COOKIES_BASE64: ${{ secrets.YOUTUBE_COOKIES_BASE64 }}
         run: python -u scripts/youtube_creator_import.py
