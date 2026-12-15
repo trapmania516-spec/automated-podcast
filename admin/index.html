@@ -44,7 +44,7 @@
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=ai-youtube-link-20261215-4"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=ai-youtube-link-20261215-5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -111,7 +111,11 @@
               <strong id="featuredVideoCurrentTitle"></strong>
               <span id="featuredVideoCurrentState" class="status">Published</span>
             </div>
-            <video id="featuredVideoPreview" controls playsinline preload="none"></video>
+            <video id="featuredVideoPreview" controls playsinline preload="metadata"></video>
+            <div class="featured-video-actions">
+              <button id="generateFeaturedThumbnailButton" class="button button-outline" type="button">Use current video frame as thumbnail</button>
+              <span id="featuredVideoThumbnailStatus" class="featured-video-status" role="status" aria-live="polite"></span>
+            </div>
             <div class="featured-video-actions">
               <button id="toggleFeaturedVideoButton" class="button button-primary" type="button">Hide from website</button>
               <span class="document-meta">Uploading a replacement will replace the current homepage video.</span>
