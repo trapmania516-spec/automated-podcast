@@ -308,8 +308,10 @@
     button.textContent = "Publishing…";
     try {
       await api("learning-video-set-published", { videoId, isPublished: true });
-      await loadCreatorVideoReview();
-      $("creatorVideoReviewFeedback").textContent = "Video published to the AI videos library.";
+      // Refresh dashboard metrics and the recent-video table immediately so
+      // the newly published video changes from "Awaiting review" to "Published".
+      await loadDashboard();
+      $("creatorVideoReviewFeedback").textContent = "Video published immediately to the AI videos library.";
       $("creatorVideoReviewFeedback").style.color = "#2f754a";
     } catch (error) {
       button.disabled = false;
