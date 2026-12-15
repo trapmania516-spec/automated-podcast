@@ -75,8 +75,14 @@ function r2(){
     responseChecksumValidation:"WHEN_REQUIRED"
   });
 }
-function validPath(path:string){
+function validFeaturedPath(path:string){
   return /^r2\/featured\/[0-9a-f-]{36}\.(mp4|webm|mov)$/i.test(path);
+}
+function validLearningPath(path:string){
+  return /^r2\/learning\/[0-9a-f-]{36}\.(mp4|webm|mov)$/i.test(path);
+}
+function validMultipartPath(path:string){
+  return validFeaturedPath(path) || validLearningPath(path);
 }
 function videoUrl(path:string){
   if(path.startsWith("r2/")){
@@ -121,7 +127,7 @@ async function createUpload(body:any,origin:string){
 }
 async function partUrl(body:any,origin:string){
   const path=String(body.path||""),uploadId=String(body.uploadId||""),part=Number(body.partNumber);
-  if(!validPath(path)||uploadId.length<8||uploadId.length>512||!Number.isInteger(part)||part<1||part>10000){
+  if(!validMultipartPath(path)||uploadId.length<8||uploadId.length>512||!Number.isInteger(part)||part<1||part>10000){
     return reply({error:"Invalid multipart upload details."},400,origin);
   }
   const uploadUrl=await getSignedUrl(r2(),new UploadPartCommand({
@@ -131,7 +137,7 @@ async function partUrl(body:any,origin:string){
 }
 async function abortUpload(body:any,origin:string){
   const path=String(body.path||""),uploadId=String(body.uploadId||"");
-  if(!validPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
+  if(!validMultipartPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
   await r2().send(new AbortMultipartUploadCommand({Bucket:R2_BUCKET_NAME,Key:path,UploadId:uploadId}));
   return reply({success:true},200,origin);
 }
@@ -140,7 +146,7 @@ async function completeUpload(body:any,origin:string){
   const title=String(body.title||"").trim(),type=String(body.fileType||"").toLowerCase();
   const size=Number(body.fileSize||0),partSize=Number(body.partSize||0);
   const supplied=Array.isArray(body.parts)?body.parts:[];
-  if(!validPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
+  if(!validFeaturedPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
   if(!TYPES[type]||title.length<3||title.length>140)return reply({error:"Invalid video title or format."},400,origin);
   if(!Number.isSafeInteger(size)||size<1||size>MAX_UPLOAD||!Number.isSafeInteger(partSize)||partSize<5*MIB||partSize>MAX_PART){
     return reply({error:"Invalid video upload size."},400,origin);
@@ -171,8 +177,116 @@ async function completeUpload(body:any,origin:string){
   if(previous?.storage_path&&previous.storage_path!==path)await removeOld(previous.storage_path);
   return reply({success:true,video:{title,storagePath:path,videoUrl:videoUrl(path),isActive:true}},200,origin);
 }
+
+async function createLearningUpload(body:any,origin:string){
+  const type=String(body.fileType||"").toLowerCase(), ext=TYPES[type];
+  const size=Number(body.fileSize||0);
+  const title=String(body.title||"").trim();
+  const description=String(body.description||"").trim();
+  const category=String(body.category||"AI Money").trim();
+  if(!ext)return reply({error:"Choose an MP4, WebM or MOV video."},400,origin);
+  if(!Number.isSafeInteger(size)||size<1||size>MAX_UPLOAD)return reply({error:"The file exceeds Cloudflare R2's multipart upload limit."},400,origin);
+  if(title.length<3||title.length>140)return reply({error:"The title must be between 3 and 140 characters."},400,origin);
+  if(description.length>4000)return reply({error:"The description must be 4,000 characters or fewer."},400,origin);
+  if(category.length<2||category.length>60)return reply({error:"Choose a valid video category."},400,origin);
+  const partSize=Math.max(DEFAULT_PART,Math.ceil(size/9999/MIB)*MIB);
+  const count=Math.ceil(size/partSize);
+  if(count>10000||partSize>MAX_PART)return reply({error:"The file exceeds Cloudflare R2's multipart upload limits."},400,origin);
+  const path="r2/learning/"+crypto.randomUUID()+"."+ext;
+  const created=await r2().send(new CreateMultipartUploadCommand({
+    Bucket:R2_BUCKET_NAME,Key:path,ContentType:type,
+    CacheControl:"public, max-age=31536000, immutable",Metadata:{title,category}
+  }));
+  if(!created.UploadId)throw new Error("R2_MULTIPART_CREATE_FAILED");
+  return reply({path,uploadId:created.UploadId,partSize,partCount:count},200,origin);
+}
+async function completeLearningUpload(body:any,origin:string){
+  const path=String(body.path||""),uploadId=String(body.uploadId||"");
+  const title=String(body.title||"").trim();
+  const description=String(body.description||"").trim();
+  const category=String(body.category||"AI Money").trim();
+  const type=String(body.fileType||"").toLowerCase();
+  const size=Number(body.fileSize||0),partSize=Number(body.partSize||0);
+  const supplied=Array.isArray(body.parts)?body.parts:[];
+  if(!validLearningPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
+  if(!TYPES[type]||title.length<3||title.length>140||description.length>4000||category.length<2||category.length>60){
+    return reply({error:"Invalid video title, description, category or format."},400,origin);
+  }
+  if(!Number.isSafeInteger(size)||size<1||size>MAX_UPLOAD||!Number.isSafeInteger(partSize)||partSize<5*MIB||partSize>MAX_PART){
+    return reply({error:"Invalid video upload size."},400,origin);
+  }
+  const expected=Math.ceil(size/partSize);
+  if(expected<1||expected>10000||supplied.length!==expected)return reply({error:"Some video parts are missing. Please upload again."},400,origin);
+  const parts=supplied.map((p:any)=>({PartNumber:Number(p.PartNumber),ETag:String(p.ETag||"")}))
+    .sort((a:any,b:any)=>a.PartNumber-b.PartNumber);
+  for(let i=0;i<parts.length;i++){
+    if(parts[i].PartNumber!==i+1||!/^"?[a-zA-Z0-9+\/=:-]{8,200}"?$/.test(parts[i].ETag)){
+      return reply({error:"A video part could not be verified. Please retry."},400,origin);
+    }
+  }
+  const client=r2();
+  await client.send(new CompleteMultipartUploadCommand({
+    Bucket:R2_BUCKET_NAME,Key:path,UploadId:uploadId,MultipartUpload:{Parts:parts}
+  }));
+  const object=await client.send(new HeadObjectCommand({Bucket:R2_BUCKET_NAME,Key:path}));
+  if(Number(object.ContentLength||0)!==size||(object.ContentType&&object.ContentType!==type)){
+    await client.send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path}));
+    throw new Error("R2_VIDEO_VERIFICATION_FAILED");
+  }
+  const {data,error}=await db.from("ai_learning_videos").insert({
+    title,description,category,storage_path:path,file_type:type,file_size:size,is_published:true
+  }).select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at").single();
+  if(error){
+    await client.send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path})).catch(()=>{});
+    throw error;
+  }
+  return reply({success:true,video:{
+    id:data.id,title:data.title,description:data.description,category:data.category,
+    storagePath:data.storage_path,videoUrl:videoUrl(data.storage_path),
+    fileType:data.file_type,fileSize:data.file_size,isPublished:data.is_published,createdAt:data.created_at
+  }},200,origin);
+}
+
 async function runAction(body:any,origin:string){
   const action=String(body.action||"");
+  if(action==="learning-video-list"){
+    const {data,error}=await db.from("ai_learning_videos")
+      .select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at,updated_at")
+      .order("created_at",{ascending:false}).limit(200);
+    if(error)throw error;
+    return reply({videos:(data||[]).map((video:any)=>({
+      id:video.id,title:video.title,description:video.description,category:video.category,
+      storagePath:video.storage_path,videoUrl:videoUrl(video.storage_path),
+      fileType:video.file_type,fileSize:video.file_size,isPublished:video.is_published,
+      createdAt:video.created_at,updatedAt:video.updated_at
+    }))},200,origin);
+  }
+  if(action==="learning-video-multipart-create")return await createLearningUpload(body,origin);
+  if(action==="learning-video-part-url")return await partUrl(body,origin);
+  if(action==="learning-video-multipart-abort")return await abortUpload(body,origin);
+  if(action==="learning-video-multipart-complete")return await completeLearningUpload(body,origin);
+  if(action==="learning-video-set-published"){
+    const id=String(body.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:"Invalid video id."},400,origin);
+    const {data,error}=await db.from("ai_learning_videos")
+      .update({is_published:body.isPublished===true,updated_at:new Date().toISOString()})
+      .eq("id",id).select("id,title,is_published").maybeSingle();
+    if(error)throw error;
+    if(!data)return reply({error:"Video not found."},404,origin);
+    return reply({success:true,video:{id:data.id,title:data.title,isPublished:data.is_published}},200,origin);
+  }
+  if(action==="learning-video-delete"){
+    const id=String(body.id||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:"Invalid video id."},400,origin);
+    const {data:existing,error:readError}=await db.from("ai_learning_videos")
+      .select("id,storage_path").eq("id",id).maybeSingle();
+    if(readError)throw readError;
+    if(!existing)return reply({error:"Video not found."},404,origin);
+    const {error}=await db.from("ai_learning_videos").delete().eq("id",id);
+    if(error)throw error;
+    await removeOld(existing.storage_path);
+    return reply({success:true},200,origin);
+  }
   if(action==="featured-video-details"){
     const video=await readVideo();
     if(!video)return reply({video:null},200,origin);
