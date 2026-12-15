@@ -7,7 +7,9 @@
     SUPABASE_URL: "https://alsdctyhfabyuuiephlh.supabase.co",
     SUPABASE_ANON_KEY: "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"
   };
-  const endpoint = String(config.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/ai-learning-videos";
+  const apiBase = String(config.SUPABASE_URL || "").replace(/\/+$/, "");
+  const endpoint = apiBase + "/functions/v1/ai-learning-videos";
+  const featuredEndpoint = apiBase + "/functions/v1/featured-video";
   const categories = ["AI Side Hustles","Freelancing","Content Creation","AI Tools","Automation","Online Business","Beginner Guides"];
   let videos = [];
   let activeCategory = "all";
@@ -42,8 +44,11 @@
     const theme = themeFor(video.category);
     const title = safe(video.title);
     const description = safe(video.description || "");
-    return `<a class="ai-hub-video-card" href="/ai-videos/watch/?v=${encodeURIComponent(video.id)}" aria-label="Watch ${title}">
+    const href = video.isFeatured ? "/ai-videos/watch/?featured=1" : "/ai-videos/watch/?v=" + encodeURIComponent(video.id);
+    const featuredLabel = video.isFeatured ? '<span class="ai-hub-featured-label">FEATURED</span>' : "";
+    return `<a class="ai-hub-video-card" href="${href}" aria-label="Watch ${title}">
       <div class="ai-hub-thumbnail" data-theme="${theme}">
+        ${featuredLabel}
         <div class="ai-hub-thumb-copy"><div class="ai-hub-thumb-kicker">${safe(video.category || "AI Money Lesson")}</div><div class="ai-hub-thumb-title">${title}</div></div>
         <span class="ai-hub-thumb-mark">${markFor(video.category)}</span><span class="ai-hub-play" aria-hidden="true">▶</span>
       </div>
@@ -59,7 +64,7 @@
     const sort = $("videoSort")?.value || "newest";
     if (sort === "oldest") items = items.slice().reverse();
     if (sort === "title") items = items.slice().sort((a,b) => String(a.title).localeCompare(String(b.title)));
-    return items;
+    return items.sort((a,b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
   }
   function render() {
     const items = filteredVideos();
@@ -84,14 +89,35 @@
     render();
   }
   async function load() {
+    // Load the regular library first. Add the homepage feature as its first card
+    // when the small featured-video metadata request returns.
+    const featuredRequest = fetch(featuredEndpoint, {
+      method:"GET", headers:{apikey:config.SUPABASE_ANON_KEY || ""}
+    }).then((response) => response.ok ? response.json() : null).catch(() => null);
+
     try {
       const response = await fetch(endpoint, {
-        method:"GET", headers:{apikey:config.SUPABASE_ANON_KEY || ""}, cache:"no-store"
+        method:"GET", headers:{apikey:config.SUPABASE_ANON_KEY || ""}
       });
       if (!response.ok) throw new Error("The video library could not be loaded.");
       const data = await response.json();
       videos = Array.isArray(data.videos) ? data.videos : [];
       render();
+
+      featuredRequest.then((data) => {
+        if (!data?.active || !data.videoUrl) return;
+        const featuredVideo = {
+          id:"featured-main",
+          title:data.title || "Featured AI money tutorial",
+          description:"Start with this featured lesson, then explore the rest of our free AI tutorials.",
+          category:"AI Side Hustles",
+          createdAt:data.updatedAt || null,
+          videoUrl:data.videoUrl,
+          isFeatured:true
+        };
+        videos = [featuredVideo, ...videos.filter((video) => !video.isFeatured)];
+        render();
+      });
     } catch (error) {
       grid.innerHTML = "";
       $("videoResultCount").textContent = "Videos are temporarily unavailable";
