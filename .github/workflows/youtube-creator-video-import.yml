@@ -5,6 +5,19 @@ on:
     # 04:20 East Africa Time (UTC+3). GitHub may start scheduled runs a little later.
     - cron: "20 1 * * *"
   workflow_dispatch:
+    inputs:
+      full_catalogue_scan:
+        description: "Scan every public catalogue entry instead of only recent uploads"
+        required: false
+        type: boolean
+        default: true
+
+  # One-time bootstrap trigger for this requested full-catalogue pass. It will
+  # be removed after the import run has started and completed.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/youtube-creator-video-import.yml"
 
 permissions:
   contents: read
@@ -18,7 +31,7 @@ jobs:
     name: Download permitted creator videos and upload MP4s to R2
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 360
     steps:
       - name: Check out website
         uses: actions/checkout@v4
@@ -41,6 +54,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           YOUTUBE_DAILY_SCAN_LIMIT: "50"
+          YOUTUBE_FULL_CATALOGUE_SCAN: ${{ github.event_name == 'schedule' && 'false' || (github.event_name == 'push' || inputs.full_catalogue_scan) }}
+          YOUTUBE_CATALOGUE_SCAN_LIMIT: "10000"
           YOUTUBE_INITIAL_SCAN_LIMIT: "30"
           YOUTUBE_MAX_DURATION_SECONDS: "7200"
           INVIDIOUS_INSTANCE: "https://yt.chocolatemoo53.com"
