@@ -48,8 +48,9 @@ function verifiedTick(job){
  const namedEmployer=!!job.company&&!/^(employer not specified|not specified|confidential|unknown)$/i.test(String(job.company).trim());
  const detailsReviewed=job.sourceVerified===true&&namedEmployer;
  if(!detailsReviewed)return "";
- const label="Details reviewed";
- const note="The listing details were reviewed; a public original vacancy link is available on the server-rendered job detail page when supplied.";
+ const ownerConfirmedManual=String(job.sourceType||"").toLowerCase()==="manual"&&["emj limited","pacific overseas recruits"].includes(String(job.company||"").trim().toLowerCase());
+ const label=ownerConfirmedManual?"Verified by Casual Jobs":"Details reviewed";
+ const note=ownerConfirmedManual?"This EMJ Limited or Pacific Overseas Recruits listing was manually verified by Casual Jobs. No public external source URL was supplied.":"The listing details were reviewed; a public original vacancy link is available on the server-rendered job detail page when supplied.";
  return '<span class="verified-badge" role="img" aria-label="'+esc(label)+'" title="'+esc(note)+'"><span class="verified-badge-check" aria-hidden="true">✓</span><span>'+label+'</span></span>';
 }
 function premiumBadge(job){return job.isPremium?'<span class="premium-badge" title="Paid premium listing">Premium</span>':"";}
