@@ -63,7 +63,8 @@ export async function onRequest(context) {
     const entries = [
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
-      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>"
+      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
+      "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
 
     // Add one crawlable watch URL for each published, playable lesson.
