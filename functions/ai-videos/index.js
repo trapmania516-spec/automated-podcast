@@ -77,7 +77,10 @@ async function getJson(action) {
   const response = await fetch(SUPABASE_URL + "/functions/v1/" + action, {
     method: "GET",
     headers: { "apikey": SUPABASE_KEY, "Origin": SITE_URL, "Accept": "application/json" },
-    cache: "no-store"
+    // The video catalogue changes only when an admin publishes/edits a lesson.
+    // Cache this public read briefly at Cloudflare edge instead of blocking every
+    // page request on a fresh cross-region Supabase round trip.
+    cf: { cacheTtl: 60, cacheEverything: true }
   });
   if (!response.ok) throw new Error("Public video API returned HTTP " + response.status);
   return response.json();
