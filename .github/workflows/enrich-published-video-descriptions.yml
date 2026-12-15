@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'enrich published videos from original creator descriptions') || contains(github.event.head_commit.message, 'fix video description enrichment progress logging')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'enrich published videos from original creator descriptions') || contains(github.event.head_commit.message, 'fix video description enrichment progress logging') || contains(github.event.head_commit.message, 'rerun creator video description enrichment after logging fix')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
