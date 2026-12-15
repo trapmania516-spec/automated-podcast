@@ -280,9 +280,12 @@ jobs:
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=featured-video-banner-20261215"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
+          for asset in ['href="/styles.css?v=ai-tutorials-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=application-review-seven-day-20261214"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
+          assert "<h2>Learn how to make money using AI</h2>" in homepage
+          assert 'href="/ai-videos/"' in homepage and "FREE AI TUTORIALS" in homepage
+          assert 'id="featuredVideoModal"' not in homepage, "Homepage AI banner must link to the video library, not open a single-video modal"
 
           with open("robots.txt", encoding="utf-8") as handle:
               robots = handle.read()
