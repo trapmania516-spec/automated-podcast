@@ -404,7 +404,7 @@ function openApplicationPage(jobId,preserveRoute=false){
  '<div class="application-grid">'+
  '<aside class="application-role-card"><span class="application-role-label">YOU ARE APPLYING FOR</span><div class="application-company-mark">'+esc(initials(job.company))+'</div><h1>'+esc(job.title)+'</h1><p class="application-company">'+esc(job.company)+'</p><p class="application-location">'+esc(job.location)+' · '+esc(job.type)+'</p><p class="application-role-summary">'+esc(job.summary)+'</p>'+
  '<div class="application-process"><strong>What happens next?</strong><span>1. Complete this short interview</span><span>2. Your application is marked Pending</span><span>3. our recruitment team reviews your responses</span><span>4. Approved applicants receive an on-site interview invitation</span></div></aside>'+
- '<div class="application-form-panel"><button class="ai-application-ad ai-classroom-banner" type="button" data-open-ai-classroom aria-label="Open AI Classroom"><span class="ai-application-ad-icon" aria-hidden="true">✦</span><span class="ai-application-ad-copy"><span class="ai-application-ad-label">CASUAL JOBS LEARNING HUB</span><strong>AI Classroom</strong><span class="ai-classroom-description">Practical AI lessons and digital skills to support your career journey.</span><small>Tap to explore the classroom.</small></span><span class="ai-classroom-cta" aria-hidden="true">Explore <span>→</span></span></button><div class="application-form-kicker">A FEW QUESTIONS</div><h2>Let’s get to know you.</h2><p class="application-form-intro">Answer a few brief questions so we can understand your experience and interest in this role. This should take about 3–5 minutes. Your account can have up to 2 applications awaiting a decision at a time.</p>'+
+ '<div class="application-form-panel"><button class="ai-application-ad ai-classroom-banner" type="button" data-open-ai-classroom aria-label="Open AI Classroom"><span class="ai-application-ad-icon" aria-hidden="true">✦</span><span class="ai-application-ad-copy"><span class="ai-application-ad-label">CASUAL JOBS LEARNING HUB</span><strong>AI Classroom</strong><span class="ai-classroom-description">Practical AI lessons and digital skills to support your career journey.</span><small>Tap to explore the classroom.</small></span><span class="ai-classroom-cta" aria-hidden="true">Explore <span>→</span></span></button><div class="application-form-kicker">A FEW QUESTIONS</div><h2>Let’s get to know you.</h2><p class="application-form-intro">Answer a few brief questions so we can understand your experience and interest in this role. This should take about 3–5 minutes. Each job seeker account can submit a maximum of 2 applications.</p>'+
  '<form id="interviewForm" data-job-id="'+esc(job.id)+'" class="interview-form"><div class="interview-progress"><span>SHORT SCREENING INTERVIEW</span><span>4 questions + contact details</span></div>'+
  '<label class="form-field"><span>Your full name *</span><input name="applicantName" required minlength="2" maxlength="90" autocomplete="name" value="'+esc(name)+'" placeholder="Your full name"></label>'+
  '<label class="form-field"><span>Email address *</span><input name="applicantEmail" type="email" required autocomplete="email" value="'+esc(email)+'" '+(configured?'readonly':'')+' placeholder="you@example.com"></label>'+
@@ -416,33 +416,8 @@ function openApplicationPage(jobId,preserveRoute=false){
  '<label class="form-field"><span>Portfolio or LinkedIn link (optional)</span><input name="portfolio" type="url" maxlength="500" placeholder="https://"></label>'+
  '<label class="form-field"><span>Upload CV or supporting documents (optional)</span><input name="documents" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"><small class="field-help">Up to 5 files · PDF, DOC, DOCX, JPG or PNG · 10 MB maximum per file.</small></label>'+
  '<label class="interview-confirm"><input name="locationConfirmation" type="checkbox" value="yes" required><span>I have read the job location and work arrangement and can meet the stated requirements.</span></label>'+
- '<div class="fee-disclaimer" id="applicationUsageNotice" role="status" aria-live="polite">Checking your current application usage…</div>'+
- '<div class="fee-disclaimer"><strong>No money is required.</strong> Applying, being interviewed or being considered for a job through Casual Jobs is free. Never pay anyone to secure a job, interview or offer.</div>'+
+ '<div class="fee-disclaimer"><strong>Application limit:</strong> You may have up to two applications awaiting a decision at a time. A slot opens when the recruitment team completes its review (approved, disapproved or needs fixing), or seven days after submission—whichever comes first. <strong>No money is required.</strong> Applying, being interviewed or being considered for a job through Casual Jobs is free. Never pay anyone to secure a job, interview or offer.</div>'+
  '<button class="button button-dark form-submit" type="submit" id="interviewSubmit">Submit application <span aria-hidden="true">→</span></button><p class="application-privacy-note">Your answers are shared only with our recruitment team for review. By submitting, you confirm that the information is accurate.</p></form></div></div></div>';
- if(configured&&session?.user?.id){
-  const usageNode=$("applicationUsageNotice");
-  if(usageNode){
-   const activeSince=new Date(Date.now()-7*24*60*60*1000).toISOString();
-   db.from("applications").select("id",{count:"exact",head:true}).eq("applicant_id",session.user.id).in("status",["pending","reviewing"]).gt("created_at",activeSince)
-    .then(({count,error})=>{
-     if(error)throw error;
-     const activeCount=Math.max(0,Number(count)||0);
-     const explanation=activeCount===0
-      ?"You have not submitted any applications yet. You can apply now."
-      :activeCount===1
-       ?"You can submit one more application while this one is awaiting review."
-       :"You have reached the current limit. A slot opens when an application is reviewed or its seven-day window expires.";
-     usageNode.innerHTML='<strong>Your current applications:</strong> '+activeCount+' of 2 awaiting a decision. '+explanation;
-    })
-    .catch(error=>{
-     console.warn("Could not read current application usage",error);
-     usageNode.textContent="We could not check your current application count. The limit will be checked securely when you submit.";
-    });
-  }
- }else if(!configured){
-  const usageNode=$("applicationUsageNotice");
-  if(usageNode)usageNode.textContent="Preview mode: your live application allowance is shown after you sign in.";
- }
  window.scrollTo({top:0,behavior:"auto"});
 }
 
