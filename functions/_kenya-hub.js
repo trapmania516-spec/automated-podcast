@@ -33,7 +33,7 @@ export const HUBS = {
   "supermarket-jobs-kenya": {
     title: "Supermarket Attendant and Retail Jobs in Kenya",
     seoTitle: "Supermarket Attendant Jobs in Kenya | Casual Jobs",
-    description: "Find supermarket attendant and line attendant jobs in Kenya, plus cashier, shop assistant, shelf-stacking and retail vacancies. Check employer and shift details before applying free.",
+    description: "Find supermarket attendant and line attendant jobs in Kenya, plus cashier, shop assistant and retail vacancies. Review employer and shift details; apply free.",
     h1: "Supermarket attendant and retail jobs in Kenya",
     intro: "Browse current supermarket attendant, line attendant and retail vacancies in Kenya, alongside cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the named employer or recruiter, branch or work location, shift details, experience requirements and application steps on each listing.",
     terms: /\b(supermarket attendant|line attendant|supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail associate|sales assistant|sales attendant|shop attendant|store attendant|customer assistant|stock assistant|stock controller|receiving clerk|trolley collector|price tagger|packer|bagger|inventory clerk|bakery helper|butchery helper|kiosk attendant)\b/i,
