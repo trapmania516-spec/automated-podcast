@@ -216,9 +216,20 @@ async function completeLearningUpload(body:any,origin:string){
   const sourceChannelId=String(body.sourceChannelId||"").trim()||null;
   const sourceChannelName=String(body.sourceChannelName||"").trim().slice(0,200)||null;
   const sourceVideoUrl=String(body.sourceVideoUrl||"").trim()||null;
+  const thumbnailUrl=String(body.thumbnailUrl||"").trim()||null;
   if(!validLearningPath(path)||!uploadId||uploadId.length>512)return reply({error:"Invalid multipart upload details."},400,origin);
   if(!TYPES[type]||title.length<3||title.length>140||description.length>4000||category.length<2||category.length>60){
     return reply({error:"Invalid video title, description, category or format."},400,origin);
+  }
+  if(thumbnailUrl){
+    try{
+      const imageUrl=new URL(thumbnailUrl);
+      if(imageUrl.protocol!=="https:"||imageUrl.hostname!=="i.ytimg.com"||!imageUrl.pathname.startsWith("/vi/")){
+        return reply({error:"Invalid YouTube thumbnail URL."},400,origin);
+      }
+    }catch(_){
+      return reply({error:"Invalid YouTube thumbnail URL."},400,origin);
+    }
   }
   if(sourcePlatform!==null){
     if(sourcePlatform!=="youtube"||!sourceVideoId||!sourceChannelId||!sourceVideoUrl||
@@ -259,7 +270,7 @@ async function completeLearningUpload(body:any,origin:string){
   const {data,error}=await db.from("ai_learning_videos").insert({
     title,description,category,storage_path:path,file_type:type,file_size:size,is_published:true,
     source_platform:sourcePlatform,source_video_id:sourceVideoId,source_channel_id:sourceChannelId,
-    source_channel_name:sourceChannelName,source_video_url:sourceVideoUrl
+    source_channel_name:sourceChannelName,source_video_url:sourceVideoUrl,thumbnail_url:thumbnailUrl
   }).select("id,title,description,category,storage_path,file_type,file_size,is_published,created_at").single();
   if(error){
     await client.send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path})).catch(()=>{});
