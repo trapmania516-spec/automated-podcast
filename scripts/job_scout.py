@@ -841,7 +841,16 @@ def normalize_job_category(value,title=""):
   "trades and construction":"Construction and Trades"
  }
  if key in aliases:return aliases[key]
- return raw[:80] if raw else fallback_category(title)
+ inferred=fallback_category(title)
+ inferred_aliases={
+  "Technology":"IT & Software",
+  "Domestic and Care":"Cleaning and Domestic Services",
+  "Hospitality":"Hospitality and Events",
+  "Trades and Construction":"Construction and Trades"
+ }
+ if key in ("","general","other") or inferred!="General":
+  return inferred_aliases.get(inferred,inferred)
+ return raw[:80]
 
 
 def summary_from_saved_details(title,category,location,responsibilities,requirements):
