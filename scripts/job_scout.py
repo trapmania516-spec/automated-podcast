@@ -1737,6 +1737,63 @@ def enrich_existing_kenya_job_details():
    print("DETAIL ENRICHMENT FAILED",row.get("title"),str(error)[:200])
  print("DETAIL ENRICHMENT COMPLETE | repaired_jobs="+str(repaired)+" | duties_added="+str(duties_added)+" | requirements_added="+str(requirements_added)+" | summaries_updated="+str(summaries_added)+" | skipped="+str(skipped)+" | failed="+str(failed))
 
+
+def enrich_jobicy_source_dates():
+ """Recover original publication dates from Jobicy's single-listing API only."""
+ if not BASE or not KEY:
+  raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for source-date enrichment.")
+ params=urllib.parse.urlencode({
+  "select":"id,title,source_url,source_posted_at,status,expires_at",
+  "status":"eq.published",
+  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
+  "source_posted_at":"is.null",
+  "source_url":"ilike.*jobicy.com/jobs/*",
+  "order":"created_at.asc",
+  "limit":"1000"
+ })
+ request=urllib.request.Request(TABLE+"?"+params,headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Range":"0-999","Range-Unit":"items"})
+ with urllib.request.urlopen(request,timeout=60) as response:
+  rows=json.loads(response.read())
+ if not isinstance(rows,list):
+  raise RuntimeError("Jobicy source-date candidate query returned an invalid response.")
+ if not rows:
+  print("JOBICY SOURCE DATE REPAIR | no active Jobicy records need an original date")
+  return
+ def verify_and_update(row):
+  source_url=str(row.get("source_url") or "").strip()
+  title=str(row.get("title") or "").strip()
+  try:
+   source_job,error=_jobicy_single_lookup(source_url)
+   if not source_job:
+    return ("unavailable",title,error)
+   source_title=str(source_job.get("jobTitle") or "").strip()
+   if not source_title or clean_job_title(source_title).casefold()!=clean_job_title(title).casefold():
+    return ("mismatch",title,"Jobicy returned a different or missing role title")
+   publication_date=parse_source_publication_date(source_job.get("pubDate"))
+   if not publication_date:
+    return ("no_date",title,"Jobicy API did not provide pubDate")
+   if publication_date>datetime.now(DAILY_TIMEZONE).date().isoformat():
+    return ("future_date",title,"Jobicy pubDate is in the future")
+   patch_kenya_job_row(row,{"source_posted_at":publication_date})
+   return ("updated",title,publication_date)
+  except Exception as error:
+   return ("failed",title,str(error)[:180])
+ counts={"updated":0,"no_date":0,"unavailable":0,"mismatch":0,"future_date":0,"failed":0}
+ print("JOBICY SOURCE DATE REPAIR START | live records needing API verification:",len(rows))
+ # A small worker pool keeps requests bounded and avoids hammering the publisher.
+ with ThreadPoolExecutor(max_workers=3) as pool:
+  futures=[pool.submit(verify_and_update,row) for row in rows]
+  for index,future in enumerate(futures,1):
+   status,title,detail=future.result()
+   counts[status]+=1
+   if status=="updated":
+    print("JOBICY SOURCE DATE UPDATED",index,"/",len(rows),"|",title,"|",detail)
+   elif status in ("mismatch","future_date","failed"):
+    print("JOBICY SOURCE DATE SKIPPED",status,"|",title,"|",detail)
+ print("JOBICY SOURCE DATE REPAIR COMPLETE | "+ " | ".join(key+"="+str(value) for key,value in counts.items()))
+
+
+
 def _indexing_plain_text(value):
  parser=KenyaSourcePageParser()
  try:
@@ -2060,6 +2117,9 @@ def main():
  mode=os.getenv("SCOUT_MODE","legacy").strip().lower()
  if mode=="enrich_existing":
   enrich_existing_kenya_job_details()
+  return
+ if mode=="enrich_jobicy_dates":
+  enrich_jobicy_source_dates()
   return
  if mode=="repair_search_console_indexing":
   repair_search_console_indexing_content()
