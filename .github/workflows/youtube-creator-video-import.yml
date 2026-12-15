@@ -43,9 +43,9 @@ jobs:
 
       - name: Download creator videos in the cloud and upload MP4s to R2
         env:
-          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          IMPORTLY_API_KEY: \${{ secrets.IMPORTLY_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          IMPORTLY_API_KEY: ${{ secrets.IMPORTLY_API_KEY }}
           IMPORTLY_MAX_COST_PER_VIDEO_USD: "0.30"
           YOUTUBE_DAILY_SCAN_LIMIT: "50"
         run: python -u scripts/youtube_creator_import.py
