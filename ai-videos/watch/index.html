@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-9">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-11">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
-  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-10"></script>
+  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-11"></script>
 </head>
 <body class="ai-video-hub youtube-library-page youtube-watch-page">
 <header class="yt-topbar">
@@ -71,7 +71,14 @@
           <div id="commentCompose" class="ai-comment-compose">
             <p>Join the conversation — no account or sign-in required.</p>
             <form id="videoCommentForm">
-              <input id="commentDisplayName" type="text" maxlength="40" minlength="2" required placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+              <div id="commentNameEntry" class="ai-comment-name-entry">
+                <input id="commentDisplayName" type="text" maxlength="40" minlength="2" required placeholder="Choose your username" aria-label="Choose your username" autocomplete="nickname">
+                <small>Your username is saved on this device for next time.</small>
+              </div>
+              <div id="commentIdentity" class="ai-comment-identity" hidden>
+                <span id="commentIdentityLabel"></span>
+                <button id="changeCommentNameButton" type="button">Change</button>
+              </div>
               <textarea id="videoCommentText" rows="3" maxlength="1000" minlength="2" required placeholder="Add a comment…" aria-label="Your comment"></textarea>
               <button id="postVideoCommentButton" type="submit">Post comment</button>
             </form>
