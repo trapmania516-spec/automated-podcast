@@ -267,9 +267,12 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const sourceTypeForBadge = String(job.source_type || "").toLowerCase();
   const hasExternalSourceForBadge = /^https:\/\//i.test(String(job.source_url || ""));
   const traceableVerification = Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && hasExternalSourceForBadge);
+  const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const verifiedBadge = traceableVerification
     ? '<span class="verified-badge" title="The saved listing has a public source URL and a recorded verification status" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Source linked</span>'
-    : "";
+    : ownerConfirmedManual
+      ? '<span class="verified-badge" title="Manually verified by Casual Jobs; the owner-confirmed listing does not have a public external source URL" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Verified by Casual Jobs</span>'
+      : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   const ownerMarkup = ownerTypeForDisplay === "recruiter"
     ? '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>" +
