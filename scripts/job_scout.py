@@ -792,7 +792,7 @@ def fallback_category(title):
 
 
 def normalize_job_category(value,title=""):
- raw=re.sub(r"\\s+"," ",str(value or "").strip())
+ raw=re.sub(r"\s+"," ",str(value or "").strip())
  key=raw.casefold()
  aliases={
   "accounting":"Finance",
@@ -843,8 +843,8 @@ def normalize_job_category(value,title=""):
 
 
 def summary_from_saved_details(title,category,location,responsibilities,requirements):
- duties=[re.sub(r"\\s+"," ",str(x)).strip() for x in (responsibilities or []) if str(x).strip()]
- criteria=[re.sub(r"\\s+"," ",str(x)).strip() for x in (requirements or []) if str(x).strip()]
+ duties=[re.sub(r"\s+"," ",str(x)).strip() for x in (responsibilities or []) if str(x).strip()]
+ criteria=[re.sub(r"\s+"," ",str(x)).strip() for x in (requirements or []) if str(x).strip()]
  role=str(title or "This position").strip()
  where=" in "+str(location).strip() if location and str(location).strip() not in ("Location not specified","Kenya") else ""
  if duties:
@@ -902,7 +902,7 @@ def role_overview_summary(title,category,location):
  return (name+" role in "+str(location or "the stated location")+". "+description+" Check the original advert for the full role details.")[:220]
 
 def fallback_listing(title,url,market,page_text=""):
- clean=html.unescape(re.sub(r"\\s+"," ",str(title or "")).strip())
+ clean=html.unescape(re.sub(r"\s+"," ",str(title or "")).strip())
  clean=clean or "Job opening"
  clean=clean[:90]
  summary="Job listing for "+clean+". Review the original source for full details and application instructions."
