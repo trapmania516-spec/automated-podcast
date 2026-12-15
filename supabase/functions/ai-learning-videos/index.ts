@@ -39,8 +39,10 @@ function publicVideo(row: any) {
     category: row.category,
     thumbnailUrl: row.thumbnail_url || (row.source_video_id ? "https://i.ytimg.com/vi/" + row.source_video_id + "/hqdefault.jpg" : null),
     videoUrl: videoUrl(row.storage_path) || null,
-    videoType: row.source_platform === "youtube" ? "youtube" : "file",
-    youtubeEmbedUrl: row.source_platform === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(row.source_video_id || "")
+    // Imported YouTube videos have a real MP4 in R2 and must use the site's
+    // own HTML5 player. Only link-only records without a stored file use embeds.
+    videoType: row.source_platform === "youtube" && !row.storage_path ? "youtube" : "file",
+    youtubeEmbedUrl: row.source_platform === "youtube" && !row.storage_path && /^[A-Za-z0-9_-]{11}$/.test(row.source_video_id || "")
       ? "https://www.youtube-nocookie.com/embed/" + row.source_video_id + "?rel=0&modestbranding=1"
       : null,
     sourcePlatform: row.source_platform || null,
