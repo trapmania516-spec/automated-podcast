@@ -1,0 +1,115 @@
+{
+  "site": "https://casualjobskenya.co.ke",
+  "primaryMarket": "Kenya",
+  "pageTargets": {
+    "/": [
+      "jobs in Kenya",
+      "latest jobs in Kenya"
+    ],
+    "/ke/": [
+      "jobs in Kenya",
+      "job vacancies in Kenya"
+    ],
+    "/jobs/": [
+      "latest jobs in Kenya",
+      "job vacancies in Kenya"
+    ],
+    "/jobs-in-nairobi/": [
+      "jobs in Nairobi",
+      "Nairobi job vacancies"
+    ],
+    "/casual-jobs-in-kenya/": [
+      "casual jobs in Kenya",
+      "temporary jobs in Kenya",
+      "part time jobs in Kenya"
+    ],
+    "/entry-level-jobs-kenya/": [
+      "entry level jobs in Kenya",
+      "beginner jobs in Kenya"
+    ],
+    "/no-experience-jobs-kenya/": [
+      "jobs in Kenya with no experience",
+      "no experience jobs in Kenya"
+    ],
+    "/delivery-driver-jobs-kenya/": [
+      "driver jobs in Kenya",
+      "delivery rider jobs in Kenya",
+      "motorbike delivery jobs"
+    ],
+    "/domestic-jobs-kenya/": [
+      "domestic jobs in Kenya",
+      "nanny jobs in Kenya",
+      "cleaning jobs in Kenya"
+    ],
+    "/hospitality-jobs-kenya/": [
+      "hospitality jobs in Kenya",
+      "hotel jobs in Kenya",
+      "restaurant jobs in Kenya"
+    ],
+    "/supermarket-jobs-kenya/": [
+      "supermarket jobs in Kenya",
+      "retail jobs in Kenya",
+      "shop assistant jobs in Kenya"
+    ],
+    "/warehouse-jobs-kenya/": [
+      "warehouse jobs in Kenya",
+      "packing jobs in Kenya",
+      "general worker jobs in Kenya"
+    ],
+    "/how-to-check-job-adverts-kenya/": [
+      "how to identify fake job adverts in Kenya",
+      "how to verify a job advert in Kenya"
+    ],
+    "/how-we-verify-jobs/": [
+      "how job listings are verified in Kenya",
+      "verified job vacancies in Kenya"
+    ],
+    "/kenya-job-market-snapshot/": [
+      "Kenya job market",
+      "job vacancies in Kenya statistics"
+    ],
+    "/ai-videos/": [
+      "free AI tutorials",
+      "AI tutorials for beginners",
+      "AI tools and freelancing tutorials"
+    ],
+    "/ai-videos/learning-guide/": [
+      "AI learning guide",
+      "learn AI tools",
+      "AI freelancing skills"
+    ]
+  },
+  "keywordSeeds": [
+    "jobs in Kenya",
+    "latest jobs in Kenya",
+    "job vacancies in Kenya",
+    "jobs in Nairobi",
+    "casual jobs in Kenya",
+    "part time jobs in Kenya",
+    "temporary jobs in Kenya",
+    "entry level jobs in Kenya",
+    "jobs in Kenya with no experience",
+    "remote jobs in Kenya",
+    "driver jobs in Kenya",
+    "delivery rider jobs in Kenya",
+    "supermarket jobs in Kenya",
+    "warehouse jobs in Kenya",
+    "cleaning jobs in Kenya",
+    "domestic jobs in Kenya",
+    "nanny jobs in Kenya",
+    "hospitality jobs in Kenya",
+    "jobs in USA",
+    "jobs in UK",
+    "jobs in Canada",
+    "jobs in Australia",
+    "free AI tutorials",
+    "AI tools for beginners",
+    "freelancing tutorials"
+  ],
+  "policy": {
+    "onePrimaryIntentPerPage": true,
+    "avoidKeywordStuffing": true,
+    "doNotChangeLiveContentAutomatically": true,
+    "autocompleteIsNotSearchVolume": true
+  }
+}
