@@ -60,7 +60,7 @@ jobs:
           YOUTUBE_IMPORT_DRY_RUN: "false"
           YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"
           YOUTUBE_MAX_VIDEO_HEIGHT: "480"
-          YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "60"
+          YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "30"
           YOUTUBE_STREAM_MAX_SECONDS: "600"
           YOUTUBE_FFMPEG_TIMEOUT_SECONDS: "1200"
         run: python -u scripts/youtube_creator_import.py
