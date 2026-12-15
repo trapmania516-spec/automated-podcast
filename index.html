@@ -75,7 +75,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=featured-video-banner-20261215">
+  <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
   <script src="/ai-model.js" defer></script>
@@ -107,17 +107,17 @@
       <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
       <div class="hero-decoration" aria-hidden="true"><div class="decor-card decor-card-top"><span class="decor-spark">✳</span><span>Make your next move count</span></div><div class="decor-card decor-card-bottom"><span class="decor-check">✓</span><span>Great opportunities, one place</span></div></div>
     </section>
-    <section id="featuredVideoBanner" class="featured-video-banner" hidden aria-label="Featured video">
+    <section id="featuredVideoBanner" class="featured-video-banner" aria-label="Free AI tutorials">
       <div class="featured-video-banner-copy">
-        <span class="featured-video-kicker"><span class="featured-video-kicker-dot"></span> FEATURED VIDEO</span>
-        <h2 id="featuredVideoHeadline">The EASIEST Ways to Make Money With AI in 2027</h2>
-        <p>Curious about making money with AI? Watch this video and explore the ideas.</p>
+        <span class="featured-video-kicker"><span class="featured-video-kicker-dot"></span> FREE AI TUTORIALS</span>
+        <h2>Learn how to make money using AI</h2>
+        <p>Explore free, practical tutorials on AI tools, freelancing, content creation, side hustles and online business.</p>
       </div>
-      <button id="watchFeaturedVideoButton" class="featured-video-watch-button" type="button">
+      <a id="watchFeaturedVideoButton" class="featured-video-watch-button" href="/ai-videos/" aria-label="Explore free AI tutorials">
         <span class="featured-video-play" aria-hidden="true">▶</span>
-        <span>Watch the video</span>
+        <span>Explore free tutorials</span>
         <span class="featured-video-watch-arrow" aria-hidden="true">→</span>
-      </button>
+      </a>
       <span class="featured-video-decoration" aria-hidden="true">AI</span>
     </section>
     <div id="countryMarketPanel" hidden aria-hidden="true"></div>
@@ -301,14 +301,6 @@
  <div class="ai-master-cv" id="aiMasterCv"></div><div class="ai-result-heading ai-jobs-heading"><div><div class="section-kicker">AI JOB MATCHES</div><h3>Roles that fit your profile</h3><p class="ai-results-caption">Match scores are estimates based on your information and each published job description.</p></div></div>
  <div class="ai-match-list" id="aiMatches"></div><div class="ai-apply-bar"><p id="aiApplyNotice">Suitable jobs are selected by default. Review each tailored CV before applying. You may have up to two applications awaiting a decision at a time. A slot opens when the recruitment team completes its review or seven days after submission, whichever comes first.</p><button class="button button-dark form-submit" type="button" id="aiApplySelected">Apply to selected jobs <span aria-hidden="true">→</span></button><button class="text-button" type="button" id="aiEditProfile">Edit profile and run again</button></div></div>
 </section></div>
-  <div id="featuredVideoModal" class="featured-video-modal" hidden role="dialog" aria-modal="true" aria-labelledby="featuredVideoModalTitle">
-    <div class="featured-video-modal-card">
-      <button id="closeFeaturedVideoModal" class="featured-video-modal-close" type="button" aria-label="Close video">×</button>
-      <div class="featured-video-modal-copy"><span class="featured-video-kicker">FEATURED VIDEO</span><h2 id="featuredVideoModalTitle">The EASIEST Ways to Make Money With AI in 2027</h2></div>
-      <video id="featuredVideoPlayer" controls playsinline preload="none"></video>
-    </div>
-  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script defer src="/featured-video.js?v=20261215"></script>
 </body>
 </html>
