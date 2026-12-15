@@ -20,6 +20,7 @@ function safeImageUrl(value) {
 
 
 function postedDateLabel(value) {
+  if (value == null || String(value).trim() === "") return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en", {
@@ -37,6 +38,14 @@ function asList(items) {
   return "<ul>" + items.map(function (item) {
     return "<li>" + escapeHtml(item) + "</li>";
   }).join("") + "</ul>";
+}
+
+function unconfirmedRecruiterWorkLocation(job) {
+  const owner = String(job.listing_owner_type || "").toLowerCase();
+  if (owner !== "recruiter") return false;
+  const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
+  return /(?:destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) ||
+    /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence);
 }
 
 function salaryText(job) {
@@ -153,7 +162,7 @@ function pageJsonLd(job) {
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const traceableSource = Boolean(job.source_verified && (String(job.source_type || "").toLowerCase() === "manual" || /^https:\/\//i.test(String(job.source_url || ""))));
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
-  const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()));
+  const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()) && !unconfirmedRecruiterWorkLocation(job));
   const jobPostingReady = Boolean(
     type && validHiringOwner && traceableSource && specificWorkLocation &&
     job.title && job.company && job.location && hasSourcePostedDate &&
@@ -232,7 +241,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const namedSourceEntity = ownerTypeForDisplay === "recruiter" ? (advertiserName || companyName) : companyName;
   const sourceTypeForBadge = String(job.source_type || "").toLowerCase();
   const hasExternalSourceForBadge = /^https:\/\//i.test(String(job.source_url || ""));
-  const traceableVerification = Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && (sourceTypeForBadge === "manual" || hasExternalSourceForBadge));
+  const traceableVerification = Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && hasExternalSourceForBadge);
   const verifiedBadge = traceableVerification
     ? '<span class="verified-badge" title="Named employer or recruitment advertiser appears in the saved source record" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:999px;background:#edf6ff;border:1px solid #c9e2ff;color:#1269ad;font-size:10px;font-weight:800;white-space:nowrap">✓ Verified</span>'
     : "";
@@ -245,11 +254,15 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
       : ownerTypeForDisplay === "employer"
         ? '<p class="employer">Employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>" + (advertiserName && !sameAdvertiser ? '<p class="owner-note">Advertised by: ' + escapeHtml(advertiserName) + "</p>" : "")
         : '<p class="employer">Listing contact: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>";
-  const locationEvidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
-  const displayLocation = ownerTypeForDisplay === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(locationEvidence)
+  const displayLocation = unconfirmedRecruiterWorkLocation(job)
     ? "Work location to be confirmed"
     : (/^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location);
-  const sourceAttribution = advertiserName ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiserName) + "</p>" : "";
+  const safeSourceUrl = /^https:\\/\\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
+  const sourceAttribution = safeSourceUrl
+    ? '<p class="owner-note">Original source: <a href="' + escapeHtml(safeSourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">View original vacancy ↗</a></p>'
+    : (advertiserName
+      ? '<p class="owner-note">Source / advertiser: ' + escapeHtml(advertiserName) + ' · No public vacancy link was supplied.</p>'
+      : (sourceTypeForBadge === "manual" ? '<p class="owner-note">Advertiser-supplied information; no public vacancy link was supplied.</p>' : ""));
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
