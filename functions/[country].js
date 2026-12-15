@@ -51,7 +51,7 @@ function renderJob(job, country) {
   const verifiedBadge = verified
     ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>'
     : ownerConfirmedManual
-      ? '<span class="verified-badge" title="Manually verified by Casual Jobs" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified by Casual Jobs</span>'
+      ? '<span class="verified-badge" title="Manually verified by the website owner" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:#eff7ff;border:1px solid #c6dcff;color:#1659a8;font-size:10px;font-weight:800"><span aria-hidden="true" style="color:#1688e8;font-size:15px;line-height:1;font-weight:900">✓</span>Verified</span>'
       : "";
   let ownerMarkup;
   if (owner === "recruiter") {
