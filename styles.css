@@ -468,3 +468,180 @@ body.featured-video-modal-open{overflow:hidden}
  .ai-classroom-banner .ai-application-ad-copy{grid-column:2;grid-row:1}
  .ai-classroom-cta{grid-column:2;justify-self:start;padding:8px 10px}
 }
+
+
+/* AI Money Classroom conversion banner */
+.featured-video-banner.ai-classroom-promo{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(230px,290px);
+  align-items:center;
+  gap:34px;
+  max-width:1180px;
+  min-height:278px;
+  margin:30px auto 20px;
+  padding:34px 38px;
+  overflow:hidden;
+  border:1px solid rgba(201,244,106,.22);
+  border-radius:23px;
+  background:
+    radial-gradient(circle at 82% 25%,rgba(201,244,106,.17),transparent 24%),
+    radial-gradient(circle at 15% 110%,rgba(92,156,91,.24),transparent 35%),
+    linear-gradient(118deg,#10251c 0%,#1b3b2a 58%,#142820 100%);
+  box-shadow:0 22px 48px rgba(20,40,32,.16);
+}
+.ai-classroom-promo-copy{position:relative;z-index:2;max-width:740px}
+.ai-classroom-promo .featured-video-kicker{color:#d0f486}
+.ai-classroom-promo h2{
+  max-width:700px;
+  margin:13px 0 10px;
+  color:#fff;
+  font:800 clamp(27px,3.4vw,40px)/1.1 Manrope,sans-serif;
+  letter-spacing:-.052em;
+}
+.ai-classroom-promo p{
+  max-width:680px;
+  margin:0;
+  color:#d1ddd2;
+  font-size:14px;
+  line-height:1.72;
+}
+.ai-classroom-promo-topics{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:17px 0 21px;
+}
+.ai-classroom-promo-topics span{
+  display:inline-flex;
+  align-items:center;
+  min-height:27px;
+  padding:5px 10px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;
+  background:rgba(255,255,255,.07);
+  color:#e6eee5;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.ai-classroom-promo-cta{min-height:51px;padding:10px 17px;border-radius:11px}
+.ai-classroom-promo-visual{
+  position:relative;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  min-height:205px;
+  isolation:isolate;
+}
+.ai-classroom-promo-halo{
+  position:absolute;
+  z-index:-1;
+  width:220px;
+  height:220px;
+  border:1px solid rgba(201,244,106,.24);
+  border-radius:50%;
+  box-shadow:0 0 0 17px rgba(201,244,106,.035),0 0 0 37px rgba(201,244,106,.025);
+}
+.ai-classroom-promo-screen{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:min(100%,226px);
+  min-height:183px;
+  padding:15px 18px;
+  border:1px solid rgba(255,255,255,.27);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045));
+  box-shadow:0 18px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.14);
+  backdrop-filter:blur(8px);
+  transform:rotate(3deg);
+  text-align:center;
+}
+.ai-classroom-screen-label{
+  color:#d7e4d5;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.17em;
+}
+.ai-classroom-promo-play{
+  display:grid;
+  place-items:center;
+  width:48px;
+  height:48px;
+  margin:12px 0 8px;
+  padding-left:3px;
+  border:1px solid rgba(201,244,106,.45);
+  border-radius:50%;
+  background:#c9f46a;
+  color:#172d22;
+  box-shadow:0 0 0 8px rgba(201,244,106,.1),0 8px 22px rgba(0,0,0,.2);
+  font-size:15px;
+}
+.ai-classroom-promo-screen strong{
+  color:#fff;
+  font:800 20px/1 Manrope,sans-serif;
+  letter-spacing:-.04em;
+}
+.ai-classroom-screen-title{
+  margin-top:4px;
+  color:#c9f46a;
+  font:800 12px/1.2 Manrope,sans-serif;
+  letter-spacing:.2em;
+}
+.ai-classroom-screen-footer{
+  margin-top:12px;
+  color:#c7d5c7;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.19em;
+}
+.ai-classroom-promo-sticker{
+  position:absolute;
+  right:-5px;
+  bottom:12px;
+  padding:9px 12px;
+  border:1px solid rgba(23,45,34,.12);
+  border-radius:8px;
+  background:#c9f46a;
+  color:#172d22;
+  box-shadow:0 8px 20px rgba(0,0,0,.2);
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.1em;
+  transform:rotate(-5deg);
+}
+.ai-classroom-promo-cta:focus-visible{
+  outline:3px solid #fff;
+  outline-offset:4px;
+}
+@media(max-width:900px){
+  .featured-video-banner.ai-classroom-promo{
+    grid-template-columns:minmax(0,1fr) 220px;
+    gap:20px;
+    padding:28px;
+  }
+  .ai-classroom-promo-screen{width:205px}
+}
+@media(max-width:760px){
+  .featured-video-banner.ai-classroom-promo{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    margin:20px 14px 14px;
+    padding:23px 21px 20px;
+    border-radius:18px;
+  }
+  .ai-classroom-promo h2{font-size:26px;max-width:100%}
+  .ai-classroom-promo p{font-size:13px;line-height:1.65}
+  .ai-classroom-promo-topics{margin:14px 0 17px;gap:7px}
+  .ai-classroom-promo-topics span{font-size:9px;padding:5px 9px}
+  .ai-classroom-promo-visual{min-height:169px;margin-top:3px}
+  .ai-classroom-promo-screen{width:210px;min-height:152px}
+  .ai-classroom-promo-play{width:39px;height:39px;margin:8px 0 6px}
+  .ai-classroom-promo-screen strong{font-size:18px}
+  .ai-classroom-promo-sticker{right:calc(50% - 116px);bottom:2px}
+  .ai-classroom-promo-cta{width:100%;justify-content:center}
+}
+
