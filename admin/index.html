@@ -24,10 +24,12 @@
     .detail-backdrop{position:fixed;inset:0;z-index:1000;background:#102018a8;display:grid;place-items:center;padding:18px}.detail-card{width:min(920px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 25px 90px #0004}.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}.detail-head h2{font:800 22px Manrope,sans-serif;margin:7px 0 0}.detail-close{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer}.detail-section{margin:20px 0}.detail-section h3{font:700 14px Manrope,sans-serif;margin:0 0 12px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.detail-item{border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0}.detail-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#859087;font-weight:800}.detail-value{font-size:13px;line-height:1.5;color:#1c2d23;overflow-wrap:anywhere;margin-top:5px;white-space:pre-wrap}.detail-answer{border-top:1px solid #edf0ec;padding:12px 0}.detail-answer .detail-label{display:block}.detail-answer .detail-value{margin-top:5px}.document-list{display:grid;gap:8px}.document-link{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);padding:12px;border-radius:10px;color:#1f4931;text-decoration:none;font-size:13px}.document-link:hover{background:#f5f9f3}.document-meta{color:#879188;font-size:11px}.detail-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f4;border-radius:10px;padding:14px;font-size:11px;line-height:1.55;max-height:320px;overflow:auto}
     .decision-box{background:#f8faf7;border:1px solid var(--line);border-radius:13px;padding:17px}.decision-box .intro{margin:7px 0 12px}.decision-box textarea{display:block;width:100%;resize:vertical;border:1px solid #dce4db;border-radius:10px;padding:12px;font:13px/1.5 "DM Sans",sans-serif;outline:none;margin-top:7px}.decision-box textarea:focus{border-color:#78995d;box-shadow:0 0 0 3px #c9f46a44}.decision-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.decision-action{border:0;border-radius:9px;padding:10px 14px;font:700 12px "DM Sans",sans-serif;cursor:pointer}.decision-action:disabled{opacity:.55;cursor:wait}.decision-muted{background:#edf2ff;color:#425987}.decision-warning{background:#fff2dc;color:#865a1b}.decision-success{background:#e8f5df;color:#3f6f35}.decision-danger{background:#f8e9e9;color:#963e3e}
 
+    .featured-video-form{max-width:760px}.featured-video-form input[type=file]{padding:10px 12px;background:#fafcf9}.featured-video-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}.featured-video-status{font-size:12px;color:#65736a;line-height:1.45}.featured-video-progress-wrap{display:flex;align-items:center;gap:12px;margin-top:13px}.featured-video-progress-track{height:9px;flex:1;max-width:520px;background:#e7eee4;border-radius:99px;overflow:hidden}.featured-video-progress{height:100%;width:0;background:#83a94c;transition:width .15s ease}.featured-video-progress-wrap span{font-size:11px;color:#65736a;min-width:36px}.featured-video-current{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;max-width:760px}.featured-video-current-copy{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.featured-video-current-copy strong{font:700 14px Manrope,sans-serif}.featured-video-current video{display:block;width:min(100%,680px);max-height:340px;background:#111;border-radius:12px}.featured-video-current .featured-video-actions{margin-top:12px}
     @media(max-width:980px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.panels{grid-template-columns:1fr}}
     @media(max-width:620px){#changePasswordForm{grid-template-columns:1fr!important}#changePasswordForm>div{grid-column:1/-1!important}.topbar{height:64px;padding:0 16px}.top-note{display:none}main{margin:25px auto;padding:0 14px 42px}.login-card,.denied-card{margin:42px auto;padding:24px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .button{flex:1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px;min-height:122px}.metric-value{font-size:29px}.metric-top{font-size:11px}.panel-head{padding:15px}.brand small{display:none}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
   <script defer src="/admin/admin-dashboard-v6.js"></script>
 </head>
 <body>
@@ -70,6 +72,37 @@
           <div><label for="confirmAdminPassword">Confirm new password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" minlength="12" autocomplete="new-password" required></div>
           <div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="changePasswordButton" class="button button-primary" type="submit">Update password</button><span id="passwordMessage" class="message" role="status" aria-live="polite"></span></div>
         </form>
+      </section>
+      <section id="featuredVideoPanel" class="panel" style="margin:0 0 18px">
+        <div class="panel-head"><h2>Featured homepage video</h2><span>Shown above the job browsing area</span></div>
+        <div style="padding:18px 20px">
+          <p class="intro" style="margin:0 0 14px">Upload a video and publish a watch banner on the homepage. The video is only shown after you publish it.</p>
+          <form id="featuredVideoForm" class="featured-video-form">
+            <label for="featuredVideoTitle">Banner title</label>
+            <input id="featuredVideoTitle" type="text" maxlength="140" required value="The EASIEST Ways to Make Money With AI in 2027">
+            <label for="featuredVideoFile">Choose video (MP4, WebM or MOV · maximum 50 MB)</label>
+            <input id="featuredVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+            <div class="featured-video-actions">
+              <button id="featuredVideoUploadButton" class="button button-primary" type="submit">Upload and publish video</button>
+              <span id="featuredVideoStatus" class="featured-video-status" role="status" aria-live="polite"></span>
+            </div>
+            <div id="featuredVideoProgressWrap" class="featured-video-progress-wrap hidden" aria-hidden="true">
+              <div class="featured-video-progress-track"><div id="featuredVideoProgress" class="featured-video-progress"></div></div>
+              <span id="featuredVideoProgressLabel">0%</span>
+            </div>
+          </form>
+          <div id="featuredVideoCurrent" class="featured-video-current hidden">
+            <div class="featured-video-current-copy">
+              <strong id="featuredVideoCurrentTitle"></strong>
+              <span id="featuredVideoCurrentState" class="status">Published</span>
+            </div>
+            <video id="featuredVideoPreview" controls playsinline preload="none"></video>
+            <div class="featured-video-actions">
+              <button id="toggleFeaturedVideoButton" class="button button-primary" type="button">Hide from website</button>
+              <span class="document-meta">Uploading a replacement will replace the current homepage video.</span>
+            </div>
+          </div>
+        </div>
       </section>
       <div class="metrics">
         <article class="metric"><div class="metric-top">Active visitors <span class="metric-icon">●</span></div><div id="activeVisitors" class="metric-value">—</div><div class="metric-note"><span class="live-dot"></span>All visitors active in last 5 minutes</div></article>
