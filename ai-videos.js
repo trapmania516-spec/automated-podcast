@@ -36,12 +36,57 @@
       .split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
   }
 
+  function slugPart(value) {
+    return String(value || "ai-learning-video").normalize("NFKD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "").slice(0, 72).replace(/-+$/g, "") || "ai-learning-video";
+  }
+
+  function watchHref(video) {
+    const id = String(video.id || "");
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ? "/ai-videos/watch/" + slugPart(video.title) + "-" + id + "/"
+      : "/ai-videos/watch/?featured=1";
+  }
+
+  function updateVideoStructuredData(rows) {
+    const node = $("videoListStructuredData");
+    if (!node) return;
+    const items = rows.filter(video =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(video.id || ""))
+    ).map((video, index) => {
+      const item = {
+        "@type": "VideoObject",
+        "name": String(video.title || "AI learning video"),
+        "description": String(video.description || "A free practical AI learning video from Casual Jobs Kenya."),
+        "url": "https://casualjobskenya.co.ke" + watchHref(video)
+      };
+      if (video.thumbnailUrl) item.thumbnailUrl = [String(video.thumbnailUrl)];
+      if (video.createdAt) item.uploadDate = String(video.createdAt);
+      if (video.videoUrl) item.contentUrl = String(video.videoUrl);
+      if (video.youtubeEmbedUrl) item.embedUrl = String(video.youtubeEmbedUrl);
+      return { "@type": "ListItem", "position": index + 1, "item": item };
+    });
+    node.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "name": "AI Money Classroom video lessons",
+      "itemListElement": items
+    });
+    if (rows[0]?.thumbnailUrl) {
+      const image = String(rows[0].thumbnailUrl);
+      const og = document.querySelector('meta[property="og:image"]');
+      if (og) og.content = image;
+      const twitter = document.querySelector('meta[name="twitter:image"]');
+      if (twitter) twitter.content = image;
+    }
+  }
+
   function card(video) {
     const title = safe(video.title);
     const channel = safe(video.sourceChannelName || "AI Money Classroom");
-    const href = /^[0-9a-f-]{36}$/i.test(String(video.id || ""))
-      ? "/ai-videos/watch/?v=" + encodeURIComponent(video.id)
-      : "/ai-videos/watch/?featured=1";
+    const href = watchHref(video);
     const thumbnail = video.thumbnailUrl
       ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
       : '<div class="yt-thumbnail-no-poster" aria-label="No video thumbnail available yet"></div>';
@@ -71,11 +116,12 @@
     const rows = filtered();
     $("videoResultCount").textContent = rows.length + (rows.length === 1 ? " video" : " videos");
     grid.innerHTML = rows.map(card).join("");
+    updateVideoStructuredData(rows);
     $("videoEmpty").hidden = rows.length > 0;
 
     if (!rows.length) {
-      $("videoEmptyTitle").textContent = "No videos published yet";
-      $("videoEmptyCopy").textContent = "Add a video in the admin dashboard and it will appear here.";
+      $("videoEmptyTitle").textContent = "New lessons are on the way";
+      $("videoEmptyCopy").textContent = "Published tutorials will appear here. Check back for practical lessons on AI tools, freelancing and online business.";
     }
   }
 
