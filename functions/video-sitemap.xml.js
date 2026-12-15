@@ -43,8 +43,8 @@ export async function onRequest(context) {
       if (!VIDEO_ID_RE.test(id) || !thumbnail || (!contentUrl && !playerUrl)) continue;
 
       const watchUrl = SITE_URL + "/ai-videos/watch/" + videoSlug(video.title, id) + "/";
-      const title = String(video.title || "AI learning video").trim();
-      const description = String(video.description || "A free practical AI tutorial from Casual Jobs Kenya.").trim().slice(0, 4000);
+      const title = String(video.title || "AI learning video").trim().slice(0, 100);
+      const description = String(video.description || ("Free " + String(video.category || "AI learning") + " tutorial from AI Money Classroom by Casual Jobs Kenya.")).trim().slice(0, 2048);
       const date = video.createdAt && !Number.isNaN(Date.parse(video.createdAt))
         ? "<video:publication_date>" + new Date(video.createdAt).toISOString() + "</video:publication_date>"
         : "";
@@ -57,6 +57,8 @@ export async function onRequest(context) {
         "<video:thumbnail_loc>" + xmlEscape(thumbnail) + "</video:thumbnail_loc>" +
         "<video:title>" + xmlEscape(title) + "</video:title>" +
         "<video:description>" + xmlEscape(description) + "</video:description>" +
+        "<video:tag>AI tutorials</video:tag>" +
+        (video.category ? "<video:tag>" + xmlEscape(String(video.category).slice(0, 256)) + "</video:tag>" : "") +
         media + date +
         "</video:video></url>"
       );
