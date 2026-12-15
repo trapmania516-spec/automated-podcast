@@ -497,7 +497,8 @@ jobs:
           assert 'gt("created_at",activeSince)' in app_tracking
           with open("supabase/functions/workwell-ai-career-assistant/index.ts", encoding="utf-8") as handle:
               ai_application_api = handle.read()
-          assert "remainingSlots" in ai_application_api and "application_limit_reached" in ai_application_api
+          assert 'if (action === "status")' in ai_application_api and 'if (action === "generate")' in ai_application_api, "AI career assistant must provide CV status and generation"
+          assert 'if (action === "apply")' not in ai_application_api and "remainingSlots" not in ai_application_api, "AI career assistant must not submit job applications"
           assert 'class="verified-badge"' in app_tracking, "Verified badge must be displayed on employer listings"
           assert "function premiumBadge(job)" in app_tracking and "isPremium:row.is_premium===true" in app_tracking
           assert "last_refreshed_at,expires_at" in app_tracking and "Updated today" in app_tracking
