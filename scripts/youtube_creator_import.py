@@ -167,6 +167,7 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
     channel_name = str(channel_info.get("author") or channel.get("channel_name") or "").strip()
     continuation: str | None = None
     seen_tokens: set[str] = set()
+    seen_video_ids: set[str] = set()
     videos: list[dict[str, Any]] = []
 
     # Invidious channel metadata already carries latestVideos. Use it first so
@@ -177,8 +178,9 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
             if not isinstance(item, dict):
                 continue
             video_id = str(item.get("videoId") or item.get("id") or "").strip()
-            if not VIDEO_ID_RE.fullmatch(video_id):
+            if not VIDEO_ID_RE.fullmatch(video_id) or video_id in seen_video_ids:
                 continue
+            seen_video_ids.add(video_id)
             thumbnail = ""
             for thumb in item.get("videoThumbnails") or []:
                 if isinstance(thumb, dict) and thumb.get("url"):
@@ -219,8 +221,9 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
             if not isinstance(item, dict):
                 continue
             video_id = str(item.get("videoId") or item.get("id") or "").strip()
-            if not VIDEO_ID_RE.fullmatch(video_id):
+            if not VIDEO_ID_RE.fullmatch(video_id) or video_id in seen_video_ids:
                 continue
+            seen_video_ids.add(video_id)
             thumbnail = ""
             for thumb in item.get("videoThumbnails") or []:
                 if isinstance(thumb, dict) and thumb.get("url"):
