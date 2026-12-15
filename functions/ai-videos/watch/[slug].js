@@ -154,8 +154,7 @@ export async function onRequest(context) {
     if (!contentUrl && !embedUrl) return notFound();
 
     const category = String(video.category || "AI learning").trim().slice(0, 60);
-    const sourceName = String(video.sourceChannelName || "AI Money Classroom").trim().slice(0, 120);
-    const sourceUrl = safeHttpsUrl(video.sourceVideoUrl);
+    const sourceName = "Casual Jobs Kenya";
     const description = videoDescription(video);
     const metaDescription = description.slice(0, 300);
     const uploadDate = video.createdAt && !Number.isNaN(Date.parse(video.createdAt))
@@ -204,14 +203,12 @@ export async function onRequest(context) {
     const dateText = uploadDate
       ? "Published " + new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "long" }).format(new Date(uploadDate))
       : "";
-    const sourceMarkup = sourceUrl
-      ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(sourceName) + ' (original video)</a>'
-      : '<span>' + escapeHtml(sourceName) + '</span>';
+    const sourceMarkup = '<span>' + escapeHtml(sourceName) + '</span>';
 
     html = replaceTextById(html, "watchTitle", escapeHtml(title));
     html = replaceTextById(html, "watchDate", escapeHtml(dateText));
     html = replaceTextById(html, "watchCategory", escapeHtml(category));
-    html = replaceTextById(html, "watchSource", "Creator/source: " + sourceMarkup);
+    html = replaceTextById(html, "watchSource", "Source: " + sourceMarkup);
     html = replaceTextById(html, "watchDescription", escapeHtml(description));
 
     const playerTag = '<video id="watchPlayer" controls playsinline preload="auto"' +
