@@ -324,8 +324,12 @@ jobs:
           assert 'cron: "20 1 * * *"' in youtube_workflow
           assert 'requests==2.32.5' in youtube_workflow
           assert 'INVIDIOUS_INSTANCE:' in youtube_workflow
-          assert 'YOUTUBE_IMPORT_DRY_RUN: "true"' in youtube_workflow
-          assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "1"' in youtube_workflow
+          assert 'YOUTUBE_IMPORT_DRY_RUN: "false"' in youtube_workflow
+          assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"' in youtube_workflow
+          assert 'YOUTUBE_MAX_VIDEO_HEIGHT: "480"' in youtube_workflow
+          assert 'timeout-minutes: 350' in youtube_workflow
+          assert 'cancel-in-progress: false' in youtube_workflow
+          assert "Stage first ten creator videos as hidden MP4s in R2" in youtube_workflow
           assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
