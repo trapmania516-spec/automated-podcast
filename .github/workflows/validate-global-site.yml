@@ -331,7 +331,6 @@ jobs:
               admin_video_html = handle.read()
           assert "creatorVideoReviewPanel" in admin_video_html and "creatorVideoReviewRows" in admin_video_html, "Admin dashboard must show the private creator-video review queue"
           assert "featured-video-multipart-create" not in admin_video_ui and "learning-video-set-published" in admin_video_ui and "youtube-channel-add" not in admin_video_ui, "Admin dashboard must only expose the explicit publish control for imported creator videos"
-          assert 'if (action === "learning-video-list")' in admin_api and 'if (action === "learning-video-set-published")' in admin_api, "Admin API must provide authenticated creator-video review and publish actions"
           with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
               thumbnail_migration = handle.read()
           assert "thumbnail_url" in thumbnail_migration
@@ -401,6 +400,7 @@ jobs:
           assert "update-application-status" in admin_api and "needs_fixing" in admin_api, "Admin API must support secure application review decisions"
           assert "decisionMessage" in admin_api and "reviewed_at" in admin_api, "Application review decisions must save an applicant-facing message and reviewed timestamp"
           assert "applicant_phone" in admin_api and "recent applications" in admin_api, "Admin API must expose applicant phone details"
+          assert 'if (action === "learning-video-list")' in admin_api and 'if (action === "learning-video-set-published")' in admin_api, "Admin API must provide authenticated creator-video review and publish actions"
           with open("supabase/schema.sql", encoding="utf-8") as handle:
               database_schema = handle.read()
           assert "applications_two_per_user_limit" in database_schema
