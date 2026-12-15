@@ -45,6 +45,7 @@ jobs:
             node --check --input-type=module < "$file"
           done < <(find functions -type f -name '*.js' -print0)
           node --check --input-type=module < app.js
+          node --check --input-type=module < featured-video.js
           node --check --input-type=module < admin/admin.js
           node --check --input-type=module < admin/admin-login-v3.js
           node --check --input-type=module < admin/admin-dashboard-v4.js
@@ -371,7 +372,7 @@ jobs:
           assert "/*.js" in routes.get("exclude", []) and "/*.css" in routes.get("exclude", [])
 
           for filename in (
-              "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
+              "index.html", "app.js", "featured-video.js", "styles.css", "config.js", "ai-model.js",
               "2bf3c9d1044b436f84da220a4e68b05e.txt",
               "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
