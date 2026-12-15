@@ -1275,7 +1275,7 @@ def refresh_existing_video_descriptions() -> None:
         return
 
     updated = skipped = unavailable = failed = 0
-    log("VIDEO DESCRIPTION ENRICHMENT START | title-only fallbacks:", len(candidates))
+    log("VIDEO DESCRIPTION ENRICHMENT START | title-only fallbacks: " + str(len(candidates)))
 
     for index, row in enumerate(candidates, 1):
         video_id = str(row.get("source_video_id") or "").strip()
