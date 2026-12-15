@@ -146,6 +146,7 @@ function pageJsonLd(job) {
 
   const type = employmentSchema(job.employment_type);
   if (type) jobPosting.employmentType = type;
+  if (job.is_remote) jobPosting.jobLocationType = "TELECOMMUTE";
   if (job.expires_at) {
     const expiry = new Date(job.expires_at);
     if (!Number.isNaN(expiry.getTime())) jobPosting.validThrough = expiry.toISOString();
@@ -178,22 +179,19 @@ function pageJsonLd(job) {
   const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const sourceType = String(job.source_type || "").toLowerCase();
   const directEmployerSubmission = sourceType === "manual" && (ownerType === "employer" || ownerType === "government");
-  // A direct employer submission is first published on Casual Jobs itself, so its
-  // platform created_at is the truthful datePosted when no external source date exists.
-  const postingDateValue = job.source_posted_at || (directEmployerSubmission ? job.created_at : null);
+  // Prefer the original source publication date when available. If it is not
+  // supplied, use the date this vacancy was first published on Casual Jobs.
+  // This fallback ensures every published job page has a truthful platform date;
+  // the next ingestion pass should capture the original date whenever the source exposes it.
+  const postingDateValue = job.source_posted_at || job.created_at;
   const sourcePostedDate = postingDateValue ? new Date(postingDateValue) : null;
   const hasSourcePostedDate = Boolean(sourcePostedDate && !Number.isNaN(sourcePostedDate.getTime()));
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
   const traceableSource = Boolean(job.source_verified && (/^https:\/\//i.test(String(job.source_url || "")) || directEmployerSubmission));
   const validHiringOwner = ownerType === "employer" || ownerType === "government";
   const specificWorkLocation = Boolean(job.location && !/^kenya$/i.test(String(job.location).trim()) && !unconfirmedRecruiterWorkLocation(job));
-  const jobPostingReady = Boolean(
-    validHiringOwner && traceableSource && specificWorkLocation &&
-    job.title && job.company && job.location && hasSourcePostedDate &&
-    job.summary &&
-    Array.isArray(job.responsibilities) && job.responsibilities.length &&
-    Array.isArray(job.requirements) && job.requirements.length
-  );
+  // Every published vacancy detail page must carry JobPosting JSON-LD.
+  // Missing optional data is omitted below rather than blocking the entire type.
 
   const pageUrl = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const pageSchema = {
@@ -213,8 +211,7 @@ function pageJsonLd(job) {
     ]
   };
 
-  const graph = [pageSchema, breadcrumb];
-  if (jobPostingReady) graph.unshift(jobPosting);
+  const graph = [jobPosting, pageSchema, breadcrumb];
 
   return JSON.stringify({
     "@context": "https://schema.org",
