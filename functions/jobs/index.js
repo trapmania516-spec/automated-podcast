@@ -85,6 +85,10 @@ function renderListing(job) {
   const detail = job.summary || "Read the job responsibilities and requirements.";
   const countryCode = String(job.country_code || "KE").toLowerCase();
   const countryName = job.country_name || countryCode.toUpperCase();
+  const workLocation = jobWorkLocation(job);
+  const countryLink = String(workLocation).trim().toLowerCase().endsWith(String(countryName).trim().toLowerCase())
+    ? ""
+    : ' · <a href="/' + countryCode + '/">' + escapeHtml(countryName) + '</a>';
   const updated = formatDate(job.last_refreshed_at || job.created_at);
   const originalDate = formatDate(job.source_posted_at);
   const sourceLabel = String(job.advertiser || "").trim();
@@ -109,7 +113,7 @@ function renderListing(job) {
     '<div class="job-card-body"><p class="category">' + escapeHtml(job.category || "Job opportunity") + '</p>' +
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     jobOwnerMarkup(job) +
-    '<p class="location">' + escapeHtml(jobWorkLocation(job)) + ' · <a href="/' + countryCode + '/">' + escapeHtml(countryName) + '</a></p>' +
+    '<p class="location">' + escapeHtml(workLocation) + countryLink + '</p>' +
     (sourceLabel ? '<p style="display:block;color:#66766a;font-size:12px;margin-top:3px">Source / advertiser: ' + escapeHtml(sourceLabel) + (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : "") +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
