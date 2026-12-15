@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: video, error } = await db.from("featured_videos")
-      .select("title,storage_path,is_active,updated_at,library_video_id,file_type,file_size,thumbnail_path")
+      .select("title,storage_path,is_active,updated_at,library_video_id,file_type,file_size,thumbnail_path,playback_optimized")
       .eq("id", "main").eq("is_active", true).maybeSingle();
     if (error) throw error;
     if (!video?.storage_path) return reply({ active: false }, 200, origin);
@@ -154,6 +154,7 @@ Deno.serve(async (req: Request) => {
       videoId: library.videoId,
       fileType: video.file_type || null,
       fileSize: video.file_size || null,
+      playbackOptimized: video.playback_optimized === true,
       updatedAt: video.updated_at
     }, 200, origin);
   } catch (error) {
