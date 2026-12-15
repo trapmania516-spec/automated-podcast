@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-8">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-13">
   <script src="/config.js"></script>
   <script defer src="/ai-videos.js?v=ai-youtube-classroom-20261215-8"></script>
 </head>
@@ -28,32 +28,16 @@
 <div class="yt-app-shell">
   <aside id="ytSidebar" class="yt-sidebar" aria-label="Video navigation">
     <div class="yt-sidebar-section">
-      <button type="button" class="yt-sidebar-link active" data-category="all"><span>⌂</span> Home</button>
-      <button type="button" class="yt-sidebar-link" data-category="AI Side Hustles"><span>✦</span> AI side hustles</button>
-      <button type="button" class="yt-sidebar-link" data-category="AI Tools"><span>⚙</span> AI tools</button>
-      <button type="button" class="yt-sidebar-link" data-category="Freelancing"><span>↗</span> Freelancing</button>
-      <button type="button" class="yt-sidebar-link" data-category="Content Creation"><span>▣</span> Content creation</button>
-      <button type="button" class="yt-sidebar-link" data-category="Automation"><span>⌘</span> Automation</button>
-      <button type="button" class="yt-sidebar-link" data-category="Online Business"><span>◈</span> Online business</button>
-      <button type="button" class="yt-sidebar-link" data-category="Beginner Guides"><span>◎</span> Beginner guides</button>
+      <a class="yt-sidebar-link active" href="/ai-videos/"><span>⌂</span> Home</a>
     </div>
     <div class="yt-sidebar-divider"></div><div class="yt-sidebar-note"><strong>AI Money Classroom</strong><p>Practical tutorials. Watch and learn at your own pace.</p><a href="/">Visit Casual Jobs Kenya</a></div>
   </aside>
   <main class="yt-main">
-    <nav class="yt-category-strip" aria-label="Filter videos">
-      <button type="button" class="yt-chip active" data-category="all" aria-pressed="true">All</button>
-      <button type="button" class="yt-chip" data-category="AI Side Hustles" aria-pressed="false">AI side hustles</button>
-      <button type="button" class="yt-chip" data-category="AI Tools" aria-pressed="false">AI tools</button>
-      <button type="button" class="yt-chip" data-category="Freelancing" aria-pressed="false">Freelancing</button>
-      <button type="button" class="yt-chip" data-category="Content Creation" aria-pressed="false">Content creation</button>
-      <button type="button" class="yt-chip" data-category="Automation" aria-pressed="false">Automation</button>
-      <button type="button" class="yt-chip" data-category="Online Business" aria-pressed="false">Online business</button>
-      <button type="button" class="yt-chip" data-category="Beginner Guides" aria-pressed="false">Beginner guides</button>
-    </nav> 
+
     <section class="yt-feed" aria-labelledby="ytFeedTitle">
       <div class="yt-feed-heading"><div><h1 id="ytFeedTitle">Videos</h1><p id="videoResultCount">Loading videos…</p></div><label class="yt-sort">Sort <select id="videoSort" aria-label="Sort videos"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label></div>
       <div id="videoGrid" class="yt-video-grid" aria-live="polite"><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div><div class="yt-video-skeleton"><div></div><i></i><i></i></div></div>
-      <div id="videoEmpty" class="yt-empty" hidden><div class="yt-empty-icon">▶</div><h2 id="videoEmptyTitle">No videos published yet</h2><p id="videoEmptyCopy">Add a video in the admin dashboard and it will appear here.</p><button id="clearVideoFilters" type="button">Show all videos</button></div>
+      <div id="videoEmpty" class="yt-empty" hidden><div class="yt-empty-icon">▶</div><h2 id="videoEmptyTitle">No videos published yet</h2><p id="videoEmptyCopy">Add a video in the admin dashboard and it will appear here.</p></div>
     </section>
   </main>
 </div>
