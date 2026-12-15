@@ -97,7 +97,7 @@ function videoUrl(path:string|null|undefined){
 }
 async function readVideo(){
   const {data,error}=await db.from("featured_videos")
-    .select("id,title,storage_path,is_active,updated_at,library_video_id,file_type,file_size,thumbnail_path").eq("id","main").maybeSingle();
+    .select("id,title,storage_path,is_active,updated_at,library_video_id,file_type,file_size,thumbnail_path,playback_optimized").eq("id","main").maybeSingle();
   if(error)throw error;
   return data;
 }
@@ -201,23 +201,40 @@ async function completeUpload(body:any,origin:string){
     throw new Error("R2_VIDEO_VERIFICATION_FAILED");
   }
   const previous=await readVideo();
+  const playbackOptimized=body.playbackOptimized===true;
+  const reuseLibraryVideoId=body.reuseLibraryVideoId===true;
   let thumbnailPath:string|null=null;
   try {
     if(thumbnailBytes) thumbnailPath=await saveThumbnailObject(thumbnailBytes);
     const thumbnailUrl=thumbnailPath?publicR2Url(thumbnailPath):null;
-    const {data:library,error:libraryError}=await db.from("ai_learning_videos").insert({
-      title,description:"Featured AI Money Classroom lesson.",category:"AI Side Hustles",
-      storage_path:path,file_type:type,file_size:size,is_published:true,thumbnail_url:thumbnailUrl
-    }).select("id").single();
-    if(libraryError)throw libraryError;
+
+    let library:any=null;
+    if(reuseLibraryVideoId&&previous?.library_video_id){
+      const {data,error}=await db.from("ai_learning_videos").update({
+        title,description:"Featured AI Money Classroom lesson.",category:"AI Side Hustles",
+        storage_path:path,file_type:type,file_size:size,is_published:true,
+        ...(thumbnailUrl?{thumbnail_url:thumbnailUrl}:{}),updated_at:new Date().toISOString()
+      }).eq("id",previous.library_video_id)
+        .select("id").maybeSingle();
+      if(error)throw error;
+      library=data;
+    }
+    if(!library){
+      const {data,error}=await db.from("ai_learning_videos").insert({
+        title,description:"Featured AI Money Classroom lesson.",category:"AI Side Hustles",
+        storage_path:path,file_type:type,file_size:size,is_published:true,thumbnail_url:thumbnailUrl
+      }).select("id").single();
+      if(error)throw error;
+      library=data;
+    }
 
     const {error}=await db.from("featured_videos").upsert({
       id:"main",title,storage_path:path,is_active:true,
       library_video_id:library.id,file_type:type,file_size:size,thumbnail_path:thumbnailPath,
-      updated_at:new Date().toISOString()
+      playback_optimized:playbackOptimized,updated_at:new Date().toISOString()
     },{onConflict:"id"});
     if(error){
-      await db.from("ai_learning_videos").delete().eq("id",library.id);
+      if(!reuseLibraryVideoId)await db.from("ai_learning_videos").delete().eq("id",library.id);
       throw error;
     }
 
@@ -230,7 +247,7 @@ async function completeUpload(body:any,origin:string){
 
     return reply({success:true,video:{
       id:library.id,title,storagePath:path,videoUrl:videoUrl(path),thumbnailUrl,
-      isActive:true,fileType:type,fileSize:size
+      isActive:true,fileType:type,fileSize:size,playbackOptimized
     }},200,origin);
   } catch(error) {
     await r2().send(new DeleteObjectCommand({Bucket:R2_BUCKET_NAME,Key:path})).catch(()=>{});
@@ -532,7 +549,7 @@ async function runAction(body:any,origin:string){
     return reply({video:{
       title:video.title,storagePath:video.storage_path,videoUrl:videoUrl(video.storage_path),
       libraryVideoId:video.library_video_id||null,thumbnailUrl:video.thumbnail_path?publicR2Url(video.thumbnail_path):null,
-      fileType:video.file_type||null,fileSize:video.file_size||null,
+      fileType:video.file_type||null,fileSize:video.file_size||null,playbackOptimized:video.playback_optimized===true,
       isActive:video.is_active===true,updatedAt:video.updated_at
     }},200,origin);
   }
@@ -545,7 +562,7 @@ async function runAction(body:any,origin:string){
     if(error)throw error;
     return reply({success:true,video:{
       title:data.title,storagePath:data.storage_path,videoUrl:videoUrl(data.storage_path),
-      isActive:data.is_active===true,updatedAt:data.updated_at
+      isActive:data.is_active===true,playbackOptimized:existing.playback_optimized===true,updatedAt:data.updated_at
     }},200,origin);
   }
   if(action==="featured-video-multipart-create")return await createUpload(body,origin);
