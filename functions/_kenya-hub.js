@@ -245,6 +245,6 @@ export async function onRequestKenyaHub(context,slug) {
       "Vary":"Accept-Encoding"
     }});
   }catch(_){
-    return new Response("<!doctype html><html lang=\"en-KE\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Vacancies temporarily unavailable</title><link rel="stylesheet" href="/dark-mode.css?v=dark-20261215-1"></head><body><main><h1>Kenya vacancies are temporarily unavailable</h1><p>Please return to the <a href=\"/ke/\">Kenya jobs page</a>.</p></main></body></html>",{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}});
+    return new Response("<!doctype html><html lang=\"en-KE\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Vacancies temporarily unavailable</title><link rel='stylesheet' href='/dark-mode.css?v=dark-20261215-1'></head><body><main><h1>Kenya vacancies are temporarily unavailable</h1><p>Please return to the <a href=\"/ke/\">Kenya jobs page</a>.</p></main></body></html>",{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Retry-After":"60","Cache-Control":"no-store"}});
   }
 }
