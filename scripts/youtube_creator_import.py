@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import os
 import re
@@ -26,14 +24,13 @@ DAILY_SCAN_LIMIT = int(os.getenv("YOUTUBE_DAILY_SCAN_LIMIT", "50"))
 MAX_CHANNELS = 3
 REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
-INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
+INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
+INVIDIOUS_TIMEOUT = (20, 90)
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
-YOUTUBE_COOKIE_ARGS: list[str] = []
-YOUTUBE_EXTRACTOR_ARGS = [
-    "--extractor-args",
-    os.getenv("YOUTUBE_EXTRACTOR_ARGS", "youtube:player-client=mweb,web_safari,tv"),
-]
+VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
+CHANNEL_ID_RE = re.compile(r"^UC[A-Za-z0-9_-]{20,30}$")
+
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
 REST_HEADERS = {
@@ -88,42 +85,131 @@ def edge_post(payload: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def run_json(command: list[str], timeout: int = 180) -> dict[str, Any]:
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout or "Command failed").strip()
-        raise RuntimeError(detail[-1200:])
-    try:
-        payload = json.loads(result.stdout)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError("Could not read downloader metadata: " + str(exc)) from exc
-    if not isinstance(payload, dict):
-        raise RuntimeError("Downloader returned an unexpected metadata object.")
-    return payload
-
-
-def stable_channel_id(channel_url: str) -> str:
-    return "yt_" + hashlib.sha256(channel_url.encode("utf-8")).hexdigest()[:24]
+def invidious_json(endpoint: str, params: dict[str, str] | None = None) -> Any:
+    """Call the configured Invidious JSON API with bounded retries."""
+    url = INVIDIOUS_INSTANCE + endpoint
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            response = requests.get(
+                url,
+                params=params,
+                headers=INVIDIOUS_HEADERS,
+                timeout=INVIDIOUS_TIMEOUT,
+            )
+            if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+                log("Invidious temporarily returned HTTP " + str(response.status_code) + "; retrying.")
+                time.sleep(2 ** (attempt + 1))
+                continue
+            if not response.ok:
+                detail = (response.text or "").replace("\n", " ")[:180]
+                raise RuntimeError(
+                    "Invidious API " + endpoint + " returned HTTP "
+                    + str(response.status_code) + (": " + detail if detail else "")
+                )
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise RuntimeError("Invidious returned invalid JSON for " + endpoint) from exc
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+    raise RuntimeError("Invidious API request failed: " + str(last_error or "unknown error"))
 
 
 def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    payload = run_json([
-        "yt-dlp",
-        *YOUTUBE_COOKIE_ARGS,
-        *YOUTUBE_EXTRACTOR_ARGS,
-        "--no-warnings",
-        "--ignore-errors",
-        "--flat-playlist",
-        "--skip-download",
-        "--dump-single-json",
-        "--playlist-end",
-        str(limit),
-        channel["channel_url"],
-    ], timeout=240)
-    entries = payload.get("entries") or []
-    videos = [entry for entry in entries if isinstance(entry, dict) and entry.get("id")]
-    return payload, videos
+    """Resolve a channel URL and list videos entirely through Invidious APIs."""
+    from urllib.parse import quote
 
+    channel_url = str(channel.get("channel_url") or "").strip()
+    if not channel_url:
+        raise RuntimeError("The registered creator source has no channel URL.")
+
+    # resolveurl supports channel handles and canonical channel URLs and returns
+    # the UCID needed by Invidious' channel endpoints.
+    resolved = invidious_json("/api/v1/resolveurl", {"url": channel_url})
+    channel_id = str(
+        (resolved.get("ucid") or resolved.get("browseId") or channel.get("channel_id") or "")
+    ).strip()
+    if not CHANNEL_ID_RE.fullmatch(channel_id):
+        raise RuntimeError("Invidious could not resolve this creator URL to a valid YouTube channel ID.")
+
+    channel_info = invidious_json("/api/v1/channels/" + quote(channel_id, safe=""))
+    channel_name = str(channel_info.get("author") or channel.get("channel_name") or "").strip()
+    continuation: str | None = None
+    seen_tokens: set[str] = set()
+    videos: list[dict[str, Any]] = []
+
+    while len(videos) < limit:
+        params = {"continuation": continuation} if continuation else None
+        payload = invidious_json(
+            "/api/v1/channels/" + quote(channel_id, safe="") + "/videos",
+            params,
+        )
+        if isinstance(payload, dict):
+            items = payload.get("videos") or []
+            continuation = str(payload.get("continuation") or "").strip() or None
+        elif isinstance(payload, list):
+            items = payload
+            continuation = None
+        else:
+            raise RuntimeError("Invidious returned an unexpected channel-video response.")
+
+        if not isinstance(items, list):
+            raise RuntimeError("Invidious returned an invalid video list for this channel.")
+
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            video_id = str(item.get("videoId") or item.get("id") or "").strip()
+            if not VIDEO_ID_RE.fullmatch(video_id):
+                continue
+            thumbnail = ""
+            for thumb in item.get("videoThumbnails") or []:
+                if isinstance(thumb, dict) and thumb.get("url"):
+                    thumbnail = str(thumb["url"])
+            videos.append({
+                "id": video_id,
+                "title": str(item.get("title") or "").strip(),
+                "channel_id": channel_id,
+                "channel": str(item.get("author") or channel_name).strip(),
+                "thumbnail": thumbnail,
+                "published": item.get("published"),
+                "publishedText": item.get("publishedText"),
+                "lengthSeconds": item.get("lengthSeconds"),
+            })
+            if len(videos) >= limit:
+                break
+
+        if not continuation or continuation in seen_tokens or not items:
+            break
+        seen_tokens.add(continuation)
+
+    if not videos:
+        # Some instances include the latest videos directly on the channel object.
+        fallback = channel_info.get("latestVideos") or []
+        for item in fallback:
+            if not isinstance(item, dict):
+                continue
+            video_id = str(item.get("videoId") or "").strip()
+            if VIDEO_ID_RE.fullmatch(video_id):
+                videos.append({
+                    "id": video_id,
+                    "title": str(item.get("title") or "").strip(),
+                    "channel_id": channel_id,
+                    "channel": str(item.get("author") or channel_name).strip(),
+                    "thumbnail": "",
+                })
+                if len(videos) >= limit:
+                    break
+
+    if not videos:
+        raise RuntimeError("Invidious resolved the channel but returned no public videos.")
+
+    log("Resolved " + (channel_name or channel_id) + " (" + channel_id + ") and found " + str(len(videos)) + " videos through Invidious.")
+    return {"channel_id": channel_id, "channel": channel_name}, videos
 
 def existing_video_ids(video_ids: list[str]) -> set[str]:
     if not video_ids:
@@ -143,14 +229,7 @@ def get_video_details(video_id: str) -> tuple[dict[str, Any], str]:
     """Read public video metadata from the tested Invidious instance."""
     from urllib.parse import quote
 
-    url = INVIDIOUS_INSTANCE + "/api/v1/videos/" + quote(video_id, safe="")
-    response = requests.get(url, headers=INVIDIOUS_HEADERS, timeout=REQUEST_TIMEOUT)
-    if not response.ok:
-        raise RuntimeError("Invidious metadata request failed with HTTP " + str(response.status_code))
-    try:
-        details = response.json()
-    except ValueError as exc:
-        raise RuntimeError("Invidious returned invalid video metadata.") from exc
+    details = invidious_json("/api/v1/videos/" + quote(video_id, safe=""))
     if not isinstance(details, dict) or details.get("error"):
         raise RuntimeError("Invidious did not return public video metadata.")
     log("Read video metadata through " + INVIDIOUS_INSTANCE)
@@ -381,9 +460,10 @@ def upload_to_library(
             "sourceChannelName": channel_name[:200],
             "sourceVideoUrl": source_url,
             "thumbnailUrl": thumbnail_url,
+            "isPublished": False,
         })
-        if result.get("success") is not True:
-            raise RuntimeError("The video service did not confirm the completed upload.")
+        if result.get("success") is not True or result.get("video", {}).get("isPublished") is not False:
+            raise RuntimeError("The video service did not confirm that the creator video was staged as hidden.")
     except Exception:
         try:
             edge_post({"action": "learning-video-multipart-abort", "path": path, "uploadId": upload_id})
@@ -485,11 +565,10 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             str(channel_info.get("channel_id") or "").strip()
             or next((str(item.get("channel_id") or "").strip() for item in entries if item.get("channel_id")), "")
             or channel_id
-            or stable_channel_id(channel_url)
         )
         channel_name = (
-            str(channel_info.get("channel") or channel_info.get("uploader") or "").strip()
-            or next((str(item.get("channel") or item.get("uploader") or "").strip() for item in entries if item.get("channel") or item.get("uploader")), "")
+            str(channel_info.get("channel") or "").strip()
+            or next((str(item.get("channel") or "").strip() for item in entries if item.get("channel")), "")
             or channel_name
             or channel_url
         )
@@ -501,7 +580,8 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             fresh = fresh[:YOUTUBE_IMPORT_MAX_PER_CHANNEL]
             log("This run is limited to " + str(len(fresh)) + " video(s) for this channel.")
 
-        published = 0
+        verified = 0
+        staged = 0
         failures: list[str] = []
         with tempfile.TemporaryDirectory(prefix="youtube-import-") as temp_dir:
             workdir = Path(temp_dir)
@@ -510,7 +590,9 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
                 try:
                     log("Importing " + str(index) + "/" + str(len(fresh)) + ": " + video_id)
                     if import_one_video(entry, channel, channel_id, channel_name, workdir):
-                        published += 1
+                        verified += 1
+                        if not YOUTUBE_IMPORT_DRY_RUN:
+                            staged += 1
                 except Exception as exc:
                     message = str(exc).replace("\n", " ")[:350]
                     failures.append(video_id + ": " + message)
@@ -525,8 +607,8 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
             "last_error": status_error,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         })
-        log("Channel complete: " + str(published) + " videos imported.")
-        return published, len(failures)
+        log("Channel complete: " + str(verified) + " MP4s verified; " + str(staged) + " videos staged as hidden.")
+        return staged, len(failures)
     except Exception as exc:
         message = str(exc).replace("\n", " ")[:500]
         log("Channel scan failed: " + message)
@@ -539,51 +621,13 @@ def process_channel(channel: dict[str, Any]) -> tuple[int, int]:
 
 
 def main() -> None:
-    global YOUTUBE_COOKIE_ARGS
-
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in GitHub Actions secrets.")
-
-    encoded_cookies = os.getenv("YOUTUBE_COOKIES_BASE64", "").strip()
-    if encoded_cookies:
-        try:
-            cookie_bytes = base64.b64decode(encoded_cookies, validate=True)
-            cookie_text = cookie_bytes.decode("utf-8-sig")
-            cookie_lines = cookie_text.splitlines()
-            if not cookie_lines or not cookie_lines[0].startswith("#"):
-                raise ValueError("not Netscape cookie format")
-
-            # Keep only YouTube/Google authentication domains; never log cookie values.
-            safe_cookie_lines = [cookie_lines[0]]
-            for line in cookie_lines[1:]:
-                if not line or (line.startswith("#") and not line.startswith("#HttpOnly_")):
-                    continue
-                fields = line.split("\t")
-                if len(fields) < 7:
-                    continue
-                domain = fields[0].removeprefix("#HttpOnly_").lstrip(".").lower()
-                if domain == "youtube.com" or domain.endswith(".youtube.com") or domain == "google.com" or domain.endswith(".google.com"):
-                    safe_cookie_lines.append(line)
-            if len(safe_cookie_lines) < 2:
-                raise ValueError("no YouTube or Google sign-in cookies")
-        except Exception:
-            # Optional credential data must never prevent a no-cookie import attempt.
-            log("Ignoring invalid optional YOUTUBE_COOKIES_BASE64; continuing without browser cookies.")
-        else:
-            with tempfile.TemporaryDirectory(prefix="youtube-auth-") as auth_dir:
-                cookie_path = Path(auth_dir) / "youtube-cookies.txt"
-                cookie_path.write_text("\n".join(safe_cookie_lines) + "\n", encoding="utf-8", newline="\n")
-                try:
-                    cookie_path.chmod(0o600)
-                except OSError:
-                    pass
-                YOUTUBE_COOKIE_ARGS = ["--cookies", str(cookie_path)]
-                log("Using the optional YouTube session cookie secret.")
-                run_imports()
-                return
-
-    log("Using Invidious local=true media proxy for full video and audio downloads.")
-    run_imports()
+    log("Using Invidious for channel resolution, video metadata and local=true video/audio proxy downloads.")
+    if YOUTUBE_IMPORT_DRY_RUN:
+        log("DRY RUN is enabled: files will be verified locally and will not be uploaded.")
+    else:
+        log("Staging mode is enabled: completed videos will be uploaded to R2 as hidden library entries.")
 
 def run_imports() -> None:
     channels = rest_get(
@@ -603,7 +647,7 @@ def run_imports() -> None:
         total_imported += imported
         total_errors += errors
 
-    log("Run finished: " + str(total_imported) + " videos imported; " + str(total_errors) + " video/channel errors.")
+    log("Run finished: " + str(total_imported) + " videos staged as hidden; " + str(total_errors) + " video/channel errors.")
     if total_errors:
         raise SystemExit(1)
 
