@@ -28,7 +28,7 @@ IMPORTLY_API = "https://api.importly.io"
 IMPORTLY_API_KEY = os.getenv("IMPORTLY_API_KEY", "").strip()
 IMPORTLY_MAX_COST_USD = float(os.getenv("IMPORTLY_MAX_COST_PER_VIDEO_USD", "0.30"))
 IMPORTLY_POLL_SECONDS = 5
-IMPORTLY_JOB_TIMEOUT = 900
+IMPORTLY_JOB_TIMEOUT = 2700
 IMPORTLY_HEADERS = {
     "Authorization": "Bearer " + IMPORTLY_API_KEY,
     "Content-Type": "application/json",
@@ -196,6 +196,9 @@ def download_with_importly(video_url: str, video_id: str, workdir: Path) -> tupl
     media_url = str(result.get("mediaUrl") or "").strip()
     if not media_url or not media_url.startswith("https://"):
         raise RuntimeError("Importly completed without providing a secure MP4 download link.")
+    mime_type = str(result.get("mimeType") or "").lower()
+    if mime_type and mime_type != "video/mp4":
+        raise RuntimeError("Importly returned " + mime_type + " instead of an MP4 file.")
 
     destination = workdir / (video_id + "-importly.mp4")
     total_bytes = 0
