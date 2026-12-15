@@ -1,0 +1,114 @@
+name: Test YouTube downloader alternatives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/youtube-downloader-alternatives-test.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytubefix-test:
+    name: Test PytubeFix against the permitted Mark Tilbury video
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and PytubeFix
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --disable-pip-version-check "pytubefix==11.4.0"
+
+      - name: Test PytubeFix with automatic WEB PO token
+        id: test
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p test-results downloads
+          set +e
+          python - <<'PY' 2>&1 | tee test-results/pytubefix.log
+          import json, os, sys, traceback
+          from pathlib import Path
+          from pytubefix import YouTube
+
+          url = "https://www.youtube.com/watch?v=8XAN_LmliG0"
+          result = {"tool": "pytubefix", "mode": "WEB automatic PO token", "url": url}
+          try:
+              video = YouTube(url, "WEB")
+              result["title"] = video.title
+              result["author"] = video.author
+              result["thumbnail"] = video.thumbnail_url
+              streams = video.streams.filter(progressive=True, file_extension="mp4")
+              stream = streams.filter(res="360p").first()
+              if stream is None:
+                  stream = streams.order_by("resolution").first()
+              if stream is None:
+                  raise RuntimeError("No progressive MP4 stream was returned.")
+              result["selected_stream"] = str(stream)
+              result["download_start"] = True
+              filepath = stream.download(output_path="downloads", filename="pytubefix-test.mp4")
+              path = Path(filepath)
+              result["downloaded"] = path.is_file() and path.stat().st_size > 100_000
+              result["file"] = str(path)
+              result["bytes"] = path.stat().st_size if path.exists() else 0
+              if not result["downloaded"]:
+                  raise RuntimeError("The download did not produce a usable MP4 file.")
+              result["status"] = "PASS"
+          except Exception as exc:
+              result["status"] = "FAIL"
+              result["error"] = str(exc)
+              result["traceback"] = traceback.format_exc()[-5000:]
+          Path("test-results/pytubefix-result.json").write_text(json.dumps(result, indent=2))
+          print("\nTEST RESULT:", json.dumps(result, indent=2))
+          sys.exit(0 if result.get("status") == "PASS" else 1)
+          PY
+          rc=${PIPESTATUS[0]}
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Verify resulting MP4
+        if: always()
+        run: |
+          if [ -f downloads/pytubefix-test.mp4 ]; then
+            ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type -of json downloads/pytubefix-test.mp4 | tee test-results/ffprobe.json
+          else
+            echo "No MP4 file was produced." | tee test-results/ffprobe.json
+          fi
+
+      - name: Add test results to summary
+        if: always()
+        run: |
+          if [ -f test-results/pytubefix-result.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("test-results/pytubefix-result.json"))
+          print("## PytubeFix test")
+          print()
+          print("| Result | Detail |")
+          print("|---|---|")
+          for k in ["status","title","author","selected_stream","bytes","error"]:
+              if d.get(k) is not None:
+                  print(f"| {k} | {str(d[k]).replace('|','/')} |")
+          PY
+          else
+            echo "PytubeFix did not produce a result file." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test report and any downloaded sample
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-downloader-alternatives-test
+          path: |
+            test-results/
+            downloads/
+          if-no-files-found: warn
+          retention-days: 7
