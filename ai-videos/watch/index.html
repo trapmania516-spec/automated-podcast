@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://alsdctyhfabyuuiephlh.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=ai-tutorials-20261215-3">
-  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-14">
+  <link rel="stylesheet" href="/ai-videos.css?v=ai-youtube-classroom-20261215-15">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
-  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-13"></script>
+  <script defer src="/ai-videos-watch.js?v=ai-youtube-classroom-20261215-14"></script>
 </head>
 <body class="ai-video-hub youtube-library-page youtube-watch-page">
 <header class="yt-topbar">
@@ -38,6 +38,7 @@
     <div id="watchLoading" class="ai-watch-loading">Loading video…</div>
     <div id="watchError" class="yt-empty ai-watch-error" hidden><div class="yt-empty-icon">▶</div><h1>Video unavailable</h1><p>This video is unavailable or is no longer published.</p><a href="/ai-videos/" class="yt-jobs-link">Browse all AI tutorials</a></div>
     <div id="watchLayout" class="ai-watch-layout" hidden>
+      <nav class="ai-watch-breadcrumb" aria-label="Breadcrumb"><a href="/ai-videos/">AI Money Classroom</a><span aria-hidden="true">›</span><span aria-current="page">Video lesson</span></nav>
       <article class="ai-watch-primary">
         <div class="ai-watch-player-wrap">
           <video id="watchPlayer" controls autoplay playsinline preload="auto"></video>
@@ -47,7 +48,9 @@
         <div class="ai-watch-info">
           <h1 id="watchTitle"></h1>
           <div id="watchDate" class="ai-watch-date"></div>
+          <div class="ai-watch-meta-row"><span id="watchCategory"></span><span id="watchSource"></span></div>
           <p id="watchDescription" class="ai-watch-description"></p>
+          <section class="ai-watch-context" aria-labelledby="watchContextTitle"><h2 id="watchContextTitle">About this lesson</h2><p>AI Money Classroom is a free educational video library from Casual Jobs Kenya. Use this lesson to understand the demonstrated tools and workflow, then check the provider’s current features, pricing, country availability and terms before relying on a service.</p><p>Examples are educational, not a promise of earnings, employment or business results. Review AI-generated output and verify important details before using it for clients or making decisions.</p></section>
         </div>
         <section id="commentsSection" class="ai-comments" aria-labelledby="commentsTitle" hidden>
           <div class="ai-comments-heading"><h2 id="commentsTitle">Comments</h2><span id="commentCount">0 comments</span></div>
