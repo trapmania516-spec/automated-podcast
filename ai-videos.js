@@ -91,7 +91,7 @@
 
   function card(video) {
     const title = safe(video.title);
-    const channel = safe(video.sourceChannelName || "AI Money Classroom");
+    const channel = "Casual Jobs Kenya";
     const href = watchHref(video);
     const thumbnail = video.thumbnailUrl
       ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="lazy" decoding="async">'
@@ -162,7 +162,7 @@
           description: stored.description || "Featured AI Money Classroom lesson.",
           videoUrl: stored.videoUrl || featured.videoUrl,
           thumbnailUrl: featured.thumbnailUrl || stored.thumbnailUrl || null,
-          sourceChannelName: stored.sourceChannelName || "AI Money Classroom",
+          sourceChannelName: "Casual Jobs Kenya",
           createdAt: stored.createdAt || featured.updatedAt || null,
           isFeatured: true
         };
