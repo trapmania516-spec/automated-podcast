@@ -1,0 +1,119 @@
+name: Mobile Lighthouse SEO and Performance Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'styles.css'
+      - 'functions/**'
+      - '_headers'
+      - '_routes.json'
+      - '.github/workflows/lighthouse-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-lighthouse-audit
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Wait for Pages deployment to settle
+        run: sleep 75
+
+      - name: Install Lighthouse
+        run: |
+          npm install --global lighthouse@12
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "CHROME_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          elif command -v chromium-browser >/dev/null 2>&1; then
+            echo "CHROME_PATH=$(command -v chromium-browser)" >> "$GITHUB_ENV"
+          else
+            echo "No Chrome/Chromium executable found on runner." >&2
+            exit 1
+          fi
+
+      - name: Measure public pages on mobile
+        run: |
+          set -euo pipefail
+          mkdir -p lighthouse-reports
+          while IFS='|' read -r slug url; do
+            [ -n "$slug" ] || continue
+            echo "Running mobile Lighthouse for $url"
+            lighthouse "$url" \
+              --quiet \
+              --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --form-factor=mobile \
+              --throttling-method=simulate \
+              --output=json \
+              --output-path="lighthouse-reports/$slug.json"
+          done <<'PAGES'
+          homepage|https://casualjobskenya.co.ke/
+          jobs|https://casualjobskenya.co.ke/jobs/
+          kenya|https://casualjobskenya.co.ke/ke/
+          usa|https://casualjobskenya.co.ke/us/
+          ai-videos|https://casualjobskenya.co.ke/ai-videos/
+          PAGES
+
+      - name: Summarise measured scores and lab metrics
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const dir = "lighthouse-reports";
+          const rows = [];
+          for (const file of fs.readdirSync(dir).filter(x => x.endsWith(".json")).sort()) {
+            const report = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+            const audits = report.audits || {};
+            const score = key => {
+              const value = report.categories?.[key]?.score;
+              return value == null ? "n/a" : Math.round(value * 100);
+            };
+            const metric = key => {
+              const value = audits[key]?.numericValue;
+              return Number.isFinite(value) ? Math.round(value * 10) / 10 : "n/a";
+            };
+            rows.push({
+              page: file.replace(/\.json$/, ""),
+              performance: score("performance"),
+              seo: score("seo"),
+              accessibility: score("accessibility"),
+              bestPractices: score("best-practices"),
+              FCP_ms: metric("first-contentful-paint"),
+              LCP_ms: metric("largest-contentful-paint"),
+              CLS: audits["cumulative-layout-shift"]?.numericValue ?? "n/a",
+              TBT_ms: metric("total-blocking-time"),
+              speedIndex_ms: metric("speed-index")
+            });
+          }
+          if (!rows.length) throw new Error("No Lighthouse reports were generated.");
+          console.log(JSON.stringify(rows, null, 2));
+          fs.writeFileSync(path.join(dir, "summary.json"), JSON.stringify(rows, null, 2));
+          console.log("Note: Total Blocking Time is a lab diagnostic; it is not field INP.");
+          NODE
+
+      - name: Upload Lighthouse reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: casual-jobs-kenya-mobile-lighthouse
+          path: lighthouse-reports/
+          if-no-files-found: error
+          retention-days: 30
