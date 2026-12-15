@@ -41,7 +41,7 @@ function renderJob(job, country) {
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
-  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && (sourceType === "manual" || hasExternalSource));
+  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
   const verifiedBadge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
   let ownerMarkup;
   if (owner === "recruiter") {
@@ -57,8 +57,8 @@ function renderJob(job, country) {
   }
   const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
   const rawLocation = String(job.location || "");
-  const workLocation = owner === "recruiter" && /(destination|end employer|work location|actual work location).{0,100}(to be confirmed|must be confirmed|not confirmed|unknown)/i.test(evidence)
-    ? "Work location to be confirmed" : (/^kenya$/i.test(rawLocation.trim()) ? "Kenya (specific town not stated)" : rawLocation);
+  const locationUnconfirmed = owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence));
+  const workLocation = locationUnconfirmed ? "Work location to be confirmed" : (/^kenya$/i.test(rawLocation.trim()) ? "Kenya (specific town not stated)" : rawLocation);
   const originalDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const publishedLabel = originalDate && !Number.isNaN(originalDate.getTime()) ? originalDate.toLocaleDateString("en-KE") : "";
   const addedLabel = job.created_at ? new Date(job.created_at).toLocaleDateString("en-KE") : "";
@@ -248,7 +248,7 @@ export async function onRequestCountry(context, requestedCode) {
     const country = countries.find(item => item.code === code);
     if (!country) return new Response("Country not found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});
     const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-    jobsUrl.search = new URLSearchParams({select:JOB_FIELDS,status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq."+code,order:"last_refreshed_at.desc",limit:"120"}).toString();
+    jobsUrl.search = new URLSearchParams({select:JOB_FIELDS,status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq."+code,order:"last_refreshed_at.desc",limit:"500"}).toString();
     const jobsResponse = await fetch(jobsUrl.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
     if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
     const jobsData = await jobsResponse.json();
