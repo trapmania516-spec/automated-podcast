@@ -8,6 +8,7 @@ function escapeHtml(value) {
   });
 }
 function formatDate(value) {
+  if (value == null || String(value).trim() === "") return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
@@ -33,8 +34,8 @@ function renderJob(job) {
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
   const externalSource = /^https:\/\//i.test(String(job.source_url || ""));
-  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && (sourceType === "manual" || externalSource));
-  const badge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Verified</span>' : "";
+  const verified = Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && externalSource);
+  const badge = verified ? '<span class="verified-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eaf4ff;border:1px solid #c9e2ff;color:#1465a5;font-size:10px;font-weight:800">✓ Source linked</span>' : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiser || company) + " " + badge + "</p>" +
@@ -111,13 +112,18 @@ export async function onRequest(context) {
   const url=new URL(SUPABASE_URL+"/rest/v1/jobs");
   url.search=new URLSearchParams({
     select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,expires_at",
-    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"200"
+    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"500"
   }).toString();
   try {
     const response=await fetch(url.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
     if(!response.ok) return htmlResponse("<!doctype html><title>Jobs temporarily unavailable</title><meta name=\"robots\" content=\"noindex\">Nairobi vacancies are temporarily unavailable.",503,{"Retry-After":"60","Cache-Control":"no-store"});
     const result=await response.json();
-    const jobs=Array.isArray(result)?result:[];
+    const jobs=(Array.isArray(result)?result:[]).filter(job=>{
+      const evidence=[job.company_info||"",...(Array.isArray(job.requirements)?job.requirements:[])].join(" ").toLowerCase();
+      const recruiter=String(job.listing_owner_type||"").toLowerCase()==="recruiter";
+      const destinationUnconfirmed=recruiter && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence));
+      return !destinationUnconfirmed;
+    });
     const page=renderPage(jobs);
     const body=jobs.length>=3?page:page.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">');
     return htmlResponse(body,200,{"Cache-Control":"public, max-age=60, s-maxage=180","Vary":"Accept-Encoding"});
