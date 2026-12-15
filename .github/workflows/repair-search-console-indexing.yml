@@ -93,3 +93,26 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
+
+  repair-jobicy-original-dates:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'recover verified Jobicy original publication dates')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate source-date repair script
+        run: python -m py_compile scripts/job_scout.py
+
+      - name: Recover only dates returned by the matching original Jobicy record
+        env:
+          SCOUT_MODE: enrich_jobicy_dates
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py
