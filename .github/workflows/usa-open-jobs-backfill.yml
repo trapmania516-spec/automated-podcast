@@ -8,6 +8,11 @@ on:
         required: true
         type: number
         default: 300
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/usa-open-jobs-backfill-trigger.json"
 
 concurrency:
   group: usa-open-jobs-backfill
@@ -91,7 +96,7 @@ jobs:
         if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
         env:
           SCOUT_MODE: publish_usa_backfill
-          SCOUT_BACKFILL_TARGET: ${{ inputs.target }}
+          SCOUT_BACKFILL_TARGET: ${{ inputs.target || '300' }}
           SCOUT_OUTPUT_DIR: scout-output
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
