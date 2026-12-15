@@ -1,7 +1,7 @@
 const SITE_URL = "https://casualjobskenya.co.ke";
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
-const VIDEO_ID_RE = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -17,11 +17,11 @@ function slugPart(value) {
     .slice(0, 72).replace(/-+$/g, "") || "ai-learning-video";
 }
 function videoDescription(video) {
-  const text = String(video.description || "").replace(/\\s+/g, " ").trim();
-  if (text) return text.slice(0, 4000);
+  const supplied = String(video.description || "").replace(/\\s+/g, " ").trim();
+  if (supplied) return supplied.slice(0, 4000);
   return "Watch " + String(video.title || "this lesson") + ", a free " +
     String(video.category || "AI learning") +
-    " tutorial from AI Money Classroom by Casual Jobs Kenya. Practical educational content for learners in Kenya and beyond.";
+    " tutorial from AI Money Classroom by Casual Jobs Kenya. This practical educational video is for learners in Kenya and beyond. It does not promise a particular income or outcome.";
 }
 function safeHttpsUrl(value) {
   try {
@@ -32,13 +32,34 @@ function safeHttpsUrl(value) {
   }
 }
 function setMeta(html, attribute, key, value) {
-  const marker = " " + attribute + '="' + key + '"';
+  const marker = attribute + '="' + key + '"';
   const index = html.toLowerCase().indexOf(marker.toLowerCase());
   const tag = '<meta ' + attribute + '="' + escapeHtml(key) + '" content="' + escapeHtml(value) + '">';
   if (index < 0) return html.replace("</head>", "  " + tag + "\\n</head>");
   const start = html.lastIndexOf("<meta", index);
   const end = html.indexOf(">", index);
   return start >= 0 && end >= 0 ? html.slice(0, start) + tag + html.slice(end + 1) : html;
+}
+function replaceTextById(html, id, text) {
+  const marker = 'id="' + id + '"';
+  const index = html.indexOf(marker);
+  if (index < 0) return html;
+  const start = html.lastIndexOf("<", index);
+  const openEnd = html.indexOf(">", index);
+  if (start < 0 || openEnd < 0) return html;
+  const nameStart = start + 1;
+  let nameEnd = html.indexOf(" ", nameStart);
+  if (nameEnd < 0 || nameEnd > openEnd) nameEnd = openEnd;
+  const tag = html.slice(nameStart, nameEnd).toLowerCase();
+  const closeAt = html.indexOf("</" + tag + ">", openEnd + 1);
+  if (closeAt < 0) return html;
+  return html.slice(0, openEnd + 1) + text + html.slice(closeAt);
+}
+function notFound() {
+  return new Response(
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>Video unavailable | AI Money Classroom</title></head><body><main><h1>Video unavailable</h1><p>This lesson is not published or is no longer available.</p><a href="/ai-videos/">Browse free AI tutorials</a></main></body></html>',
+    { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, follow", "Cache-Control": "no-store" } }
+  );
 }
 function buildSchema(video, canonical, thumbnail, contentUrl, embedUrl, description, uploadDate, category, sourceName) {
   const organization = {
@@ -58,17 +79,16 @@ function buildSchema(video, canonical, thumbnail, contentUrl, embedUrl, descript
       "inLanguage": "en",
       "isPartOf": { "@id": SITE_URL + "/#website" },
       "publisher": { "@id": SITE_URL + "/#organization" },
-      "mainEntity": { "@id": canonical + "#video" },
-      "breadcrumb": { "@id": canonical + "#breadcrumb" }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": canonical + "#breadcrumb",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Casual Jobs Kenya", "item": SITE_URL + "/" },
-        { "@type": "ListItem", "position": 2, "name": "AI Money Classroom", "item": SITE_URL + "/ai-videos/" },
-        { "@type": "ListItem", "position": 3, "name": String(video.title || "Watch video"), "item": canonical }
-      ]
+      "mainEntity": thumbnail ? { "@id": canonical + "#video" } : canonical,
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "@id": canonical + "#breadcrumb",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Casual Jobs Kenya", "item": SITE_URL + "/" },
+          { "@type": "ListItem", "position": 2, "name": "AI Money Classroom", "item": SITE_URL + "/ai-videos/" },
+          { "@type": "ListItem", "position": 3, "name": String(video.title || "Watch video"), "item": canonical }
+        ]
+      }
     }
   ];
   if (thumbnail && (contentUrl || embedUrl)) {
@@ -96,20 +116,15 @@ function buildSchema(video, canonical, thumbnail, contentUrl, embedUrl, descript
   }
   return { "@context": "https://schema.org", "@graph": graph };
 }
-function notFound() {
-  return new Response(
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>Video unavailable | AI Money Classroom</title></head><body><main><h1>Video unavailable</h1><p>This lesson is not published or is no longer available.</p><a href="/ai-videos/">Browse free AI tutorials</a></main></body></html>',
-    { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, follow", "Cache-Control": "no-store" } }
-  );
-}
 export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
   }
-  const slug = String(context.params && context.params.slug || "").replace(/\\/+$/, "");
-  const match = slug.match(VIDEO_ID_RE);
-  if (!match) return notFound();
-  const id = match[1].toLowerCase();
+  const slug = String(context.params && context.params.slug || "");
+  const lastDash = slug.lastIndexOf("-");
+  if (lastDash < 0) return notFound();
+  const id = slug.slice(lastDash + 1).toLowerCase();
+  if (!UUID_RE.test(id)) return notFound();
 
   try {
     const apiResponse = await fetch(SUPABASE_URL + "/functions/v1/ai-learning-videos?id=" + encodeURIComponent(id), {
@@ -131,8 +146,8 @@ export async function onRequest(context) {
     const title = String(video.title || "AI learning video").trim().slice(0, 140);
     const canonicalPath = "/ai-videos/watch/" + slugPart(title) + "-" + id + "/";
     const canonical = SITE_URL + canonicalPath;
-    const requestUrl = new URL(context.request.url);
-    const normalizedPath = requestUrl.pathname.endsWith("/") ? requestUrl.pathname : requestUrl.pathname + "/";
+    const requestedPath = new URL(context.request.url).pathname;
+    const normalizedPath = requestedPath.endsWith("/") ? requestedPath : requestedPath + "/";
     if (normalizedPath !== canonicalPath) return Response.redirect(canonical, 301);
 
     const contentUrl = safeHttpsUrl(video.videoUrl);
@@ -150,12 +165,17 @@ export async function onRequest(context) {
       : "";
     const pageTitle = (title.length > 58 ? title.slice(0, 58).trim() : title) + " | AI Money Classroom";
 
-    const assetResponse = await context.env.ASSETS.fetch(new URL("/ai-videos/watch/index.html", context.request.url));
-    if (!assetResponse.ok) throw new Error("Watch-page template could not be loaded.");
-    let html = await assetResponse.text();
+    const templateResponse = await context.env.ASSETS.fetch(new URL("/ai-videos/watch/index.html", context.request.url));
+    if (!templateResponse.ok) throw new Error("Watch-page template could not be loaded.");
+    let html = await templateResponse.text();
 
-    html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(pageTitle) + "</title>");
-    html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(canonical) + '">');
+    html = html.replace("<title>Video Watch Template | AI Money Classroom</title>", "<title>" + escapeHtml(pageTitle) + "</title>");
+    const canonicalMarker = '<link rel="canonical"';
+    const canonicalStart = html.indexOf(canonicalMarker);
+    if (canonicalStart >= 0) {
+      const canonicalEnd = html.indexOf(">", canonicalStart);
+      html = html.slice(0, canonicalStart) + '<link rel="canonical" href="' + escapeHtml(canonical) + '">' + html.slice(canonicalEnd + 1);
+    }
     html = setMeta(html, "name", "robots", "index,follow,max-image-preview:large,max-video-preview:-1");
     html = setMeta(html, "name", "description", metaDescription);
     html = setMeta(html, "name", "author", "Casual Jobs Kenya");
@@ -171,14 +191,12 @@ export async function onRequest(context) {
       html = setMeta(html, "property", "og:image", thumbnail);
       html = setMeta(html, "property", "og:image:alt", title);
       html = setMeta(html, "name", "twitter:image", thumbnail);
+      html = html.replace("</head>", '<link rel="preload" as="image" href="' + escapeHtml(thumbnail) + '" fetchpriority="high">\\n</head>');
     }
     if (contentUrl) {
       html = setMeta(html, "property", "og:video", contentUrl);
       html = setMeta(html, "property", "og:video:secure_url", contentUrl);
       html = setMeta(html, "property", "og:video:type", String(video.fileType || "video/mp4"));
-    }
-    if (thumbnail) {
-      html = html.replace("</head>", '<link rel="preload" as="image" href="' + escapeHtml(thumbnail) + '" fetchpriority="high">\\n</head>');
     }
 
     const schema = buildSchema(video, canonical, thumbnail, contentUrl, embedUrl, description, uploadDate, category, sourceName);
@@ -192,27 +210,38 @@ export async function onRequest(context) {
       ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(sourceName) + ' (original video)</a>'
       : '<span>' + escapeHtml(sourceName) + '</span>';
 
-    html = html.replace('<div id="watchLoading" class="ai-watch-loading">', '<div id="watchLoading" class="ai-watch-loading" hidden>');
-    html = html.replace('<div id="watchLayout" class="ai-watch-layout" hidden>', '<div id="watchLayout" class="ai-watch-layout">');
-    html = html.replace('<h1 id="watchTitle"></h1>', '<h1 id="watchTitle">' + escapeHtml(title) + '</h1>');
-    html = html.replace('<div id="watchDate" class="ai-watch-date"></div>', '<div id="watchDate" class="ai-watch-date">' + escapeHtml(dateText) + '</div>');
-    html = html.replace('<p id="watchDescription" class="ai-watch-description"></p>', '<p id="watchDescription" class="ai-watch-description">' + escapeHtml(description) + '</p>');
-    html = html.replace('<span id="watchCategory"></span>', '<span id="watchCategory">' + escapeHtml(category) + '</span>');
-    html = html.replace('<span id="watchSource"></span>', '<span id="watchSource">Creator/source: ' + sourceMarkup + '</span>');
+    html = replaceTextById(html, "watchTitle", escapeHtml(title));
+    html = replaceTextById(html, "watchDate", escapeHtml(dateText));
+    html = replaceTextById(html, "watchCategory", escapeHtml(category));
+    html = replaceTextById(html, "watchSource", "Creator/source: " + sourceMarkup);
+    html = replaceTextById(html, "watchDescription", escapeHtml(description));
 
-    const playerTag = '<video id="watchPlayer" controls autoplay playsinline preload="auto"' +
-      (thumbnail ? ' poster="' + escapeHtml(thumbnail) + '"' : "") +
+    const playerTag = '<video id="watchPlayer" controls playsinline preload="auto"' +
       (contentUrl ? ' src="' + escapeHtml(contentUrl) + '"' : "") +
-      (embedUrl ? ' hidden' : "") + '></video>';
-    html = html.replace(/<video id="watchPlayer"[^>]*><\\/video>/i, playerTag);
+      (thumbnail ? ' poster="' + escapeHtml(thumbnail) + '"' : "") + '></video>';
+    html = replaceTextById(html, "watchPlayer", "");
+    const playerIndex = html.indexOf('id="watchPlayer"');
+    if (playerIndex >= 0) {
+      const playerStart = html.lastIndexOf("<video", playerIndex);
+      const playerEnd = html.indexOf("</video>", playerIndex) + 8;
+      html = html.slice(0, playerStart) + playerTag + html.slice(playerEnd);
+    }
     if (embedUrl) {
       const iframeTag = '<iframe id="watchYoutubePlayer" src="' + escapeHtml(embedUrl) +
         '" title="' + escapeHtml(title) +
         '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
-      html = html.replace(/<iframe id="watchYoutubePlayer"[^>]*><\\/iframe>/i, iframeTag);
+      const frameIndex = html.indexOf('id="watchYoutubePlayer"');
+      if (frameIndex >= 0) {
+        const frameStart = html.lastIndexOf("<iframe", frameIndex);
+        const frameEnd = html.indexOf("</iframe>", frameIndex) + 9;
+        html = html.slice(0, frameStart) + iframeTag + html.slice(frameEnd);
+      }
     }
 
-    const headers = new Headers(assetResponse.headers);
+    html = html.replace('<div id="watchLoading" class="ai-watch-loading">', '<div id="watchLoading" class="ai-watch-loading" hidden>');
+    html = html.replace('<div id="watchLayout" class="ai-watch-layout" hidden>', '<div id="watchLayout" class="ai-watch-layout">');
+
+    const headers = new Headers(templateResponse.headers);
     headers.set("Content-Type", "text/html; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=1800");
     headers.set("X-Robots-Tag", "index, follow, max-image-preview:large, max-video-preview:-1");
