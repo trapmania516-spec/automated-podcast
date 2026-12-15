@@ -21,6 +21,7 @@
     applications: { eyebrow: "Recruitment workspace", title: "Applications", description: "Review applicant information and manage application decisions." },
     users: { eyebrow: "Account management", title: "Users", description: "Monitor new registrations and users currently signed in." },
     videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
+    "video-stats": { eyebrow: "Content analytics", title: "Video statistics", description: "Track the size, publishing activity and comment activity of the video library." },
     security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
   };
 
@@ -318,6 +319,30 @@
     }
   }
 
+  function renderRecentVideos(rows) {
+    const body = $("recentVideoRows");
+    if (!body) return;
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No videos have been added yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((item) => {
+      const source = item.source_platform === "youtube"
+        ? "YouTube · " + (item.source_channel_name || "Creator import")
+        : "Site upload";
+      const isPending = item.is_published !== true && item.source_platform === "youtube" && item.file_type === "video/mp4";
+      const status = item.is_published === true
+        ? '<span class="video-status">Published</span>'
+        : isPending
+          ? '<span class="video-status pending">Awaiting review</span>'
+          : '<span class="video-status unpublished">Unpublished</span>';
+      return "<tr><td><strong>" + safe(item.title || "Untitled video") + "</strong></td>" +
+        "<td>" + safe(source) + "</td><td>" + status + "</td>" +
+        "<td>" + safe(fileSize(item.file_size)) + "</td>" +
+        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>";
+    }).join("");
+  }
+
   async function loadDashboard() {
     if (!token || mustChangePassword || loading) return;
     loading = true;
@@ -336,6 +361,13 @@
       $("todayAccounts").textContent = String(m.accountsToday ?? 0) + " created today";
       $("pendingApplications").textContent = String(m.pendingApplications ?? 0);
       $("weekAccounts").textContent = String(m.accountsLast7Days ?? 0);
+      $("videoTotal").textContent = String(m.totalVideos ?? 0);
+      $("videoPublished").textContent = String(m.publishedVideos ?? 0);
+      $("videoPendingReview").textContent = String(m.videosAwaitingReview ?? 0);
+      $("videoComments").textContent = String(m.totalVideoComments ?? 0);
+      $("videoCommentsNote").textContent = String(m.videoCommentsToday ?? 0) + " posted today";
+      $("videoAddedThisWeek").textContent = String(m.videosLast7Days ?? 0);
+      renderRecentVideos(data.recentVideos || []);
       renderApplications(data.recentApplications || []);
       renderAccounts(data.recentAccounts || []);
       renderActiveUsers(data.activeUsers || []);
