@@ -14,7 +14,14 @@ function showVideo(v){
  const video=v;
  const frame=$("watchYoutubePlayer");
  if(v.youtubeEmbedUrl){player.pause();player.removeAttribute("src");player.hidden=true;frame.hidden=false;frame.src=v.youtubeEmbedUrl;}
- else{frame.hidden=true;frame.removeAttribute("src");player.hidden=false;player.preload="auto";if (video.thumbnailUrl) player.poster = video.thumbnailUrl;player.src=v.videoUrl;player.load();}
+ else{
+  frame.hidden=true;frame.removeAttribute("src");player.hidden=false;
+  player.preload="auto";player.autoplay=true;player.muted=true;player.defaultMuted=true;player.playsInline=true;
+  if (video.thumbnailUrl) player.poster = video.thumbnailUrl;
+  player.src=v.videoUrl;player.load();
+  const playback=player.play();
+  if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
+}
  $("watchCategory").textContent=v.category||"AI Money Lesson";$("watchTitle").textContent=v.title||"AI learning video";$("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
  $("watchDescription").textContent=v.description||"Watch this practical lesson and explore more AI learning videos.";document.title=(v.title||"Watch AI lesson")+" | AI Money Videos";
  const m=document.querySelector('meta[name="description"]');if(m)m.content=v.description||v.title||"Watch free AI money tutorials.";
