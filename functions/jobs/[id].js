@@ -12,7 +12,11 @@ function escapeHtml(value) {
 function safeImageUrl(value) {
   try {
     const url = new URL(String(value || ""));
-    return url.protocol === "https:" ? url.href : "";
+    if (url.protocol !== "https:") return "";
+    if (url.hostname === "images.pexels.com") {
+      return SITE_URL + "/image-proxy?src=" + encodeURIComponent(url.pathname + url.search);
+    }
+    return url.href;
   } catch (_) {
     return "";
   }
