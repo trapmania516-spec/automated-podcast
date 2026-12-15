@@ -389,7 +389,7 @@ async function submitPost(form){const data=postFormData(form);if(data.salaryMin!
 function pendingApplicationRoute(){const m=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(m){try{return decodeURIComponent(m[1]);}catch(error){return m[1];}}try{return sessionStorage.getItem("workwell.pendingApplyJob")||null;}catch(error){return null;}}
 function clearPendingApplicationRoute(){try{sessionStorage.removeItem("workwell.pendingApplyJob");}catch(error){}if(String(window.location.hash||"").startsWith("#apply/"))history.replaceState({}, "", window.location.pathname+window.location.search+"#jobs");pendingApplyJobId=null;}
 function closeApplicationPage(updateLocation=true){$("applicationPage").hidden=true;$("main").hidden=false;$("siteFooter").hidden=false;document.body.classList.remove("application-page-open");if(updateLocation&&String(window.location.hash||"").startsWith("#apply/"))history.pushState({}, "", window.location.pathname+window.location.search+"#jobs");try{sessionStorage.removeItem("workwell.pendingApplyJob");}catch(error){}pendingApplyJobId=null;}
-async function openApplicationPage(jobId,preserveRoute=false){
+function openApplicationPage(jobId,preserveRoute=false){
  const job=jobs.find(item=>String(item.id)===String(jobId));if(!job){toast("This job is no longer available. Please choose another listing.");closeApplicationPage();return;}
  pendingApplyJobId=job.id;try{sessionStorage.setItem("workwell.pendingApplyJob",String(job.id));}catch(error){}
  if(!preserveRoute)history.pushState({}, "", window.location.pathname+window.location.search+"#apply/"+encodeURIComponent(job.id));
@@ -423,20 +423,21 @@ async function openApplicationPage(jobId,preserveRoute=false){
   const usageNode=$("applicationUsageNotice");
   if(usageNode){
    const activeSince=new Date(Date.now()-7*24*60*60*1000).toISOString();
-   try{
-    const{count,error}=await db.from("applications").select("id",{count:"exact",head:true}).eq("applicant_id",session.user.id).in("status",["pending","reviewing"]).gt("created_at",activeSince);
-    if(error)throw error;
-    const activeCount=Math.max(0,Number(count)||0);
-    const explanation=activeCount===0
-     ?"You have not submitted any applications yet. You can apply now."
-     :activeCount===1
-      ?"You can submit one more application while this one is awaiting review."
-      :"You have reached the current limit. A slot opens when an application is reviewed or its seven-day window expires.";
-    usageNode.innerHTML='<strong>Your current applications:</strong> '+activeCount+' of 2 awaiting a decision. '+explanation+' You may have up to two applications awaiting a decision at a time; that is the maximum, not the number already submitted to your account.';
-   }catch(error){
-    console.warn("Could not read current application usage",error);
-    usageNode.textContent="We could not check your current application count. The limit will be checked securely when you submit.";
-   }
+   db.from("applications").select("id",{count:"exact",head:true}).eq("applicant_id",session.user.id).in("status",["pending","reviewing"]).gt("created_at",activeSince)
+    .then(({count,error})=>{
+     if(error)throw error;
+     const activeCount=Math.max(0,Number(count)||0);
+     const explanation=activeCount===0
+      ?"You have not submitted any applications yet. You can apply now."
+      :activeCount===1
+       ?"You can submit one more application while this one is awaiting review."
+       :"You have reached the current limit. A slot opens when an application is reviewed or its seven-day window expires.";
+     usageNode.innerHTML='<strong>Your current applications:</strong> '+activeCount+' of 2 awaiting a decision. '+explanation;
+    })
+    .catch(error=>{
+     console.warn("Could not read current application usage",error);
+     usageNode.textContent="We could not check your current application count. The limit will be checked securely when you submit.";
+    });
   }
  }else if(!configured){
   const usageNode=$("applicationUsageNotice");
