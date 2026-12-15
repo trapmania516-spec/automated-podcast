@@ -127,12 +127,38 @@ def discover_channel(channel: dict[str, Any], limit: int) -> tuple[dict[str, Any
     if not channel_url:
         raise RuntimeError("The registered creator source has no channel URL.")
 
-    # resolveurl supports channel handles and canonical channel URLs and returns
-    # the UCID needed by Invidious' channel endpoints.
-    resolved = invidious_json("/api/v1/resolveurl", {"url": channel_url})
-    channel_id = str(
-        (resolved.get("ucid") or resolved.get("browseId") or channel.get("channel_id") or "")
-    ).strip()
+    # Prefer the channel ID already verified and stored by the admin channel
+    # registry. Resolve the handle only for newly registered sources without a UCID.
+    channel_id = str(channel.get("channel_id") or "").strip()
+    if CHANNEL_ID_RE.fullmatch(channel_id):
+        log("Using the saved channel ID for " + (str(channel.get("channel_name") or channel_id)))
+    else:
+        from urllib.parse import urlsplit, urlunsplit
+        parts = urlsplit(channel_url)
+        clean_path = parts.path.removesuffix("/videos").rstrip("/")
+        lookup_url = urlunsplit((parts.scheme, parts.netloc, clean_path, "", ""))
+        resolved = invidious_json("/api/v1/resolveurl", {"url": lookup_url})
+        channel_id = str(resolved.get("ucid") or resolved.get("browseId") or "").strip()
+
+        if not CHANNEL_ID_RE.fullmatch(channel_id):
+            handle = next((part for part in clean_path.split("/") if part.startswith("@")), "")
+            if handle:
+                matches = invidious_json("/api/v1/search", {"q": handle, "type": "channel"})
+                if isinstance(matches, list):
+                    for candidate in matches:
+                        if not isinstance(candidate, dict) or candidate.get("type") != "channel":
+                            continue
+                        candidate_id = str(candidate.get("authorId") or "").strip()
+                        candidate_url = str(candidate.get("authorUrl") or "")
+                        candidate_name = str(candidate.get("author") or "").strip().casefold()
+                        expected_name = str(channel.get("channel_name") or "").strip().casefold()
+                        if CHANNEL_ID_RE.fullmatch(candidate_id) and (
+                            handle.casefold() in candidate_url.casefold()
+                            or (expected_name and candidate_name == expected_name)
+                        ):
+                            channel_id = candidate_id
+                            break
+
     if not CHANNEL_ID_RE.fullmatch(channel_id):
         raise RuntimeError("Invidious could not resolve this creator URL to a valid YouTube channel ID.")
 
