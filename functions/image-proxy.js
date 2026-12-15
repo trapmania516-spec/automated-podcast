@@ -52,10 +52,16 @@ export async function onRequest(context) {
       method: context.request.method,
       headers: {
         "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        "User-Agent": "CasualJobsKenyaImageProxy/1.0"
+        "Referer": "https://www.pexels.com/"
       },
-      redirect: "error"
+      // Pexels may issue an image CDN redirect. Follow it, then validate the
+      // final host before forwarding any bytes to the visitor.
+      redirect: "follow"
     });
+    const finalUrl = upstream.url ? new URL(upstream.url) : new URL(upstreamUrl);
+    if (finalUrl.protocol !== "https:" || finalUrl.hostname !== PEXELS_HOST) {
+      return imageError(502, "The image provider redirected to an unapproved host.");
+    }
     if (!upstream.ok) {
       return imageError(upstream.status === 404 ? 404 : 502, "The image is temporarily unavailable.");
     }
