@@ -6,7 +6,7 @@ mkdir -p dist
 
 # Publish the complete static app, including the ISO country directory used
 # by Pages Functions to render /<country>/ and to localize the root route.
-cp index.html styles.css app.js ai-model.js featured-video.js ai-videos.js ai-videos-watch.js ai-videos.css config.js favicon.svg robots.txt sitemap.xml country-catalog.json _routes.json _headers 2bf3c9d1044b436f84da220a4e68b05e.txt dist/
+cp index.html styles.css dark-mode.css app.js ai-model.js featured-video.js ai-videos.js ai-videos-watch.js ai-videos.css config.js favicon.svg robots.txt sitemap.xml country-catalog.json _routes.json _headers 2bf3c9d1044b436f84da220a4e68b05e.txt dist/
 mkdir -p dist/ai-videos/watch dist/ai-videos/learning-guide
 cp ai-videos/index.html dist/ai-videos/index.html
 cp ai-videos/watch/index.html dist/ai-videos/watch/index.html
