@@ -2,12 +2,12 @@
 # Run this once in PowerShell on the PC that will host the self-hosted runner.
 $ErrorActionPreference = "Stop"
 
-$toolsRoot = "C:\\actions-runner\\tools"
+$toolsRoot = "C:\actions-runner\tools"
 $ytDlpPath = Join-Path $toolsRoot "yt-dlp.exe"
 $downloadRoot = Join-Path $env:TEMP "casualjobs-youtube-tools"
 $archivePath = Join-Path $downloadRoot "ffmpeg-release-essentials.zip"
 $extractPath = Join-Path $downloadRoot "ffmpeg-extracted"
-$ffmpegBinPath = Join-Path $toolsRoot "ffmpeg\\bin"
+$ffmpegBinPath = Join-Path $toolsRoot "ffmpeg\bin"
 
 New-Item -ItemType Directory -Force -Path $toolsRoot, $downloadRoot, $ffmpegBinPath | Out-Null
 
