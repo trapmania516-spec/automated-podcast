@@ -139,11 +139,20 @@ jobs:
           assert 'last_refreshed_at' in sitemap_function, "Sitemap lastmod must reflect listing refreshes"
           assert 'SITE_URL + "/ai-videos/"' in sitemap_function and 'functions/v1/ai-learning-videos' in sitemap_function, "The AI video library and published watch pages must be included in the dynamic sitemap"
           assert '"/ai-videos/watch/" + videoSlug' in sitemap_function, "Each published video must receive a unique watch URL"
+          with open("ai-videos/index.html", encoding="utf-8") as handle:
+              video_library_html = handle.read()
+          assert 'rel="canonical" href="https://casualjobskenya.co.ke/ai-videos/"' in video_library_html
+          assert 'CollectionPage' in video_library_html and 'EducationalAudience' in video_library_html
+          assert 'max-video-preview:-1' in video_library_html and 'Free AI Tutorials' in video_library_html
+          with open("functions/ai-videos/index.js", encoding="utf-8") as handle:
+              video_library_function = handle.read()
+          assert "function renderCard(video)" in video_library_function and 'replaceDivById(html, "videoGrid"' in video_library_function
+          assert "buildItemList(videos)" in video_library_function and "ai-learning-videos" in video_library_function, "AI video library must server-render published lessons and ItemList metadata"
           with open("functions/ai-videos/watch/[slug].js", encoding="utf-8") as handle:
               video_watch_function = handle.read()
           assert '"@type": "VideoObject"' in video_watch_function and '"thumbnailUrl"' in video_watch_function, "Dedicated video watch pages must render VideoObject structured data"
-          assert 'rel=["\']canonical' in video_watch_function and 'name=["\']robots' in video_watch_function, "Dedicated video pages must render canonical and indexability metadata"
-          assert 'id="watchPlayer"' in video_watch_function, "Dedicated video pages must render the video player in server HTML"
+          assert "canonicalMarker" in video_watch_function and '"index,follow,max-image-preview:large,max-video-preview:-1"' in video_watch_function, "Dedicated video pages must render canonical and indexability metadata"
+          assert 'id="watchPlayer"' in video_watch_function and 'watchCategory' in video_watch_function and 'watchSource' in video_watch_function, "Dedicated video pages must render the player, topic and source details"
           with open("functions/video-sitemap.xml.js", encoding="utf-8") as handle:
               video_sitemap_function = handle.read()
           assert 'sitemap-video/1.1' in video_sitemap_function and 'video:thumbnail_loc' in video_sitemap_function, "Google video sitemap must expose video thumbnails"
