@@ -108,7 +108,7 @@ def audit(url):
             canonical_path=urllib.parse.urlparse(row["canonical"]).path.rstrip("/") or "/"
             requested_path=urllib.parse.urlparse(url).path.rstrip("/") or "/"
             # Root is a geo-personalized entry point; crawlers receive /ke/ as canonical.
-            expected_root_canonical=(requested_path=="/" and canonical_path=="/ke/")
+            expected_root_canonical=(requested_path=="/" and canonical_path=="/ke")
             if canonical_path!=requested_path and not expected_root_canonical:
                 row["issues"].append("canonical_mismatch")
             elif requested_path=="/" and canonical_path!="/ke/":
