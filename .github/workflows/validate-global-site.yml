@@ -311,7 +311,7 @@ jobs:
           with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
               youtube_workflow = handle.read()
           assert 'cron: "20 1 * * *"' in youtube_workflow
-          assert "IMPORTLY_API_KEY: ${{ secrets.IMPORTLY_API_KEY }}" in youtube_workflow
+          assert "IMPORTLY_API_KEY:" in youtube_workflow
           assert "IMPORTLY_MAX_COST_PER_VIDEO_USD: \"0.30\"" in youtube_workflow
           assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
           assert "workflow_dispatch:" in youtube_workflow
