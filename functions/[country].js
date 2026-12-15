@@ -67,7 +67,10 @@ function renderJob(job, country) {
   }
   const evidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
   const rawLocation = String(job.location || "");
-  const locationUnconfirmed = owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence));
+  const ownerConfirmedNairobi = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true &&
+    ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) &&
+    /^nairobi, kenya$/i.test(String(job.location || "").trim());
+  const locationUnconfirmed = !ownerConfirmedNairobi && owner === "recruiter" && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence));
   const workLocation = locationUnconfirmed ? "Work location to be confirmed" : (/^kenya$/i.test(rawLocation.trim()) ? "Kenya (specific town not stated)" : rawLocation);
   const originalDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const publishedLabel = originalDate && !Number.isNaN(originalDate.getTime()) ? originalDate.toLocaleDateString("en-KE") : "";
