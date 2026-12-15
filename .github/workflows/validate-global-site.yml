@@ -171,6 +171,12 @@ jobs:
               canonical_middleware = handle.read()
           assert 'www.casualjobskenya.co.ke' in canonical_middleware and 'status: 301' in canonical_middleware, "www host must permanently redirect to apex domain"
 
+          with open("functions/image-proxy.js", encoding="utf-8") as handle:
+              image_proxy = handle.read()
+          assert 'images.pexels.com' in image_proxy and 'PHOTO_PATH' in image_proxy and 'ALLOWED_QUERY' in image_proxy, "Image proxy must be restricted to approved Pexels photo URLs"
+          for image_route in ["functions/jobs/index.js", "functions/jobs/[id].js", "functions/[country].js", "functions/_kenya-hub.js", "functions/jobs-in-nairobi.js", "app.js"]:
+              with open(image_route, encoding="utf-8") as handle:
+                  assert 'image-proxy?src=' in handle.read(), f"{image_route} must use the first-party image proxy for Pexels"
           with open("functions/jobs/[id].js", encoding="utf-8") as handle:
               job_detail = handle.read()
           assert 'if (jobPostingReady) graph.unshift(jobPosting);' in job_detail, "JobPosting markup must be gated to complete individual job pages"
@@ -429,7 +435,7 @@ jobs:
           assert "ffmpeg" in youtube_workflow and "requests==2.32.5" in youtube_workflow
 
           assert '<base href="/">' not in homepage
-          for asset in ['href="/styles.css?v=seo-a11y-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=seo-performance-20261215-1"']:
+          for asset in ['href="/styles.css?v=seo-a11y-20261215-2"', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=seo-images-20261215-1"']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
           assert "<h2>Learn how to make money using AI</h2>" in homepage
