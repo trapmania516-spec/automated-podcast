@@ -21,8 +21,8 @@
       "submission_url": "https://jobboardsearch.com/addBoard.php",
       "directory_url": "https://jobboardsearch.com/",
       "fee": "free_basic_available",
-      "status": "pending_free_basic_submission",
-      "notes": "A $29/month paid plan was preselected when inspected. Only continue after selecting $0 Basic and verifying total is $0."
+      "status": "blocked_paid_submit_button_mismatch",
+      "notes": "Not submitted. The form summary changed to Free Listing ($0) after deselecting Brand Color, but the final submit button still showed Add Job Board — $29. Stopped without submitting or entering personal contact fields."
     },
     {
       "name": "Jobboard Finder / JobBoardBoost",
@@ -39,6 +39,23 @@
       "fee": "paid",
       "status": "excluded_paid",
       "notes": "Submission path redirects to paid pricing. Do not submit."
+    },
+    {
+      "name": "JobBoards.co",
+      "submission_url": "https://jobboards.co/submit",
+      "directory_url": "https://jobboards.co/",
+      "fee": "free_submission",
+      "status": "submitted_waiting_human_review",
+      "submitted_at": "2026-12-15",
+      "notes": "Submitted once. Success page /submit/thanks says 'Thanks, we've got it'. Human editorial review. Three categories selected: Freelance & Gig Work, Retail & E-commerce, Transportation & Logistics. Employer posting marked Not offered, matching current job-seeker-only model. No payment or upgrade."
+    },
+    {
+      "name": "EAdirectory",
+      "submission_url": "https://eadirectory.com/list-your-business/",
+      "directory_url": "https://eadirectory.com/",
+      "fee": "free_listing_available",
+      "status": "excluded_verification_requirements",
+      "notes": "Free tier is available, but directory verifies businesses by calling the public phone number and checking a physical address against Google Maps. Not submitted because this is an online job platform and no verified public business phone/address was supplied."
     }
   ]
 }
