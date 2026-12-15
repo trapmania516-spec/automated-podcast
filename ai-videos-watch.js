@@ -16,7 +16,6 @@ async function getJson(url){const r=await fetch(url,{method:"GET",headers:{apike
 function playerStatus(message){const node=$("watchPlaybackStatus");if(node)node.textContent=message||"";}
 function showVideo(v){
  const frame=$("watchYoutubePlayer");
- $("watchCategory").textContent=v.category||"AI Money Lesson";
  $("watchTitle").textContent=v.title||"AI learning video";
  $("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
  $("watchDescription").textContent=v.description||"Watch this practical lesson and explore more AI learning videos.";
