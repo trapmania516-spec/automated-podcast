@@ -393,7 +393,7 @@ function openApplicationPage(jobId,preserveRoute=false){
  if(configured&&!session){openAuth("signin");toast("Sign in or create a job seeker account to continue.");return;}
  if(configured&&profile?.role!=="job_seeker"){toast("Only job seeker accounts can submit applications.");closeApplicationPage();return;}
  $("main").hidden=true;$("siteFooter").hidden=true;$("applicationPage").hidden=false;document.body.classList.add("application-page-open");
- const name=profile?.full_name||"",email=session?.user?.email||"";
+ const name=profile?.full_name||"",email=session?.user?.email||"",phone=profile?.phone||"";
  $("applicationPage").innerHTML=
  '<div class="application-page-inner">'+
  '<button class="application-back" type="button" data-back-to-jobs>← Back to opportunities</button>'+
