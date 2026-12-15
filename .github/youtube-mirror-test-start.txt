@@ -1,1 +1,3 @@
 Run isolated Piped and Invidious stream availability tests for the Mark Tilbury sample. No publishing or R2 upload.
+
+Retry with MIME-based adaptive stream detection.
