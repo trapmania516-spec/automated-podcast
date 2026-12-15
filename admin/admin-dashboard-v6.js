@@ -282,10 +282,16 @@
 
     title.value = featuredVideo.title || title.value;
     current.classList.remove("hidden");
+    $("generateFeaturedThumbnailButton").textContent = featuredVideo.thumbnailUrl
+      ? "Change thumbnail using current frame" : "Use current video frame as thumbnail";
+    setMessage("featuredVideoThumbnailStatus", featuredVideo.thumbnailUrl
+      ? "A real video-frame thumbnail is saved." : "No frame thumbnail saved yet.");
     $("featuredVideoCurrentTitle").textContent = featuredVideo.title || "Featured video";
     $("featuredVideoCurrentState").textContent = featuredVideo.isActive ? "Published on website" : "Hidden from website";
     $("featuredVideoCurrentState").style.background = featuredVideo.isActive ? "#edf5e8" : "#fff4da";
     $("featuredVideoCurrentState").style.color = featuredVideo.isActive ? "#355d37" : "#8a671c";
+    preview.crossOrigin = "anonymous";
+    preview.preload = "metadata";
     if (preview.src !== featuredVideo.videoUrl) preview.src = featuredVideo.videoUrl;
     toggle.textContent = featuredVideo.isActive ? "Hide from website" : "Show on website";
     toggle.disabled = false;
@@ -330,6 +336,97 @@
     });
   }
 
+  async function createVideoThumbnailDataUrl(file) {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.src = url;
+
+    const waitFor = (target, eventName, timeoutMs = 15000) => new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        cleanup();
+        reject(new Error("The selected video did not load a thumbnail frame."));
+      }, timeoutMs);
+      const onReady = () => { cleanup(); resolve(); };
+      const onError = () => { cleanup(); reject(new Error("The selected video could not be decoded for its thumbnail.")); };
+      function cleanup() {
+        window.clearTimeout(timer);
+        target.removeEventListener(eventName, onReady);
+        target.removeEventListener("error", onError);
+      }
+      target.addEventListener(eventName, onReady, { once: true });
+      target.addEventListener("error", onError, { once: true });
+    });
+
+    try {
+      const metadata = waitFor(video, "loadedmetadata");
+      video.load();
+      await metadata;
+      const frameReady = video.readyState >= 2 ? Promise.resolve() : waitFor(video, "loadeddata");
+      await frameReady;
+
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const targetTime = Math.min(2, Math.max(0.4, video.duration * 0.06));
+        if (Math.abs(video.currentTime - targetTime) > 0.1) {
+          const seeked = waitFor(video, "seeked");
+          video.currentTime = targetTime;
+          await seeked;
+        }
+      }
+
+      const width = video.videoWidth || 1280;
+      const height = video.videoHeight || 720;
+      const scale = Math.min(1, 1280 / width, 720 / height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not create the video thumbnail.");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function saveFeaturedPreviewFrame() {
+    const preview = $("featuredVideoPreview");
+    const button = $("generateFeaturedThumbnailButton");
+    if (!featuredVideo || !preview || !preview.videoWidth || !preview.videoHeight) {
+      setMessage("featuredVideoThumbnailStatus", "Play or seek the preview to a visible frame, then try again.");
+      return;
+    }
+    button.disabled = true;
+    setMessage("featuredVideoThumbnailStatus", "Saving the selected video frame…");
+    try {
+      const canvas = document.createElement("canvas");
+      const width = preview.videoWidth;
+      const height = preview.videoHeight;
+      const scale = Math.min(1, 1280 / width, 720 / height);
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not capture this video frame.");
+      context.drawImage(preview, 0, 0, canvas.width, canvas.height);
+      const thumbnailDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      const data = await api("featured-video-thumbnail-save", { thumbnailDataUrl });
+      featuredVideo.thumbnailUrl = data.thumbnailUrl || null;
+      setMessage("featuredVideoThumbnailStatus", "Real video-frame thumbnail saved.", true);
+    } catch (error) {
+      setMessage("featuredVideoThumbnailStatus",
+        error?.name === "SecurityError"
+          ? "Your browser blocked frame capture from the video host. Re-select the original video and upload it once to generate its thumbnail."
+          : (error?.message || "The thumbnail could not be saved."));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function uploadFeaturedVideo(event) {
     event.preventDefault();
     if (featuredVideoUploading) return;
@@ -362,6 +459,14 @@
     setFeaturedVideoStatus("Preparing a secure Cloudflare R2 upload…");
 
     try {
+      setFeaturedVideoStatus("Extracting a real frame from the selected video…");
+      let thumbnailDataUrl = null;
+      try {
+        thumbnailDataUrl = await createVideoThumbnailDataUrl(file);
+      } catch (thumbnailError) {
+        setMessage("featuredVideoThumbnailStatus", thumbnailError.message || "A thumbnail could not be extracted.");
+      }
+
       multipart = await api("featured-video-multipart-create", {
         title, fileType: file.type, fileSize: file.size
       });
@@ -426,7 +531,7 @@
       await api("featured-video-multipart-complete", {
         title, fileType: file.type, fileSize: file.size,
         path: multipart.path, uploadId: multipart.uploadId,
-        partSize, parts: completed
+        partSize, parts: completed, thumbnailDataUrl
       });
 
       $("featuredVideoForm").reset();
@@ -896,6 +1001,7 @@
     $("refreshButton").addEventListener("click", loadDashboard);
     $("featuredVideoForm").addEventListener("submit", uploadFeaturedVideo);
     $("toggleFeaturedVideoButton").addEventListener("click", toggleFeaturedVideo);
+    $("generateFeaturedThumbnailButton").addEventListener("click", saveFeaturedPreviewFrame);
     $("learningYoutubeVideoForm").addEventListener("submit", addYoutubeLearningVideo);
     $("learningVideoForm").addEventListener("submit", uploadLearningVideo);
     $("learningVideoList").addEventListener("click", handleLearningVideoAction);
