@@ -296,7 +296,7 @@ def import_one_video(
     if availability in {"private", "needs_auth", "subscriber_only", "premium_only", "needs_subscription"}:
         log("Skipping unavailable or restricted video " + video_id)
         return False
-    if live_status in {"is_live", "is_upcoming", "was_live"} or details.get("is_live") is True:
+    if live_status in {"is_live", "is_upcoming"} or details.get("is_live") is True:
         log("Skipping live/upcoming stream " + video_id)
         return False
 
@@ -306,13 +306,15 @@ def import_one_video(
     title = title[:140] if len(title) >= 3 else ("AI learning video " + video_id)
     description = description[:4000]
 
-    downloaded = download_video(source_url, video_id, workdir)
-    mp4_path = workdir / (video_id + "-web.mp4")
-    make_fast_start_mp4(downloaded, mp4_path)
-    upload_to_library(
-        mp4_path, title, description, str(channel["category"]),
-        video_id, channel_id, video_channel_name or channel_name, source_url,
-    )
+    with tempfile.TemporaryDirectory(prefix=video_id + "-", dir=str(workdir)) as video_temp:
+        video_dir = Path(video_temp)
+        downloaded = download_video(source_url, video_id, video_dir)
+        mp4_path = video_dir / (video_id + "-web.mp4")
+        make_fast_start_mp4(downloaded, mp4_path)
+        upload_to_library(
+            mp4_path, title, description, str(channel["category"]),
+            video_id, channel_id, video_channel_name or channel_name, source_url,
+        )
     log("Published: " + title)
     return True
 
