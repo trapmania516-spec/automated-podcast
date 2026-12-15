@@ -303,55 +303,28 @@
     }
   }
 
-  function ensureTusClient() {
-    if (window.tus && typeof window.tus.Upload === "function") return Promise.resolve(window.tus);
+  function uploadPart(url, blob, onProgress) {
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[data-tus-client="true"]');
-      if (existing) {
-        existing.addEventListener("load", () => window.tus?.Upload ? resolve(window.tus) : reject(new Error("The resumable upload library did not load.")), { once: true });
-        existing.addEventListener("error", () => reject(new Error("Could not load the video upload library.")), { once: true });
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js";
-      script.async = true;
-      script.dataset.tusClient = "true";
-      script.onload = () => window.tus?.Upload ? resolve(window.tus) : reject(new Error("The resumable upload library did not load."));
-      script.onerror = () => reject(new Error("Could not load the video upload library."));
-      document.head.appendChild(script);
-    });
-  }
-
-  async function uploadWithTus(tus, file, signedUpload, onProgress) {
-    return new Promise((resolve, reject) => {
-      const upload = new tus.Upload(file, {
-        endpoint: "https://alsdctyhfabyuuiephlh.storage.supabase.co/storage/v1/upload/resumable",
-        headers: {
-          apikey: config.SUPABASE_ANON_KEY,
-          "x-signature": signedUpload.token
-        },
-        uploadDataDuringCreation: true,
-        removeFingerprintOnSuccess: true,
-        chunkSize: 6 * 1024 * 1024,
-        retryDelays: [0, 3000, 5000, 10000, 20000],
-        metadata: {
-          bucketName: "featured-videos",
-          objectName: signedUpload.path,
-          contentType: file.type,
-          cacheControl: "3600"
-        },
-        onError(error) {
-          reject(error instanceof Error ? error : new Error(String(error)));
-        },
-        onProgress(bytesUploaded, bytesTotal) {
-          const percent = bytesTotal ? Math.min(100, Math.round(bytesUploaded / bytesTotal * 100)) : 0;
-          onProgress(percent, bytesUploaded, bytesTotal);
-        },
-        onSuccess() {
-          resolve();
-        }
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url, true);
+      xhr.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable) onProgress(event.loaded);
       });
-      upload.start();
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error("R2 rejected a video part (HTTP " + xhr.status + ")."));
+          return;
+        }
+        const etag = xhr.getResponseHeader("ETag");
+        if (!etag) {
+          reject(new Error("R2 did not expose the ETag. Add ETag to the bucket CORS ExposeHeaders setting."));
+          return;
+        }
+        resolve(etag);
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading a video part to R2."));
+      xhr.onabort = () => reject(new Error("The video upload was interrupted."));
+      xhr.send(blob);
     });
   }
 
@@ -373,37 +346,98 @@
       setFeaturedVideoStatus("Choose an MP4, WebM or MOV video.");
       return;
     }
+
     featuredVideoUploading = true;
     const button = $("featuredVideoUploadButton");
     const progressWrap = $("featuredVideoProgressWrap");
     const progress = $("featuredVideoProgress");
     const progressLabel = $("featuredVideoProgressLabel");
+    let multipart = null;
     button.disabled = true;
     progressWrap.classList.remove("hidden");
     progress.style.width = "0%";
     progressLabel.textContent = "0%";
-    setFeaturedVideoStatus("Preparing a secure upload…");
+    setFeaturedVideoStatus("Preparing a secure Cloudflare R2 upload…");
+
     try {
-      const signed = await api("featured-video-upload-url", {
-        title,
-        fileType: file.type,
-        fileSize: file.size
+      multipart = await api("featured-video-multipart-create", {
+        title, fileType: file.type, fileSize: file.size
       });
-      const tus = await ensureTusClient();
-      setFeaturedVideoStatus("Uploading " + file.name + " (" + humanFileSize(file.size) + ")…");
-      await uploadWithTus(tus, file, signed, (percent, bytesUploaded, bytesTotal) => {
-        progress.style.width = percent + "%";
-        progressLabel.textContent = percent + "%";
-        setFeaturedVideoStatus("Uploading video · " + humanFileSize(bytesUploaded) + " of " + humanFileSize(bytesTotal));
+      const partCount = Number(multipart.partCount);
+      const partSize = Number(multipart.partSize);
+      if (!multipart.path || !multipart.uploadId || !Number.isInteger(partCount) || partCount < 1 || !partSize) {
+        throw new Error("R2 did not return valid multipart upload details.");
+      }
+
+      const loaded = new Array(partCount).fill(0);
+      const completed = new Array(partCount);
+      let next = 0;
+
+      function refreshProgress() {
+        const sent = loaded.reduce((sum, value) => sum + value, 0);
+        const pct = Math.min(100, Math.round(sent / file.size * 100));
+        progress.style.width = pct + "%";
+        progressLabel.textContent = pct + "%";
+        setFeaturedVideoStatus("Uploading directly to R2 · " + humanFileSize(sent) + " of " + humanFileSize(file.size));
+      }
+
+      async function uploadOne(index) {
+        const offset = index * partSize;
+        const chunk = file.slice(offset, Math.min(file.size, offset + partSize), file.type);
+        let lastError = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            loaded[index] = 0;
+            const signed = await api("featured-video-part-url", {
+              path: multipart.path, uploadId: multipart.uploadId, partNumber: index + 1
+            });
+            const etag = await uploadPart(signed.uploadUrl, chunk, (bytes) => {
+              loaded[index] = Math.min(bytes, chunk.size);
+              refreshProgress();
+            });
+            loaded[index] = chunk.size;
+            completed[index] = { PartNumber: index + 1, ETag: etag };
+            refreshProgress();
+            return;
+          } catch (error) {
+            lastError = error;
+            loaded[index] = 0;
+            refreshProgress();
+            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, [1500, 3500, 7000][attempt]));
+          }
+        }
+        throw lastError || new Error("A video part could not be uploaded.");
+      }
+
+      async function worker() {
+        while (true) {
+          const index = next++;
+          if (index >= partCount) return;
+          await uploadOne(index);
+        }
+      }
+
+      setFeaturedVideoStatus("Uploading " + file.name + " (" + humanFileSize(file.size) + ") to R2…");
+      await Promise.all(Array.from({ length: Math.min(3, partCount) }, () => worker()));
+      setFeaturedVideoStatus("Upload complete. Verifying and publishing…");
+
+      await api("featured-video-multipart-complete", {
+        title, fileType: file.type, fileSize: file.size,
+        path: multipart.path, uploadId: multipart.uploadId,
+        partSize, parts: completed
       });
-      setFeaturedVideoStatus("Upload complete. Publishing the homepage banner…");
-      await api("featured-video-publish", { title, path: signed.path });
+
       $("featuredVideoForm").reset();
       $("featuredVideoTitle").value = title;
       await loadFeaturedVideo();
-      setFeaturedVideoStatus("Video uploaded and published. The watch banner is now live.", true);
+      setFeaturedVideoStatus("Video uploaded to R2 and published. The homepage banner is now live.", true);
     } catch (error) {
-      setFeaturedVideoStatus("Upload failed: " + error.message);
+      if (multipart?.uploadId && multipart?.path) {
+        await api("featured-video-multipart-abort", {
+          path: multipart.path, uploadId: multipart.uploadId
+        }).catch(() => {});
+      }
+      setFeaturedVideoStatus("Upload failed: " + (error?.message || "Unknown error"));
     } finally {
       featuredVideoUploading = false;
       button.disabled = false;
