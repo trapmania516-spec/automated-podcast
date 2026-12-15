@@ -1,0 +1,44 @@
+{
+  "site": "https://casualjobskenya.co.ke",
+  "policy": {
+    "free_only": true,
+    "no_paid_upgrades": true,
+    "no_duplicate_submissions": true,
+    "no_captcha_bypass": true
+  },
+  "targets": [
+    {
+      "name": "Find Job Boards",
+      "submission_url": "https://findjobboards.com/submit",
+      "directory_url": "https://findjobboards.com/boards",
+      "fee": "free",
+      "status": "submitted_waiting_human_review",
+      "submitted_at": "2026-12-15",
+      "notes": "Submitted once; success message confirmed. Human review queue; no reference number and no routine confirmation email."
+    },
+    {
+      "name": "JobBoardSearch",
+      "submission_url": "https://jobboardsearch.com/addBoard.php",
+      "directory_url": "https://jobboardsearch.com/",
+      "fee": "free_basic_available",
+      "status": "pending_free_basic_submission",
+      "notes": "A $29/month paid plan was preselected when inspected. Only continue after selecting $0 Basic and verifying total is $0."
+    },
+    {
+      "name": "Jobboard Finder / JobBoardBoost",
+      "submission_url": "https://jobboardfinder.com/advertise/",
+      "directory_url": "https://jobboardfinder.com/",
+      "fee": "paid",
+      "status": "excluded_paid",
+      "notes": "Submission path led to $489 one-time checkout. Do not submit."
+    },
+    {
+      "name": "JobsPortalWatch / JobBoardBoost",
+      "submission_url": "https://jobsportalwatch.com/submit",
+      "directory_url": "https://jobsportalwatch.com/",
+      "fee": "paid",
+      "status": "excluded_paid",
+      "notes": "Submission path redirects to paid pricing. Do not submit."
+    }
+  ]
+}
