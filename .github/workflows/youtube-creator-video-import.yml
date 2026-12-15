@@ -12,11 +12,6 @@ on:
         type: boolean
         default: true
 
-  # A one-file, manually initiated bootstrap trigger. Normal code pushes do not
-  # start creator imports; only scripts/run-creator-scan.trigger does.
-  push:
-    paths:
-      - "scripts/run-creator-scan.trigger"
 
 
 permissions:
