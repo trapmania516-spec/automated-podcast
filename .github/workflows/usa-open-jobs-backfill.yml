@@ -1,0 +1,129 @@
+name: USA Open Jobs Backfill (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Number of new live USA vacancies to publish (up to 1000)"
+        required: true
+        type: number
+        default: 300
+
+concurrency:
+  group: usa-open-jobs-backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan-usa:
+    name: Scan USA remote vacancies (including older live adverts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan up to 12 pages of the USA Jobicy feed
+        env:
+          SCOUT_MODE: scan
+          SCOUT_COUNTRY_CODE: US
+          SCOUT_ALLOW_OLDER_ACTIVE: "true"
+          SCOUT_SKIP_EXISTING_REFRESH: "true"
+          JOBICY_MAX_PAGES: "12"
+          SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -u scripts/job_scout.py
+
+      - name: Validate USA scan artifact
+        id: candidates
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path("scout-output/US.json")
+          if not path.is_file():
+              raise SystemExit("USA scan did not create scout-output/US.json")
+          with path.open(encoding="utf-8") as handle:
+              payload = json.load(handle)
+          if payload.get("country_code") != "US":
+              raise SystemExit("USA scan artifact has the wrong country code")
+          if payload.get("scan_error"):
+              raise SystemExit("USA scan failed: " + str(payload["scan_error"]))
+          candidates = payload.get("candidates")
+          if not isinstance(candidates, list):
+              raise SystemExit("USA scan candidate data is invalid")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("candidate_count=" + str(len(candidates)), file=output)
+              print("has_candidates=" + ("true" if candidates else "false"), file=output)
+          print("USA candidates with original publication dates (any date):", len(candidates))
+          PY
+
+      - name: Save USA scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: usa-backfill-scan
+          path: scout-output/US.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-usa:
+    name: Recheck live adverts and publish up to the requested target
+    needs: scan-usa
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download USA scan results
+        uses: actions/download-artifact@v4
+        with:
+          name: usa-backfill-scan
+          path: scout-output
+
+      - name: Restore free local AI model cache
+        uses: actions/cache@v4
+        with:
+          path: .model-cache
+          key: job-scout-local-ai-models-v3
+          restore-keys: |
+            job-scout-local-ai-models-v2
+            qwen25-3b-instruct-q4km-v1
+
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Validate publisher syntax
+        run: python -m py_compile scripts/job_scout.py
+
+      - name: Verify current source availability and publish unique USA jobs
+        if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
+        env:
+          SCOUT_MODE: publish_usa_backfill
+          SCOUT_BACKFILL_TARGET: ${{ inputs.target }}
+          SCOUT_OUTPUT_DIR: scout-output
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
+        run: python -u scripts/job_scout.py
+
+      - name: Report when the feed has no eligible listings
+        if: ${{ steps.candidates.outputs.has_candidates != 'true' }}
+        run: echo "Jobicy returned no eligible USA listings in the scanned pages. No listings were invented or duplicated."
