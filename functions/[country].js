@@ -269,7 +269,7 @@ export async function onRequestCountry(context, requestedCode) {
         status: "eq.published",
         expires_at:"gt."+new Date().toISOString(),
         country_code: "eq." + code,
-        order: "last_refreshed_at.desc",
+        order: "source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
         limit: String(pageSize),
         offset: String(offset)
       }).toString();
