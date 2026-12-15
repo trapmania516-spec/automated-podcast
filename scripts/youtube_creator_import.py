@@ -28,6 +28,7 @@ INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/
 INVIDIOUS_TIMEOUT = (15, 45)
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
+YOUTUBE_MAX_VIDEO_HEIGHT = max(144, int(os.getenv("YOUTUBE_MAX_VIDEO_HEIGHT", "480")))
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 CHANNEL_ID_RE = re.compile(r"^UC[A-Za-z0-9_-]{20,30}$")
 
@@ -361,9 +362,27 @@ def download_video(video_id: str, details: dict[str, Any], instance: str, workdi
             audio_formats.append(item)
 
     if video_formats and audio_formats:
-        # Select the best MP4 video track and the highest-bitrate audio track.
-        video_format = max(video_formats, key=lambda item: (_format_height(item), _format_bitrate(item)))
-        audio_format = max(audio_formats, key=_format_bitrate)
+        # Match the already-proven 480p download profile for reliable loading,
+        # predictable R2 size and fast mobile playback. Prefer a lower-resolution
+        # MP4 track when no format is at or below the configured ceiling.
+        within_limit = [
+            item for item in video_formats
+            if 0 < _format_height(item) <= YOUTUBE_MAX_VIDEO_HEIGHT
+        ]
+        video_pool = within_limit or [min(video_formats, key=_format_height)]
+        video_format = max(video_pool, key=lambda item: (_format_height(item), _format_bitrate(item)))
+
+        # Prefer an MP4/M4A audio track when the source exposes one, otherwise
+        # use the best available audio track (usually WebM/Opus).
+        mp4_audio_formats = [
+            item for item in audio_formats
+            if "audio/mp4" in str(item.get("type") or "").lower()
+            or str(item.get("container") or "").lower() == "m4a"
+        ]
+        audio_pool = mp4_audio_formats or audio_formats
+        audio_format = max(audio_pool, key=_format_bitrate)
+        log("Selected video itag " + str(video_format["itag"]) + " at "
+            + str(_format_height(video_format)) + "p; audio itag " + str(audio_format["itag"]) + ".")
         video_path = _download_invidious_track(
             instance, video_id, video_format["itag"], workdir / (video_id + "-video.mp4"), "video"
         )
