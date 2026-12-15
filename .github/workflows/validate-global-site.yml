@@ -367,7 +367,12 @@ jobs:
           assert 'YOUTUBE_CATALOGUE_SCAN_LIMIT: "10000"' in youtube_workflow
           assert 'full_catalogue_scan:' in youtube_workflow
           assert 'YOUTUBE_MAX_VIDEO_HEIGHT: "480"' in youtube_workflow
-          assert 'YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "120"' in youtube_workflow
+          assert 'YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "60"' in youtube_workflow
+          assert 'YOUTUBE_STREAM_MAX_SECONDS: "600"' in youtube_workflow
+          assert 'YOUTUBE_FFMPEG_TIMEOUT_SECONDS: "1200"' in youtube_workflow
+          assert "MAX_TRACK_DOWNLOAD_SECONDS" in youtube_importer
+          assert "FFMPEG_TIMEOUT_SECONDS" in youtube_importer
+          assert "h264_pool" in youtube_importer
           assert 'YOUTUBE_INITIAL_SCAN_LIMIT: "30"' in youtube_workflow
           assert 'YOUTUBE_MAX_DURATION_SECONDS: "7200"' in youtube_workflow
           assert 'timeout-minutes: 360' in youtube_workflow
