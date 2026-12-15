@@ -19,6 +19,8 @@ permissions:
 jobs:
   scan-usa:
     name: Scan USA remote vacancies (including older live adverts)
+    outputs:
+      has_candidates: ${{ steps.candidates.outputs.has_candidates }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -79,6 +81,7 @@ jobs:
   publish-usa:
     name: Recheck live adverts and publish up to the requested target
     needs: scan-usa
+    if: ${{ needs.scan-usa.outputs.has_candidates == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -114,8 +117,7 @@ jobs:
         run: python -m py_compile scripts/job_scout.py
 
       - name: Verify current source availability and publish unique USA jobs
-        if: ${{ steps.candidates.outputs.has_candidates == 'true' }}
-        env:
+                env:
           SCOUT_MODE: publish_usa_backfill
           SCOUT_BACKFILL_TARGET: ${{ inputs.target }}
           SCOUT_OUTPUT_DIR: scout-output
@@ -124,6 +126,3 @@ jobs:
           LOCAL_MODEL_PATH: ${{ github.workspace }}/.model-cache/Qwen2.5-3B-Instruct-Q4_K_M.gguf
         run: python -u scripts/job_scout.py
 
-      - name: Report when the feed has no eligible listings
-        if: ${{ steps.candidates.outputs.has_candidates != 'true' }}
-        run: echo "Jobicy returned no eligible USA listings in the scanned pages. No listings were invented or duplicated."
