@@ -277,7 +277,7 @@ function normalizeYouTubeChannelUrl(value:string){
   try{parsed=new URL(value.trim());}catch(_){return null;}
   if(parsed.protocol!=="https:"||!["youtube.com","www.youtube.com","m.youtube.com"].includes(parsed.hostname.toLowerCase())||
     parsed.search||parsed.hash)return null;
-  let pathname=parsed.pathname.replace(/\\/+$/,"");
+  let pathname=parsed.pathname.replace(/\/+$/,"");
   if(pathname.endsWith("/videos"))pathname=pathname.slice(0,-7);
   const validHandle=/^\/@[A-Za-z0-9._-]{3,50}$/;
   const validChannel=/^\/channel\/UC[A-Za-z0-9_-]{20,30}$/;
