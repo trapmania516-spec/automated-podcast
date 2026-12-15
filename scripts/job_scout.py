@@ -791,6 +791,69 @@ def fallback_category(title):
  return "General"
 
 
+def normalize_job_category(value,title=""):
+ raw=re.sub(r"\\s+"," ",str(value or "").strip())
+ key=raw.casefold()
+ aliases={
+  "accounting":"Finance",
+  "accounting and finance":"Finance",
+  "finance / accounting / audit":"Finance",
+  "finance & accounting":"Finance",
+  "finance and accounting":"Finance",
+  "agriculture / agro-allied":"Agriculture",
+  "agriculture & groundskeeping":"Agriculture",
+  "construction":"Construction and Trades",
+  "education / teaching / training":"Education",
+  "information technology":"IT & Software",
+  "it - software":"IT & Software",
+  "it - software development":"IT & Software",
+  "it - software engineering":"IT & Software",
+  "it/software engineering":"IT & Software",
+  "it and software":"IT & Software",
+  "it - engineering":"Engineering",
+  "it support":"IT & Software",
+  "computer network & security":"Cybersecurity",
+  "information technology - cybersecurity":"Cybersecurity",
+  "it and cybersecurity":"Cybersecurity",
+  "customer service":"Sales and Customer Service",
+  "sales & customer service":"Sales and Customer Service",
+  "sales & marketing":"Sales & Marketing",
+  "sales and marketing":"Sales & Marketing",
+  "marketing & advertising":"Sales & Marketing",
+  "marketing & promotions":"Sales & Marketing",
+  "marketing and advertising":"Sales & Marketing",
+  "transport & delivery":"Transport and Logistics",
+  "logistics & warehouse":"Warehouse and Logistics",
+  "retail & supermarket":"Retail and Merchandising",
+  "travel and hospitality":"Hospitality and Events",
+  "food service":"Hospitality and Events",
+  "facilities & cleaning":"Cleaning and Domestic Services",
+  "janitorial services":"Cleaning and Domestic Services",
+  "general labour":"General",
+  "general support":"General",
+  "management and leadership":"Management",
+  "recruitment and people operations":"Recruitment",
+  "technology":"IT & Software",
+  "domestic and care":"Cleaning and Domestic Services",
+  "hospitality":"Hospitality and Events",
+  "trades and construction":"Construction and Trades"
+ }
+ if key in aliases:return aliases[key]
+ return raw[:80] if raw else fallback_category(title)
+
+
+def summary_from_saved_details(title,category,location,responsibilities,requirements):
+ duties=[re.sub(r"\\s+"," ",str(x)).strip() for x in (responsibilities or []) if str(x).strip()]
+ criteria=[re.sub(r"\\s+"," ",str(x)).strip() for x in (requirements or []) if str(x).strip()]
+ role=str(title or "This position").strip()
+ where=" in "+str(location).strip() if location and str(location).strip() not in ("Location not specified","Kenya") else ""
+ if duties:
+  return (role+where+". Listed duties include: "+duties[0]).strip()[:220]
+ if criteria:
+  return (role+where+". The advert lists this requirement: "+criteria[0]).strip()[:220]
+ return role_overview_summary(role,category,location)
+
+
 def role_overview_summary(title,category,location):
  """Provide honest role context when a source omits a usable description."""
  name=str(title or "This position").strip()
@@ -1045,10 +1108,12 @@ def process_prepared_candidate(item,all_markets,valid_codes):
    return "skipped"
   employer=employer or "Employer not specified"
   location=str(j.get("location") or "").strip()[:120] or "Location not specified"
-  category=str(j.get("category") or "").strip()[:80] or fallback_category(job_title)
+  category=normalize_job_category(j.get("category"),job_title)
+  responsibilities=j.get("responsibilities") if isinstance(j.get("responsibilities"),list) else []
+  requirements=j.get("requirements") if isinstance(j.get("requirements"),list) else []
   summary=str(j.get("summary") or "").strip()
-  if len(summary)<10 or "review the original posting" in summary.lower() or "review the original source" in summary.lower():
-   summary=role_overview_summary(job_title,category,location)
+  if len(summary)<80 or "review the original posting" in summary.lower() or "review the original source" in summary.lower():
+   summary=summary_from_saved_details(job_title,category,location,responsibilities,requirements)
   summary=summary[:220]
   employment_type=str(j.get("employment_type") or "To be confirmed")
   if employment_type not in ("Full-time","Part-time","Contract","To be confirmed"):
@@ -1059,8 +1124,8 @@ def process_prepared_candidate(item,all_markets,valid_codes):
   j["title"]=job_title; j["employer"]=employer; j["location"]=location
   j["summary"]=summary; j["employment_type"]=employment_type
   j["category"]=category; j["country_code"]=code
-  j["responsibilities"]=j.get("responsibilities") if isinstance(j.get("responsibilities"),list) else []
-  j["requirements"]=j.get("requirements") if isinstance(j.get("requirements"),list) else []
+  j["responsibilities"]=responsibilities
+  j["requirements"]=requirements
   company_info=str(j.get("company_info") or "Review the original source listing for employer information and full vacancy details.")
   source_name=str(item.get("source_name") or "Jobicy")
   source_credit="Source: "+source_name+". Original listing: "+final
