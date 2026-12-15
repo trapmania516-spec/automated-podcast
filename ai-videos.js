@@ -46,9 +46,7 @@
     const poster = '<div class="yt-featured-poster"><span class="yt-featured-poster-kicker">AI MONEY CLASSROOM</span><strong class="yt-featured-poster-title">' + title + '</strong><span class="yt-featured-poster-foot">PRACTICAL AI LESSONS · WATCH NOW</span></div>';
     const thumbnail = video.thumbnailUrl
       ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="" loading="lazy" decoding="async">'
-      : video.isFeatured && video.videoUrl
-        ? poster + '<video class="yt-featured-video-thumb" src="' + safe(video.videoUrl) + '" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>'
-        : poster;
+      : poster;
     const featuredBadge = video.isFeatured
       ? '<span class="yt-featured-badge">FEATURED</span>'
       : "";
@@ -75,28 +73,10 @@
     return rows;
   }
 
-  function initializeFeaturedThumbnails() {
-    grid.querySelectorAll(".yt-featured-video-thumb").forEach((preview) => {
-      if (preview.dataset.thumbInit === "true") return;
-      preview.dataset.thumbInit = "true";
-      preview.addEventListener("seeked", () => preview.classList.add("is-ready"), { once: true });
-      preview.addEventListener("loadedmetadata", () => {
-        if (Number.isFinite(preview.duration) && preview.duration > 0) {
-          try {
-            preview.currentTime = Math.min(1, preview.duration / 10);
-          } catch (_) {
-            // The branded poster remains visible if the browser cannot seek.
-          }
-        }
-      }, { once: true });
-    });
-  }
-
   function render() {
     const rows = filtered();
     $("videoResultCount").textContent = rows.length + (rows.length === 1 ? " video" : " videos");
     grid.innerHTML = rows.map(card).join("");
-    initializeFeaturedThumbnails();
     $("videoEmpty").hidden = rows.length > 0;
 
     if (!rows.length) {
@@ -117,6 +97,49 @@
       }
     });
     render();
+  }
+
+  function startFeaturedVideo(video) {
+    const section = $("ytFeaturedSection");
+    const player = $("ytFeaturedPlayer");
+    if (!section || !player || !video?.videoUrl) return;
+
+    $("ytFeaturedTitle").textContent = video.title || "Featured AI money lesson";
+    $("ytFeaturedChannel").textContent = "AI Money Classroom";
+    $("ytFeaturedOpen").href = "/ai-videos/watch/?featured=1";
+
+    // Only the main featured player downloads the MP4; thumbnails stay lightweight.
+    player.pause();
+    player.removeAttribute("src");
+    player.autoplay = true;
+    player.muted = true;
+    player.defaultMuted = true;
+    player.playsInline = true;
+    player.preload = "auto";
+    player.controls = true;
+    if ("fetchPriority" in player) player.fetchPriority = "high";
+
+    try {
+      const mediaOrigin = new URL(video.videoUrl).origin;
+      if (!document.querySelector('link[rel="preconnect"][href="' + mediaOrigin + '"]')) {
+        const preconnect = document.createElement("link");
+        preconnect.rel = "preconnect";
+        preconnect.href = mediaOrigin;
+        preconnect.crossOrigin = "anonymous";
+        document.head.appendChild(preconnect);
+      }
+    } catch (_) {}
+
+    player.src = video.videoUrl;
+    section.hidden = false;
+    player.load();
+    const playback = player.play();
+    if (playback && typeof playback.catch === "function") {
+      playback.catch(() => {
+        $("ytFeaturedPlaybackHint").textContent =
+          "Press Play to start. Autoplay is muted; use the player volume control for sound.";
+      });
+    }
   }
 
   async function load() {
@@ -163,6 +186,7 @@
           isFeatured: true
         };
         videos = [featuredVideo, ...videos.filter((video) => video.id !== featuredVideo.id)];
+        startFeaturedVideo(featuredVideo);
         featuredLoaded = true;
       }
     }
