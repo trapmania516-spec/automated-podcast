@@ -14,7 +14,6 @@
   const featuredEndpoint = base + "/functions/v1/featured-video";
 
   let videos = [];
-  let activeCategory = "all";
   let searchText = "";
 
   function safe(value) {
@@ -64,11 +63,9 @@
 
   function filtered() {
     const rows = videos.filter((video) => {
-      const categoryMatches = activeCategory === "all" ||
-        String(video.category || "").toLowerCase() === activeCategory.toLowerCase();
-      const searchable = [video.title, video.description, video.category, video.sourceChannelName]
+      const searchable = [video.title, video.description, video.sourceChannelName]
         .join(" ").toLowerCase();
-      return categoryMatches && searchable.includes(searchText);
+      return searchable.includes(searchText);
     });
     const sort = $("videoSort")?.value || "newest";
     if (sort === "oldest") return rows.slice().reverse();
@@ -83,23 +80,11 @@
     $("videoEmpty").hidden = rows.length > 0;
 
     if (!rows.length) {
-      $("videoEmptyTitle").textContent = videos.length ? "No videos in this category" : "No videos published yet";
+      $("videoEmptyTitle").textContent = videos.length ? "No matching videos" : "No videos published yet";
       $("videoEmptyCopy").textContent = videos.length
-        ? "Choose another category or select Home to see all videos."
+        ? "Try a different search."
         : "Add a video in the admin dashboard and it will appear here.";
     }
-  }
-
-  function category(value) {
-    activeCategory = value || "all";
-    document.querySelectorAll("[data-category]").forEach((button) => {
-      const selected = String(button.dataset.category || "all").toLowerCase() === activeCategory.toLowerCase();
-      button.classList.toggle("active", selected);
-      if (button.classList.contains("yt-chip")) {
-        button.setAttribute("aria-pressed", selected ? "true" : "false");
-      }
-    });
-    render();
   }
 
   async function load() {
@@ -131,7 +116,6 @@
           id: featured.videoId,
           title: stored.title || featured.title,
           description: stored.description || "Featured AI Money Classroom lesson.",
-          category: stored.category || "AI Side Hustles",
           videoUrl: stored.videoUrl || featured.videoUrl,
           thumbnailUrl: featured.thumbnailUrl || stored.thumbnailUrl || null,
           sourceChannelName: stored.sourceChannelName || "AI Money Classroom",
@@ -185,12 +169,6 @@
   });
   compactMenu.addEventListener("change", () => setMenuOpen(!compactMenu.matches));
 
-  document.querySelectorAll("[data-category]").forEach((button) => {
-    button.addEventListener("click", () => {
-      category(button.dataset.category);
-      if (compactMenu.matches) setMenuOpen(false);
-    });
-  });
   $("videoSearch")?.addEventListener("input", (event) => {
     searchText = String(event.target.value || "").trim().toLowerCase();
     render();
@@ -203,7 +181,6 @@
     }
   });
   $("videoSort").addEventListener("change", render);
-  $("clearVideoFilters").addEventListener("click", () => category("all"));
 
   setMenuOpen(!compactMenu.matches);
   load().catch(() => {
