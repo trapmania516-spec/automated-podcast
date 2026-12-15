@@ -121,14 +121,23 @@ function populateCategoryFilter(){
  select.value=categories.includes(previous)?previous:"all";
 }
 async function loadJobs(){
- if(!db){jobs=COUNTRY_CONTEXT?.code?[]:readStore(STORAGE_JOBS,demoJobs);populateCategoryFilter();renderJobs();return;}
+ if(!db){
+  // Country pages already contain server-rendered vacancies. Do not replace them with an empty client-side list.
+  if(COUNTRY_CONTEXT?.code){populateCategoryFilter();return;}
+  jobs=readStore(STORAGE_JOBS,demoJobs);populateCategoryFilter();renderJobs();return;
+ }
  const selectedFields="id,employer_id,title,company,listing_owner_type,source_verified,source_type,verification_note,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,is_premium,last_refreshed_at,expires_at";
  let query=db.from("jobs").select(selectedFields).eq("status","published").order("last_refreshed_at",{ascending:false});
  if(COUNTRY_CONTEXT?.code)query=query.eq("country_code",COUNTRY_CONTEXT.code);
  const rows=[],pageSize=500;
  for(let offset=0;offset<50000;offset+=pageSize){
   const{data,error}=await query.range(offset,offset+pageSize-1);
-  if(error){console.error(error);$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';return;}
+  if(error){
+   console.error(error);
+   // Preserve the server-rendered listings if the client refresh fails.
+   if(!$("jobList").children.length)$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';
+   return;
+  }
   if(!Array.isArray(data)||!data.length)break;
   rows.push(...data);
   if(data.length<pageSize)break;
@@ -632,7 +641,7 @@ async function initCountrySelector(){
   const routeCode=routeMatch?routeMatch[1].toUpperCase():"";
   const routeCountry=countries.find(item=>item.code===routeCode)||null;
   COUNTRY_CONTEXT=window.COUNTRY_CONTEXT||routeCountry||null;
-  if(COUNTRY_CONTEXT)applyCountryPresentation(COUNTRY_CONTEXT);
+  // Keep the server-rendered country page intact until its matching database feed is loaded.
   select.innerHTML="";
   const choose=document.createElement("option");choose.value="";choose.textContent="Choose country";select.appendChild(choose);
   for(const groupName of ["Africa","Other"]){
@@ -652,14 +661,45 @@ async function initCountrySelector(){
  }catch(error){console.warn("Country selector unavailable",error);select.innerHTML='<option value="">Country selector unavailable</option>';}
 }
 async function init(){
- $("currentYear").textContent=String(new Date().getFullYear());updateModeUI();accountUI();await initCountrySelector();bindEvents();renderJobs();
+ $("currentYear").textContent=String(new Date().getFullYear());
+ updateModeUI();accountUI();
+ await initCountrySelector();
+ bindEvents();
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){recordPresenceHeartbeat();recordVisitorHeartbeat();}});
  if(db){
   startVisitorHeartbeat();
-  db.auth.onAuthStateChange((_event,next)=>{session=next;profile=null;accountUI();setTimeout(async()=>{if(session)await loadProfile();if(session)startPresenceHeartbeat();else stopPresenceHeartbeat();await loadJobs();const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);},0);});
-  const{data,error}=await db.auth.getSession();if(error)console.error(error);session=data?.session||null;if(session){await loadProfile();startPresenceHeartbeat();}await loadJobs();accountUI();
+  let authBootstrapped=false;
+  db.auth.onAuthStateChange((_event,next)=>{
+   const previousUserId=session?.user?.id||null;
+   session=next;
+   accountUI();
+   if(!authBootstrapped||(next?.user?.id||null)===previousUserId)return;
+   profile=null;
+   setTimeout(async()=>{
+    if(session)await loadProfile();
+    if(session)startPresenceHeartbeat();else stopPresenceHeartbeat();
+    await loadJobs();
+    const routeId=pendingApplicationRoute();
+    if(routeId)openApplicationPage(routeId,true);
+   },0);
+  });
+  const{data,error}=await db.auth.getSession();
+  if(error)console.error(error);
+  session=data?.session||null;
+  if(session){await loadProfile();startPresenceHeartbeat();}
+  authBootstrapped=true;
+  // The first client render happens only after the correct country's published jobs arrive.
+  await loadJobs();
+  accountUI();
+ }else if(!COUNTRY_CONTEXT?.code){
+  renderJobs();
  }
- const routeId=pendingApplicationRoute();if(routeId)openApplicationPage(routeId,true);
- window.addEventListener("popstate",()=>{const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}else if(!$("applicationPage").hidden)closeApplicationPage(false);});
+ const routeId=pendingApplicationRoute();
+ if(routeId)openApplicationPage(routeId,true);
+ window.addEventListener("popstate",()=>{
+  const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);
+  if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}
+  else if(!$("applicationPage").hidden)closeApplicationPage(false);
+ });
 }
 init();
