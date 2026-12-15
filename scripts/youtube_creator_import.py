@@ -696,6 +696,9 @@ def import_one_video(
     title = str(details.get("title") or entry.get("title") or "").strip()
     if len(title) < 3:
         raise RuntimeError("The source did not provide a real video title; refusing to publish a placeholder.")
+    if not relevance_reason(title):
+        log("Skipping " + video_id + " because the final source title does not match the requested money-making topics: " + title)
+        return False
     description = str(details.get("description") or "").strip()
     video_channel_name = str(details.get("author") or details.get("channel") or details.get("uploader") or channel_name).strip()
 
