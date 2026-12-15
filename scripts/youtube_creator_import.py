@@ -26,6 +26,7 @@ REQUEST_TIMEOUT = (30, 180)
 INVIDIOUS_INSTANCE = os.getenv("INVIDIOUS_INSTANCE", "https://yt.chocolatemoo53.com").strip().rstrip("/")
 INVIDIOUS_HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept": "application/json"}
 INVIDIOUS_TIMEOUT = (15, 45)
+INVIDIOUS_STREAM_READ_TIMEOUT = max(45, int(os.getenv("YOUTUBE_STREAM_READ_TIMEOUT_SECONDS", "120")))
 YOUTUBE_IMPORT_DRY_RUN = os.getenv("YOUTUBE_IMPORT_DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 YOUTUBE_IMPORT_MAX_PER_CHANNEL = max(0, int(os.getenv("YOUTUBE_IMPORT_MAX_PER_CHANNEL", "0")))
 YOUTUBE_MAX_VIDEO_HEIGHT = max(144, int(os.getenv("YOUTUBE_MAX_VIDEO_HEIGHT", "480")))
@@ -313,36 +314,71 @@ def _format_bitrate(item: dict[str, Any]) -> int:
 
 
 def _download_invidious_track(instance: str, video_id: str, itag: Any, destination: Path, label: str) -> Path:
+    """Download a single adaptive track, retrying one stalled/temporary proxy response."""
     from urllib.parse import urlencode
 
     query = urlencode({"id": video_id, "itag": str(itag), "local": "true"})
     url = instance.rstrip("/") + "/latest_version?" + query
-    total = 0
-    log("Requesting " + label + " stream for " + video_id + " through Invidious local proxy.")
-    with requests.get(
-        url,
-        headers=INVIDIOUS_HEADERS,
-        stream=True,
-        timeout=(30, 300),
-    ) as response:
-        if response.status_code not in (200, 206):
-            raise RuntimeError(label + " proxy download failed with HTTP " + str(response.status_code))
-        content_type = str(response.headers.get("Content-Type") or "").lower()
-        if "text/html" in content_type or "application/json" in content_type:
-            raise RuntimeError(label + " proxy returned an error page instead of media.")
-        with destination.open("wb") as handle:
-            for chunk in response.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    handle.write(chunk)
-                    total += len(chunk)
-                    if total and total % (10 * 1024 * 1024) < len(chunk):
-                        log("Downloaded " + str(total // (1024 * 1024)) + " MB of " + label + " for " + video_id)
-    if total < 100 * 1024:
-        raise RuntimeError(label + " media response was too small (" + str(total) + " bytes).")
-    log("Downloaded " + label + ": " + str(total) + " bytes via Invidious local proxy")
-    return destination
+    last_error: Exception | None = None
 
+    for attempt in range(2):
+        total = 0
+        try:
+            log(
+                "Requesting " + label + " stream for " + video_id
+                + " through Invidious local proxy (attempt " + str(attempt + 1) + "/2)."
+            )
+            with requests.get(
+                url,
+                headers=INVIDIOUS_HEADERS,
+                stream=True,
+                timeout=(30, INVIDIOUS_STREAM_READ_TIMEOUT),
+            ) as response:
+                if response.status_code in {429, 500, 502, 503, 504} and attempt == 0:
+                    raise requests.HTTPError("temporary proxy HTTP " + str(response.status_code))
+                if response.status_code not in (200, 206):
+                    raise RuntimeError(
+                        label + " proxy download failed with HTTP " + str(response.status_code)
+                    )
+                content_type = str(response.headers.get("Content-Type") or "").lower()
+                if "text/html" in content_type or "application/json" in content_type:
+                    raise RuntimeError(label + " proxy returned an error page instead of media.")
+                with destination.open("wb") as handle:
+                    for chunk in response.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            handle.write(chunk)
+                            total += len(chunk)
+                            if total and total % (10 * 1024 * 1024) < len(chunk):
+                                log(
+                                    "Downloaded " + str(total // (1024 * 1024))
+                                    + " MB of " + label + " for " + video_id
+                                )
 
+            if total < 100 * 1024:
+                raise RuntimeError(
+                    label + " media response was too small (" + str(total) + " bytes)."
+                )
+            log("Downloaded " + label + ": " + str(total) + " bytes via Invidious local proxy")
+            return destination
+        except requests.RequestException as exc:
+            last_error = exc
+            destination.unlink(missing_ok=True)
+            if attempt == 0:
+                log(
+                    label + " proxy request stalled or failed temporarily for "
+                    + video_id + "; retrying once."
+                )
+                time.sleep(2)
+                continue
+            break
+        except Exception:
+            destination.unlink(missing_ok=True)
+            raise
+
+    raise RuntimeError(
+        label + " proxy download failed after one retry: "
+        + str(last_error or "unknown network error")
+    )
 def download_video(video_id: str, details: dict[str, Any], instance: str, workdir: Path) -> tuple[Path, Path | None]:
     """Download adaptive video/audio tracks only through Invidious local=true proxy."""
     formats = details.get("adaptiveFormats") or details.get("adaptive_formats") or []
