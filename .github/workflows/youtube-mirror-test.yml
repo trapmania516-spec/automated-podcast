@@ -130,7 +130,7 @@ jobs:
                       if not vids or not auds:
                           raise RuntimeError("API returned adaptive formats but did not expose both video and audio URLs")
                       row["stream_mode"] = "separate adaptive video/audio tracks (format may be converted to MP4)"
-                                            row["selected_video_itag"] = str(vids[0].get("itag") or "")
+                      row["selected_video_itag"] = str(vids[0].get("itag") or "")
                       row["selected_audio_itag"] = str(auds[0].get("itag") or "")
                       row["video_probe"] = probe_stream(vids[0].get("url"), ["video/"])
                       row["audio_probe"] = probe_stream(auds[0].get("url"), ["audio/"])
