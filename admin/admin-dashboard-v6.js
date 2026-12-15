@@ -49,7 +49,7 @@
     };
     if (includeToken && token) headers.Authorization = "Bearer " + token;
 
-    const functionName = (action.startsWith("featured-video-") || action.startsWith("learning-video-")) ? "featured-video-r2" : "admin-console";
+    const functionName = (action.startsWith("featured-video-") || action.startsWith("learning-video-") || action.startsWith("youtube-")) ? "featured-video-r2" : "admin-console";
     const response = await fetch(config.SUPABASE_URL + "/functions/v1/" + functionName, {
       method: "POST",
       headers,
@@ -503,6 +503,102 @@
     }
   }
 
+  function setYoutubeChannelStatus(message, success = false) {
+    setMessage("youtubeChannelStatus", message, success);
+  }
+
+  function renderYoutubeChannels(rows) {
+    const list = $("youtubeChannelList");
+    if (!list) return;
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">No creator channels added yet.</div>';
+    } else {
+      list.innerHTML = rows.map((channel) => {
+        const active = channel.is_active === true;
+        const complete = channel.initial_import_complete === true;
+        const label = channel.channel_name || channel.channel_url;
+        const state = !active ? "Paused" : complete ? "Monitoring daily" : "Waiting for first scan";
+        const stateClass = !active ? "pending" : complete ? "" : "pending";
+        const lastChecked = channel.last_checked_at ? " · Last checked " + safe(formatDate(channel.last_checked_at)) : "";
+        const error = channel.last_error ? '<small style="display:block;color:#a33;margin-top:4px">' + safe(channel.last_error) + '</small>' : "";
+        return `<article class="learning-video-item" style="align-items:flex-start">
+          <div style="min-width:0;flex:1"><strong>${safe(label)}</strong><small>${safe(channel.category)} · ${safe(state)}${lastChecked}</small>${error}</div>
+          <span class="status ${stateClass}">${safe(state)}</span>
+          <div class="learning-video-item-actions">
+            <button class="learning-video-action toggle" type="button" data-youtube-action="toggle" data-id="${safe(channel.id)}" data-active="${active}">${active ? "Pause" : "Resume"}</button>
+            <button class="learning-video-action delete" type="button" data-youtube-action="delete" data-id="${safe(channel.id)}">Remove</button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+    const addButton = $("youtubeChannelAddButton");
+    if (addButton) {
+      addButton.disabled = rows.length >= 3;
+      addButton.textContent = rows.length >= 3 ? "Three channels added" : "Add creator channel";
+    }
+  }
+
+  async function loadYoutubeChannels() {
+    if (!token || mustChangePassword) return;
+    try {
+      const data = await api("youtube-channel-list");
+      const rows = Array.isArray(data.channels) ? data.channels : [];
+      renderYoutubeChannels(rows);
+      setYoutubeChannelStatus(rows.length + " of 3 creator channels registered.", true);
+    } catch (error) {
+      $("youtubeChannelList").innerHTML = '<div class="empty">Creator channels could not be loaded.</div>';
+      setYoutubeChannelStatus("Could not load creator channels: " + error.message);
+    }
+  }
+
+  async function addYoutubeChannel(event) {
+    event.preventDefault();
+    const button = $("youtubeChannelAddButton");
+    const channelUrl = String($("youtubeChannelUrl").value || "").trim();
+    const category = String($("youtubeChannelCategory").value || "").trim();
+    if (!/^https:\/\/(www\.)?(youtube\.com|m\.youtube\.com)\//i.test(channelUrl)) {
+      setYoutubeChannelStatus("Enter the full YouTube channel URL, not an individual video link.");
+      return;
+    }
+    button.disabled = true;
+    setYoutubeChannelStatus("Saving creator channel…");
+    try {
+      await api("youtube-channel-add", { channelUrl, category });
+      $("youtubeChannelForm").reset();
+      $("youtubeChannelCategory").value = "AI Side Hustles";
+      await loadYoutubeChannels();
+      setYoutubeChannelStatus("Channel added. Its latest 10 videos will be imported on the next GitHub scan.", true);
+    } catch (error) {
+      setYoutubeChannelStatus("Could not add channel: " + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function handleYoutubeChannelAction(event) {
+    const button = event.target.closest("[data-youtube-action]");
+    if (!button) return;
+    const id = button.dataset.id;
+    const action = button.dataset.youtubeAction;
+    button.disabled = true;
+    try {
+      if (action === "delete") {
+        if (!window.confirm("Remove this creator channel from daily monitoring? Videos already imported will remain in your AI library.")) return;
+        await api("youtube-channel-delete", { id });
+        setYoutubeChannelStatus("Creator channel removed. Existing imported videos were kept.", true);
+      } else if (action === "toggle") {
+        const isActive = button.dataset.active === "true";
+        await api("youtube-channel-set-active", { id, isActive: !isActive });
+        setYoutubeChannelStatus(!isActive ? "Daily monitoring resumed." : "Daily monitoring paused.", true);
+      }
+      await loadYoutubeChannels();
+    } catch (error) {
+      setYoutubeChannelStatus("Could not update creator channel: " + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function uploadLearningVideo(event) {
     event.preventDefault();
     if (learningVideoUploading) return;
@@ -684,6 +780,7 @@
       loadDashboard();
       loadFeaturedVideo();
       loadLearningVideos();
+      loadYoutubeChannels();
     }
   }
 
@@ -790,6 +887,8 @@
     $("toggleFeaturedVideoButton").addEventListener("click", toggleFeaturedVideo);
     $("learningVideoForm").addEventListener("submit", uploadLearningVideo);
     $("learningVideoList").addEventListener("click", handleLearningVideoAction);
+    $("youtubeChannelForm").addEventListener("submit", addYoutubeChannel);
+    $("youtubeChannelList").addEventListener("click", handleYoutubeChannelAction);
     $("recentApplications").addEventListener("click", (event) => {
       const button = event.target.closest("[data-view-application]");
       if (button) viewApplication(button.dataset.viewApplication);
@@ -812,6 +911,7 @@
         loadDashboard();
         loadFeaturedVideo();
         loadLearningVideos();
+        loadYoutubeChannels();
       }
     });
     await restoreSession();
