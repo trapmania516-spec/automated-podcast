@@ -1307,28 +1307,22 @@ def refresh_published_kenya_jobs(country_code="KE"):
     return row,"not_due","premium listing was manually closed; it will remain closed",{}
    return row,"active","premium owner-managed listing refreshed",{
     "status":"published",
-    "last_refreshed_at":now.isoformat(),
-    "expires_at":(now+timedelta(days=2)).isoformat()
+    "last_refreshed_at":now.isoformat()
    }
   if not url.startswith("https://"):
-   return row,"closed","listing reached its seven-day freshness limit without a source URL",{
-    "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
-   }
+   return row,"unverified","no source URL available for a safe open/closed recheck",{}
   try:
    document,parser=fetch_kenya_source_page(url)
    if not document or not parser:
-    return row,"unverified","source page unavailable at freshness check",{
-     "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
-    }
+    return row,"unverified","source page unavailable at freshness check; existing published status preserved",{}
    source_date=extract_kenya_source_publication_date(document,parser)
    available,note,deadline=kenya_job_availability(document,parser)
    if not available:
     return row,"closed",note,{
-     "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
+     "status":"closed","last_refreshed_at":now.isoformat()
     }
    patch={
-    "last_refreshed_at":now.isoformat(),
-    "expires_at":(now+timedelta(days=freshness_days)).isoformat()
+    "last_refreshed_at":now.isoformat()
    }
    if source_date and source_date != str(row.get("source_posted_at") or ""):
     patch["source_posted_at"]=source_date
@@ -1343,9 +1337,7 @@ def refresh_published_kenya_jobs(country_code="KE"):
     patch["title"]=new_title[:90]
    return row,"active","source remains available; deadline="+(deadline or "not stated"),patch
   except Exception as error:
-   return row,"unverified","source recheck failed: "+str(error)[:180],{
-    "status":"closed","last_refreshed_at":now.isoformat(),"expires_at":now.isoformat()
-   }
+   return row,"unverified","source recheck failed; existing published status preserved: "+str(error)[:180],{}
  with ThreadPoolExecutor(max_workers=16) as pool:
   results=list(pool.map(inspect,rows))
  active=closed=reactivated=title_updated=unverified=not_due=0
@@ -1638,10 +1630,9 @@ def enrich_existing_kenya_job_details():
  if not BASE or not KEY:
   raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for detail enrichment.")
  params=urllib.parse.urlencode({
-  "select":"id,title,company,location,category,source_url,summary,responsibilities,requirements,created_at,expires_at",
+  "select":"id,title,company,location,category,source_url,summary,responsibilities,requirements,created_at",
   "country_code":"eq.KE",
   "status":"eq.published",
-  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
   "source_url":"not.is.null",
   "order":"created_at.asc",
   "limit":"1000"
@@ -1753,9 +1744,8 @@ def enrich_jobicy_source_dates():
  if not BASE or not KEY:
   raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for source-date enrichment.")
  params=urllib.parse.urlencode({
-  "select":"id,title,source_url,source_posted_at,status,expires_at",
+  "select":"id,title,source_url,source_posted_at,status",
   "status":"eq.published",
-  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
   "source_posted_at":"is.null",
   "source_url":"ilike.*jobicy.com/jobs/*",
   "order":"created_at.asc",
@@ -1944,10 +1934,9 @@ def repair_search_console_indexing_content():
   raise RuntimeError("The Search Console repair manifest must contain exactly 56 unique active job IDs.")
  market_by_code={item["code"]:item for item in load_markets()}
  params=urllib.parse.urlencode({
-  "select":"id,title,company,location,country_code,employment_type,category,summary,responsibilities,requirements,company_info,source_url,expires_at",
+  "select":"id,title,company,location,country_code,employment_type,category,summary,responsibilities,requirements,company_info,source_url",
   "id":"in.("+",".join(ids)+")",
   "status":"eq.published",
-  "expires_at":"gt."+datetime.now(timezone.utc).isoformat(),
   "order":"country_code.asc,title.asc"
  })
  request=urllib.request.Request(TABLE+"?"+params,headers={
@@ -1957,10 +1946,10 @@ def repair_search_console_indexing_content():
   rows=json.loads(response.read())
  if not isinstance(rows,list):
   raise RuntimeError("Supabase returned an invalid affected-job list.")
- print("SEARCH CONSOLE CONTENT REPAIR | expected active IDs:",len(ids),"| currently published and unexpired:",len(rows))
+ print("SEARCH CONSOLE CONTENT REPAIR | expected active IDs:",len(ids),"| currently published:",len(rows))
  missing=sorted(set(ids)-{str(row.get("id")) for row in rows})
  if missing:
-  print("SEARCH CONSOLE CONTENT REPAIR | not eligible / missing / expired:",len(missing),missing)
+  print("SEARCH CONSOLE CONTENT REPAIR | not published or missing:",len(missing),missing)
  if not rows:
   raise RuntimeError("No active affected job pages were returned by Supabase.")
  updated=unchanged=source_missing=lookup_closed=lookup_unknown=failed=0
