@@ -398,7 +398,7 @@ export async function onRequest(context) {
     select: JOB_FIELDS,
     id: "eq." + id,
     status: "eq.published",
-    expires_at: "gt." + new Date().toISOString(),
+
     limit: "1"
   }).toString();
 
@@ -438,7 +438,7 @@ export async function onRequest(context) {
       relatedUrl.search = new URLSearchParams({
         select: "id,title,company,location,category,summary,country_code",
         status: "eq.published",
-        expires_at: "gt." + new Date().toISOString(),
+    
         id: "neq." + id,
         order: "last_refreshed_at.desc",
         limit: "4",
