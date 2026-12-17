@@ -195,6 +195,9 @@ jobs:
           with open("functions/jobs/[id].js", encoding="utf-8") as handle:
               public_job_detail = handle.read()
           assert 'status: "eq.published"' in public_job_detail and 'expires_at: "gt."' not in public_job_detail, "Public job detail pages must remain available without an expiry date"
+          with open("functions/kenya-job-market-snapshot/index.js", encoding="utf-8") as handle:
+              snapshot_function = handle.read()
+          assert 'status:"eq.published"' in snapshot_function and 'expires_at:"gt."' not in snapshot_function, "Kenya snapshot must include published jobs without requiring an expiry date"
           assert "const verifiedBadge" in public_job_detail and "const premiumBadge" in public_job_detail
 
           with open("scripts/job_scout.py", encoding="utf-8") as handle:
