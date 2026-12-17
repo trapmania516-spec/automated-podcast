@@ -1,17 +1,8 @@
 name: Mobile Lighthouse SEO and Performance Audit
-# Keep the final verification run alive through the deployment settle period.
+# Manual-only: automatic production browser audits created synthetic visits.
+# Any manual run blocks analytics/tag-manager endpoints so it cannot pollute GA4.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'app.js'
-      - 'styles.css'
-      - 'functions/**'
-      - '_headers'
-      - '_routes.json'
-      - '.github/workflows/lighthouse-audit.yml'
   workflow_dispatch:
 
 permissions:
@@ -51,15 +42,18 @@ jobs:
             exit 1
           fi
 
-      - name: Measure public pages on mobile
+      - name: Measure public pages on mobile without analytics
         run: |
           set -euo pipefail
           mkdir -p lighthouse-reports
           while IFS='|' read -r slug url; do
             [ -n "$slug" ] || continue
-            echo "Running mobile Lighthouse for $url"
+            echo "Running analytics-isolated mobile Lighthouse for $url"
             lighthouse "$url" \
               --quiet \
+              --blocked-url-patterns='*googletagmanager.com/*' \
+              --blocked-url-patterns='*google-analytics.com/*' \
+              --blocked-url-patterns='*analytics.google.com/*' \
               --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
               --only-categories=performance,accessibility,best-practices,seo \
               --form-factor=mobile \
