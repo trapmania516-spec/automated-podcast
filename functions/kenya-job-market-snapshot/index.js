@@ -102,8 +102,8 @@ export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") return new Response("Method not allowed",{status:405,headers:{"Allow":"GET, HEAD"}});
   const url=new URL(SUPABASE_URL+"/rest/v1/jobs");
   url.search=new URLSearchParams({
-    select:"id,title,company,advertiser,listing_owner_type,source_verified,source_url,source_posted_at,location,region,category,status,expires_at,created_at",
-    status:"eq.published",country_code:"eq.KE",expires_at:"gt."+new Date().toISOString(),
+    select:"id,title,company,advertiser,listing_owner_type,source_verified,source_url,source_posted_at,location,region,category,status,created_at",
+    status:"eq.published",country_code:"eq.KE",
     order:"last_refreshed_at.desc.nullslast,created_at.desc",limit:"1000"
   }).toString();
   try{
