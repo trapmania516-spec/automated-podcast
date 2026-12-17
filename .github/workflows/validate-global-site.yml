@@ -244,7 +244,11 @@ jobs:
           assert 'ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))' in scout
           refresh_block = scout.split("def refresh_published_kenya_jobs(", 1)[1].split("\ndef scan_country_worker", 1)[0]
           assert "country_code=\"KE\"" in refresh_block and "freshness_days=2 if premium else 7" in refresh_block, "Premium listings must refresh every two days and ordinary listings every seven days"
-          assert '"status":"closed"' in refresh_block and "refresh_published_kenya_jobs(code)" in scout, "Expired listings must be closed by every country runner"
+          assert '"status":"closed"' in refresh_block and "refresh_published_kenya_jobs(code)" in scout, "Explicitly closed or past-deadline source adverts must be closed by every country runner"
+          assert '"expires_at"' not in scout and "expires_at" not in refresh_block, "Automated publishing must not assign or require expiry dates"
+          assert "source page unavailable at freshness check; existing published status preserved" in scout
+          assert "source recheck failed; existing published status preserved" in scout
+          assert '"currently published and unexpired"' not in scout and '"expires_at":"gt."' not in scout, "Maintenance queries must include published vacancies with no expiry date"
           assert 'if "US" in source_slugs:ordered_country_codes.append("US")' in scout
           assert 'ordered_country_codes.extend(sorted(code for code in source_slugs if code not in ("US","KE")))' in scout
           kenya_prepare = scout.split("def prepare_kenya_source_candidate(", 1)[1].split("\ndef _feed_local_name", 1)[0]
