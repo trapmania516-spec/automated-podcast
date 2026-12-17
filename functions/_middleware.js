@@ -10,12 +10,12 @@ const GA4_PUBLIC_TAG = `
   window.gtag("js", new Date());
   // The root URL immediately geo-redirects human visitors to /xx/, so record
   // the destination page view only and avoid counting the redirecting shell.
-  window.gtag("config", GA4_MEASUREMENT_ID, {
+  window.gtag("config", "${GA4_MEASUREMENT_ID}", {
     send_page_view: window.location.pathname !== "/"
   });
   var tag = document.createElement("script");
   tag.async = true;
-  tag.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA4_MEASUREMENT_ID);
+  tag.src = "https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}";
   document.head.appendChild(tag);
 })();
 </script>`;
