@@ -200,7 +200,7 @@ function relatedHubLinks() {
 function pageHtml(config,slug,jobs,indexable) {
   const canonical=SITE_URL+"/"+slug+"/";
   const count=jobs.length;
-  const cards=count?jobs.map(renderJob).join(""):'<section class="empty"><h2>No matching live vacancies are currently published.</h2><p>Browse all <a href="/ke/">jobs in Kenya</a> and return to this page for new matching roles. Listings are shown only while they remain published and within their recorded expiry date.</p></section>';
+  const cards=count?jobs.map(renderJob).join(""):'<section class="empty"><h2>No matching live vacancies are currently published.</h2><p>Browse all <a href="/ke/">jobs in Kenya</a> and return to this page for new matching roles. Listings remain visible while they are published; employers do not need to supply an expiry date.</p></section>';
   const noindex=indexable?"":"<meta name=\"robots\" content=\"noindex,follow\">";
   const faq = slug==="no-experience-jobs-kenya"
      ? '<section class="answer"><h2>How do I know a job truly requires no experience?</h2><p>This page includes listings only when their saved requirements explicitly state that previous experience is not required. Read the full requirements; an entry-level title alone does not mean no experience is needed.</p></section>'
@@ -236,7 +236,7 @@ export async function onRequestKenyaHub(context,slug) {
   const query=new URL(SUPABASE_URL+"/rest/v1/jobs");
   query.search=new URLSearchParams({
     select:"id,title,company,location,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,responsibilities,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,last_refreshed_at,expires_at",
-    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",
+    status:"eq.published",country_code:"eq.KE",
     order:"last_refreshed_at.desc.nullslast,created_at.desc",limit:"1000"
   }).toString();
   try{
