@@ -596,7 +596,9 @@ function applyCountryPresentation(country){
  setMeta('meta[name="twitter:title"]',title);
  setMeta('meta[name="twitter:description"]',description);
  const canonical=document.querySelector('link[rel="canonical"]');
- if(canonical)canonical.href=window.location.origin+"/"+code.toLowerCase()+"/";
+ const countryRoute=window.location.pathname.match(/^\/([a-z]{2})\/?$/i);
+ // The global homepage stays self-canonical; only /xx/ country routes declare their own country URL.
+ if(canonical&&countryRoute)canonical.href=window.location.origin+"/"+countryRoute[1].toLowerCase()+"/";
  const robots=document.querySelector('meta[name="robots"]');
  if(robots)robots.content=data.length?"index,follow,max-image-preview:large":"noindex,follow";
  const hero=document.querySelector(".hero");if(hero){hero.classList.add("country-hero");hero.style.setProperty("--country-hue",String(hue));}
