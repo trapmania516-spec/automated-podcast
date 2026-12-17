@@ -179,7 +179,6 @@ function renderPage(jobs, pagination) {
     (pageNumber < totalPages ? '<a rel="next" href="/jobs/?page=' + (pageNumber + 1) + '">Next →</a>' : '<span aria-disabled="true">Next →</span>') +
     '</nav>';
   return '<!doctype html><html lang="en-KE"><head>' +
-    '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());window.dataLayer.push({\'gtm.start\':Date.now(),event:\'gtm.js\'});(function(){function load(){if(document.querySelector(\'script[data-casual-gtm]\'))return;var s=document.createElement(\'script\');s.async=true;s.dataset.casualGtm=\'true\';s.src=\'https://www.googletagmanager.com/gtm.js?id=GTM-M9G26CH7\';document.head.appendChild(s);}if(\'requestIdleCallback\' in window)window.requestIdleCallback(load,{timeout:2500});else window.addEventListener(\'load\',load,{once:true});})();</script>' +
     '<meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
@@ -233,7 +232,6 @@ export async function onRequest(context) {
     url.search = new URLSearchParams({
       select: JOB_FIELDS,
       status: "eq.published",
-      expires_at: "gt." + new Date().toISOString(),
       order: "source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
       limit: String(pageSize),
       offset: String(offset)
