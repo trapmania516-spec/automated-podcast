@@ -1,16 +1,6 @@
 name: Validate Search Console Affected Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app.js'
-      - 'index.html'
-      - 'functions/[country].js'
-      - 'functions/jobs/**'
-      - 'functions/sitemap.xml.js'
-      - 'functions/_middleware.js'
-      - '.github/workflows/validate-search-console-pages.yml'
   workflow_dispatch:
 
 permissions:
