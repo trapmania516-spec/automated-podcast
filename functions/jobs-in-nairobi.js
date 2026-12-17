@@ -122,7 +122,7 @@ export async function onRequest(context) {
   const url=new URL(SUPABASE_URL+"/rest/v1/jobs");
   url.search=new URLSearchParams({
     select:"id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,expires_at",
-    status:"eq.published",expires_at:"gt."+new Date().toISOString(),country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"500"
+    status:"eq.published",country_code:"eq.KE",location:"ilike.*Nairobi*",order:"created_at.desc",limit:"500"
   }).toString();
   try {
     const response=await fetch(url.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
