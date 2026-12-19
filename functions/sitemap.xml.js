@@ -65,6 +65,7 @@ export async function onRequest(context) {
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
+      "<url><loc>" + SITE_URL + "/earn-with-photos/</loc></url>",
       "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
     // Keep each jobs collection page discoverable while limiting the number of
