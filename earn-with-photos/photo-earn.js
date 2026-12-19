@@ -40,9 +40,11 @@ async function recordView(photo){
  if(recordedThisSession.has(photo.id))return;
  recordedThisSession.add(photo.id);
  try{
-  await jsonFetch(endpoint,{method:"POST",headers:{"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json",...(session?.access_token?{"Authorization":"Bearer "+session.access_token}:{})},body:JSON.stringify({action:"record-view",photoId:photo.id,viewerId:viewerId(),viewTicket:photo.viewTicket})});
-  const item=feed.find(x=>x.id===photo.id);if(item)item.totalViews=Number(item.totalViews||0)+1;
-  const count=$("viewCount-"+photo.id);if(count)count.textContent=Number(item?.totalViews||0).toLocaleString("en-KE")+" views";
+  const response=await jsonFetch(endpoint,{method:"POST",headers:{"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json",...(session?.access_token?{"Authorization":"Bearer "+session.access_token}:{})},body:JSON.stringify({action:"record-view",photoId:photo.id,viewerId:viewerId(),viewTicket:photo.viewTicket})});
+  if(response.result?.counted){
+   const item=feed.find(x=>x.id===photo.id);if(item)item.totalViews=Number(item.totalViews||0)+1;
+   const count=$("viewCount-"+photo.id);if(count)count.textContent=Number(item?.totalViews||0).toLocaleString("en-KE")+" views";
+  }
  }catch(error){console.warn("Photo view was not recorded:",error.message);recordedThisSession.delete(photo.id);}
 }
 function initViewTracking(){
@@ -67,7 +69,7 @@ function initViewTracking(){
 function renderGallery(){
  $("galleryCount").textContent=feed.length+(feed.length===1?" photo":" photos");
  $("photoGallery").innerHTML=feed.map(photo=>
-  '<article class="photo-card" data-photo-id="'+safe(photo.id)+'"><div class="photo-card-image"><img src="'+safe(photo.imageUrl)+'" alt="'+safe(photo.caption||"Community photo")+'" loading="lazy" decoding="async"></div><div class="photo-card-copy"><p>'+safe(photo.caption||"Shared by a Casual Jobs creator")+'</p><div class="photo-card-meta"><strong id="viewCount-'+safe(photo.id)+'">'+Number(photo.totalViews||0).toLocaleString("en-KE")+' views</strong><button class="share-photo" type="button" data-share-photo="'+safe(photo.id)+'">Share ↗</button></div></div></article>'
+  '<article class="photo-card" id="photo-'+safe(photo.id)+'" data-photo-id="'+safe(photo.id)+'"><div class="photo-card-image"><img src="'+safe(photo.imageUrl)+'" alt="'+safe(photo.caption||"Community photo")+'" loading="lazy" decoding="async"></div><div class="photo-card-copy"><p>'+safe(photo.caption||"Shared by a Casual Jobs creator")+'</p><div class="photo-card-meta"><strong id="viewCount-'+safe(photo.id)+'">'+Number(photo.totalViews||0).toLocaleString("en-KE")+' views</strong><button class="share-photo" type="button" data-share-photo="'+safe(photo.id)+'">Share ↗</button></div></div></article>'
  ).join("");
  $("galleryEmpty").hidden=feed.length>0;
  if(!feed.length)$("photoGallery").innerHTML="";
@@ -189,7 +191,10 @@ function bind(){
  $("photoForm").addEventListener("submit",submitPhoto);$("payoutForm").addEventListener("submit",requestPayout);
  $("signOutButton").addEventListener("click",async()=>{await db.auth.signOut();session=null;updateAuthUI();toast("You have signed out.");});
  $("photoGallery").addEventListener("click",e=>{const b=e.target.closest("[data-share-photo]");if(b)sharePhoto(b.dataset.sharePhoto);});
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){for(const t of activeTimers.values())clearTimeout(t);activeTimers.clear();}});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){for(const t of activeTimers.values())clearTimeout(t);activeTimers.clear();}
+  else loadFeed().catch(error=>setMsg("galleryMessage",error.message));
+ });
 }
 async function init(){
  $("currentYear").textContent=String(new Date().getFullYear());
