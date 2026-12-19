@@ -22,6 +22,7 @@
     users: { eyebrow: "Account management", title: "Users", description: "Monitor new registrations and users currently signed in." },
     videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
     "video-stats": { eyebrow: "Content analytics", title: "Video statistics", description: "Track the size, publishing activity and comment activity of the video library." },
+    "photo-earn": { eyebrow: "Creator programme", title: "Photo earnings", description: "Review creator photos, manage funded rewards and process M-Pesa withdrawals." },
     security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
   };
 
@@ -41,6 +42,63 @@
     $("adminViewEyebrow").textContent = details.eyebrow;
     $("adminViewTitle").textContent = details.title;
     $("adminViewDescription").textContent = details.description;
+  }
+
+  async function photoAdminApi(action, body = {}) {
+    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY || !token) throw new Error("Admin sign-in required.");
+    const response = await fetch(config.SUPABASE_URL + "/functions/v1/photo-earn-admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": config.SUPABASE_ANON_KEY, "Authorization": "Bearer " + token },
+      body: JSON.stringify({ action, ...body }),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401) { clearSession(); show("login"); }
+      throw new Error(data.error || "Photo admin request failed.");
+    }
+    return data;
+  }
+
+  function photoMoney(value) {
+    return "KSh " + Number(value || 0).toLocaleString("en-KE", { maximumFractionDigits: 2 });
+  }
+
+  async function loadPhotoEarnAdmin() {
+    if (!token || mustChangePassword) return;
+    try {
+      const data = await photoAdminApi("dashboard");
+      const metrics = data.metrics || {};
+      $("photoEarnTotal").textContent = String(metrics.totalPhotos ?? 0);
+      $("photoEarnPending").textContent = String(metrics.pendingPhotos ?? 0);
+      $("photoEarnApproved").textContent = String(metrics.approvedPhotos ?? 0);
+      $("photoEarnViews").textContent = Number(metrics.totalPhotoViews ?? 0).toLocaleString("en-KE");
+      $("photoEarnCreators").textContent = String(metrics.creators ?? 0);
+      const program = data.program || {};
+      $("photoEarnFunded").textContent = photoMoney(program.funded_balance_kes);
+      $("photoEarnRate").textContent = "Reward rate: " + photoMoney(program.reward_per_view_kes || 1) + " per eligible view · minimum payout " + photoMoney(program.minimum_payout_kes || 100);
+      const enabled = program.rewards_enabled === true;
+      $("photoEarnProgramBadge").textContent = enabled ? "Rewards enabled" : "Rewards paused";
+      $("photoEarnProgramBadge").className = "status " + (enabled ? "approved" : "pending");
+      $("photoRewardsToggle").textContent = enabled ? "Pause rewards" : "Enable rewards";
+      $("photoRewardsToggle").dataset.enabled = enabled ? "true" : "false";
+      const photos = data.pendingPhotos || [];
+      $("photoPendingRows").innerHTML = photos.length ? photos.map(item =>
+        "<tr><td><div class='photo-review-cell'><img class='photo-admin-image' src='" + safe(item.imageUrl) + "' alt=''><div class='photo-review-caption'><strong>" + safe(item.caption || "Photo without a caption") + "</strong><br><small>" + Number(item.total_views || 0) + " views</small></div></div></td>" +
+        "<td>" + safe(item.creator?.full_name || "Creator") + "<br><small>" + safe(item.creator?.phone || "No phone on profile") + "</small></td>" +
+        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
+        "<td><div class='photo-admin-actions'><input data-photo-note='" + safe(item.id) + "' maxlength='500' placeholder='Reason if rejecting'><button type='button' data-photo-status='approved' data-photo-id='" + safe(item.id) + "'>Approve</button><button type='button' data-photo-status='rejected' data-photo-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
+      ).join("") : '<tr><td colspan="4" class="empty">No photos are waiting for review.</td></tr>';
+      const payouts = data.payouts || [];
+      $("photoPayoutRows").innerHTML = payouts.length ? payouts.map(item =>
+        "<tr><td><strong>" + safe(item.creator?.full_name || "Creator") + "</strong><br><small>" + safe(item.creator?.phone || "") + "</small></td>" +
+        "<td><strong>" + photoMoney(item.amount_kes) + "</strong></td><td>" + safe(item.mpesa_phone) + "</td>" +
+        "<td><small>" + safe(formatDate(item.requested_at)) + "</small><br><small>" + safe(item.status) + "</small></td>" +
+        "<td><div class='photo-admin-actions'><input data-payout-reference='" + safe(item.id) + "' maxlength='120' placeholder='M-Pesa reference'><input data-payout-note='" + safe(item.id) + "' maxlength='500' placeholder='Admin note'><button type='button' data-payout-status='processing' data-payout-id='" + safe(item.id) + "'>Processing</button><button type='button' data-payout-status='paid' data-payout-id='" + safe(item.id) + "'>Mark paid</button><button type='button' data-payout-status='rejected' data-payout-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
+      ).join("") : '<tr><td colspan="5" class="empty">No unpaid withdrawal requests.</td></tr>';
+    } catch (error) {
+      $("photoEarnMessage").textContent = "Photo programme data could not be loaded: " + error.message;
+    }
   }
 
   function safe(value) {
@@ -394,6 +452,7 @@
       renderAccounts(data.recentAccounts || []);
       renderActiveUsers(data.activeUsers || []);
       await loadCreatorVideoReview();
+      await loadPhotoEarnAdmin();
       $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
       $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
@@ -534,6 +593,60 @@
     $("overviewView").addEventListener("click", (event) => {
       const button = event.target.closest("[data-admin-view]");
       if (button) navigateAdmin(button.dataset.adminView);
+    });
+    $("photoFundingForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector("button[type='submit']");
+      button.disabled = true;
+      $("photoEarnMessage").textContent = "";
+      try {
+        await photoAdminApi("add-funding", {
+          amountKes: Number($("photoFundingAmount").value),
+          reference: $("photoFundingReference").value.trim()
+        });
+        event.currentTarget.reset();
+        $("photoEarnMessage").textContent = "Funding recorded. Rewards remain off until you enable them.";
+        await loadPhotoEarnAdmin();
+      } catch (error) { $("photoEarnMessage").textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+    $("photoRewardsToggle").addEventListener("click", async () => {
+      const enabled = $("photoRewardsToggle").dataset.enabled !== "true";
+      $("photoRewardsToggle").disabled = true;
+      $("photoEarnMessage").textContent = "";
+      try {
+        await photoAdminApi("toggle-rewards", { enabled });
+        $("photoEarnMessage").textContent = enabled ? "Creator rewards are now enabled." : "Creator rewards have been paused.";
+        await loadPhotoEarnAdmin();
+      } catch (error) { $("photoEarnMessage").textContent = error.message; }
+      finally { $("photoRewardsToggle").disabled = false; }
+    });
+    $("photoPendingRows").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-photo-status]");
+      if (!button) return;
+      const id = button.dataset.photoId, status = button.dataset.photoStatus;
+      const note = document.querySelector("[data-photo-note='" + id + "']")?.value || "";
+      if (status === "rejected" && !note.trim()) { $("photoEarnMessage").textContent = "Add a reason before rejecting a photo."; return; }
+      button.disabled = true;
+      try {
+        await photoAdminApi("moderate-photo", { photoId: id, status, note });
+        $("photoEarnMessage").textContent = status === "approved" ? "Photo approved and published." : "Photo rejected.";
+        await loadPhotoEarnAdmin();
+      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
+    });
+    $("photoPayoutRows").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-payout-status]");
+      if (!button) return;
+      const id = button.dataset.payoutId, status = button.dataset.payoutStatus;
+      const reference = document.querySelector("[data-payout-reference='" + id + "']")?.value || "";
+      const note = document.querySelector("[data-payout-note='" + id + "']")?.value || "";
+      if (status === "paid" && !reference.trim()) { $("photoEarnMessage").textContent = "Enter the M-Pesa transaction reference after sending payment."; return; }
+      button.disabled = true;
+      try {
+        await photoAdminApi("finish-payout", { payoutId: id, status, reference, note });
+        $("photoEarnMessage").textContent = "Withdrawal request updated.";
+        await loadPhotoEarnAdmin();
+      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
     });
     $("creatorVideoReviewRows").addEventListener("click", (event) => {
       const button = event.target.closest("[data-publish-learning-video]");
