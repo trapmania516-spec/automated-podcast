@@ -244,8 +244,13 @@ async function requestPayout(user: any, body: any, origin: string) {
   return reply({ success: true, payout: data }, 200, origin);
 }
 Deno.serve(async (req: Request) => {
-  const origin = req.headers.get("origin") || "";
-  if (!ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+  const requestOrigin = req.headers.get("origin") || "";
+  // The public gallery may be fetched by no-Origin clients (for example,
+  // server-side page previews). Only the read-only GET gets this fallback.
+  const origin = requestOrigin || "https://casualjobskenya.co.ke";
+  if (!ALLOWED_ORIGINS.has(origin) || (!requestOrigin && req.method !== "GET")) {
+    return new Response("Forbidden", { status: 403 });
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return reply({ error: "Photo earnings are temporarily unavailable." }, 503, origin);
   if (req.method === "GET") {
