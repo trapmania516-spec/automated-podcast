@@ -9,6 +9,8 @@ mkdir -p dist
 cp index.html styles.css app.js ai-model.js featured-video.js ai-videos.js ai-videos-watch.js ai-videos.css config.js favicon.svg robots.txt sitemap.xml country-catalog.json _routes.json _headers 2bf3c9d1044b436f84da220a4e68b05e.txt dist/
 mkdir -p dist/ai-videos/watch dist/ai-videos/learning-guide
 cp ai-videos/index.html dist/ai-videos/index.html
+mkdir -p dist/earn-with-photos
+cp earn-with-photos/index.html earn-with-photos/photo-earn.js earn-with-photos/photo-earn.css dist/earn-with-photos/
 cp ai-videos/watch/index.html dist/ai-videos/watch/index.html
 cp ai-videos/learning-guide/index.html dist/ai-videos/learning-guide/index.html
 
