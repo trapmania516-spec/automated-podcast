@@ -123,6 +123,24 @@
       .quick-grid{padding:11px}
     }
 
+
+    .photo-admin-program{margin-bottom:18px}
+    .photo-admin-program-row{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:16px 0}
+    .photo-admin-program-row>div{display:grid;gap:5px}
+    .photo-admin-program-row small{font-size:11px;color:var(--muted)}
+    .photo-admin-program-row strong{font:800 27px Manrope,sans-serif;color:#1d5334}
+    .photo-funding-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+    .photo-funding-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:#526257}
+    .photo-funding-form input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:500 12px "DM Sans",sans-serif}
+    .photo-admin-image{width:88px;height:76px;object-fit:cover;border-radius:9px;background:#edf2eb}
+    .photo-review-cell{display:flex;align-items:center;gap:10px;min-width:220px}
+    .photo-review-caption{max-width:220px;white-space:normal;font-size:11px}
+    .photo-admin-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .photo-admin-actions input{max-width:150px;min-width:120px;min-height:33px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:500 10px "DM Sans",sans-serif}
+    .photo-admin-actions button{min-height:32px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:10px;font-weight:800;cursor:pointer}
+    .photo-admin-actions button[data-photo-status="approved"],.photo-admin-actions button[data-payout-status="paid"]{background:#e9f5e7;color:#287244;border-color:#d4e9d1}
+    .photo-admin-actions button[data-photo-status="rejected"],.photo-admin-actions button[data-payout-status="rejected"]{background:#fff0ed;color:#a23b34;border-color:#f1d8d3}
+    @media(max-width:760px){.photo-admin-program-row{align-items:flex-start;flex-direction:column}.photo-funding-form{width:100%}.photo-funding-form label{width:100%}.photo-funding-form input{width:100%}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
   <script defer src="/admin/admin-dashboard-v6.js?v=admin-video-views-20261215-2"></script>
@@ -161,6 +179,7 @@
             <button class="admin-nav-link" type="button" data-admin-view="users"><span class="nav-symbol">♙</span><span>Users</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="videos"><span class="nav-symbol">▶</span><span>Video review</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="video-stats"><span class="nav-symbol">▥</span><span>Video statistics</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="photo-earn"><span class="nav-symbol">▧</span><span>Photo earnings</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="security"><span class="nav-symbol">⚙</span><span>Account security</span></button>
           </nav>
           <div class="sidebar-note"><span class="live-dot"></span>Private admin workspace</div>
@@ -248,6 +267,38 @@
               <div class="table-wrap"><table><thead><tr><th>Video</th><th>Source</th><th>Status</th><th>Views</th><th>File size</th><th>Added</th></tr></thead><tbody id="recentVideoRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
             </section>
             <p class="security-footnote">A view is counted after at least 10 seconds of actual playback. The same browser counts once per video per UTC day. No name, email address or IP address is stored in the view record.</p>
+          </section>
+
+          <section id="photoEarnView" class="admin-view hidden" data-admin-section="photo-earn">
+            <div class="metrics">
+              <article class="metric"><div class="metric-top">All submitted photos</div><div id="photoEarnTotal" class="metric-value">—</div><div class="metric-note">Creator uploads</div></article>
+              <article class="metric"><div class="metric-top">Awaiting review</div><div id="photoEarnPending" class="metric-value">—</div><div class="metric-note">Not public yet</div></article>
+              <article class="metric"><div class="metric-top">Approved photos</div><div id="photoEarnApproved" class="metric-value">—</div><div class="metric-note">Visible in community gallery</div></article>
+              <article class="metric"><div class="metric-top">Eligible photo views</div><div id="photoEarnViews" class="metric-value">—</div><div class="metric-note">Unique, daily qualified views</div></article>
+              <article class="metric"><div class="metric-top">Creators</div><div id="photoEarnCreators" class="metric-value">—</div><div class="metric-note">Accounts with submissions</div></article>
+            </div>
+            <section class="panel photo-admin-program">
+              <div class="panel-head"><div><h2>Reward programme funding</h2><span>Cash rewards are paid only from this funded balance.</span></div><span id="photoEarnProgramBadge" class="status pending">Rewards paused</span></div>
+              <div class="photo-admin-program-row">
+                <div><small>Available programme funding</small><strong id="photoEarnFunded">KSh 0</strong><small id="photoEarnRate">Reward rate: KSh 1 per eligible view</small></div>
+                <form id="photoFundingForm" class="photo-funding-form">
+                  <label>Amount (KSh)<input id="photoFundingAmount" type="number" min="1" step="1" required placeholder="e.g. 5000"></label>
+                  <label>Funding reference<input id="photoFundingReference" type="text" maxlength="120" required placeholder="M-Pesa / bank reference"></label>
+                  <button class="button button-primary" type="submit">Add funding</button>
+                </form>
+              </div>
+              <button id="photoRewardsToggle" class="button button-quiet" type="button">Enable rewards</button>
+              <p id="photoEarnMessage" class="message" role="status" aria-live="polite"></p>
+              <p class="security-footnote">Record only money that has actually reached the programme. Rewards are disabled until you enable them. Mark an M-Pesa withdrawal as Paid only after sending it and confirming the transaction reference.</p>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>Photos awaiting review</h2><span>Approve only photos that meet the creator rules.</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Creator</th><th>Submitted</th><th>Review decision</th></tr></thead><tbody id="photoPendingRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>M-Pesa withdrawal requests</h2><span>Manual launch-period payouts.</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Creator</th><th>Amount</th><th>M-Pesa number</th><th>Requested</th><th>Action</th></tr></thead><tbody id="photoPayoutRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
           </section>
 
           <section id="securityView" class="admin-view hidden" data-admin-section="security">
