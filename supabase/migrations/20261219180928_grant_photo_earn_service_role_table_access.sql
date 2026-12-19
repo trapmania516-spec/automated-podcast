@@ -1,0 +1,10 @@
+grant select, insert, update, delete on
+  public.photo_earn_program,
+  public.photo_posts,
+  public.photo_creator_viewers,
+  public.photo_views,
+  public.photo_wallets,
+  public.photo_payout_requests,
+  public.photo_wallet_ledger,
+  public.photo_earn_funding_events
+to service_role;
