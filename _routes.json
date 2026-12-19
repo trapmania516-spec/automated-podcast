@@ -19,6 +19,7 @@
     "/*.woff2",
     "/*.ttf",
     "/*.map",
-    "/admin/*"
+    "/admin/*",
+    "/earn-with-photos/*"
   ]
 }
