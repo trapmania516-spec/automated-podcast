@@ -26,11 +26,25 @@ async function loadFeed(){
  renderProgramme();renderGallery();
 }
 function renderProgramme(){
- const active=program?.rewardsEnabled&&program?.funded;
+ const active=!!(program?.rewardsEnabled&&program?.funded);
  $("programmeStatus").textContent=active?"Creator rewards are active":"Creator rewards are currently paused";
  $("programmeCopy").textContent=active?"The programme has funds available for eligible views.":"Approved photos can still be viewed, but new views do not earn cash while rewards are paused.";
- $("programmeDot").classList.toggle("active",!!active);
+ $("programmeDot").classList.toggle("active",active);
  $("rewardRate").textContent=money(program?.rewardPerViewKes||1);
+ const minimum=Number(program?.minimumPayoutKes||100);
+ const minimumLabel=$("minimumPayout");
+ if(minimumLabel)minimumLabel.textContent=money(minimum);
+ const amountInput=$("payoutAmount");
+ if(amountInput){amountInput.min=String(minimum);amountInput.placeholder=String(Math.ceil(minimum));}
+}
+function showSharePrompt(){
+ const prompt=$("sharePrompt"),message=$("sharePromptMessage");
+ if(!prompt||!message)return;
+ const active=!!(program?.rewardsEnabled&&program?.funded);
+ message.textContent=active
+  ?"Your photo is waiting for review. Once it is approved, share it with more friends and family. Every genuine, eligible view can earn you KSh 1 while creator rewards are active and funded."
+  :"Your photo is waiting for review. Once it is approved, share it with friends and family to build genuine views. Each eligible view can earn KSh 1 when creator rewards are active and funded.";
+ prompt.hidden=false;
 }
 function stopObserver(){
  if(viewObserver)viewObserver.disconnect();viewObserver=null;
@@ -145,7 +159,7 @@ async function submitPhoto(event){
  try{
   const data=new FormData();data.append("action","upload-photo");data.append("caption",$("photoCaption").value.trim());data.append("viewerId",viewerId());data.append("termsAccepted","true");data.append("photo",selectedFile,"creator-photo.webp");
   const payload=await jsonFetch(endpoint,{method:"POST",headers:{"apikey":config.SUPABASE_ANON_KEY,"Authorization":"Bearer "+session.access_token},body:data});
-  setMsg("uploadMessage","Your photo was submitted and is waiting for review.",true);toast("Photo submitted for review.");
+  setMsg("uploadMessage","Your photo was submitted and is waiting for review.",true);showSharePrompt();toast("Photo submitted for review.");
   $("photoForm").reset();$("captionLength").textContent="0";await choosePhoto(null);await loadDashboard();
  }catch(error){setMsg("uploadMessage",error.message||"Photo submission failed.");}
  finally{updateAuthUI();}
@@ -160,8 +174,10 @@ async function loadDashboard(){
  $("walletPaid").textContent=money(wallet.lifetime_paid_kes);
  $("walletViews").textContent=(data.photos||[]).reduce((sum,p)=>sum+Number(p.total_views||0),0).toLocaleString("en-KE");
  $("minimumPayout").textContent=money(data.program?.minimumPayoutKes||100);
+ $("payoutAmount").min=String(Number(data.program?.minimumPayoutKes||100));
+ $("payoutAmount").placeholder=String(Math.ceil(Number(data.program?.minimumPayoutKes||100)));
  $("myPhotos").innerHTML=(data.photos||[]).length?(data.photos||[]).map(p=>
-  '<div class="my-photo-row"><img src="'+safe(p.imageUrl)+'" alt=""><div><strong>'+safe(p.caption||"Your photo")+'</strong><small>'+Number(p.total_views||0).toLocaleString("en-KE")+' total views · '+Number(p.rewarded_views||0).toLocaleString("en-KE")+' paid views · '+safe(date(p.created_at))+'</small><small>'+safe(p.moderation_note||"")+'</small></div><span class="status-pill '+safe(p.status)+'">'+safe(formatStatus(p.status))+'</span></div>'
+  '<div class="my-photo-row"><img src="'+safe(p.imageUrl)+'" alt=""><div class="my-photo-copy"><strong>'+safe(p.caption||"Your photo")+'</strong><small>'+Number(p.total_views||0).toLocaleString("en-KE")+' total views · '+Number(p.rewarded_views||0).toLocaleString("en-KE")+' rewarded views · '+safe(date(p.created_at))+'</small><small>'+safe(p.moderation_note||"")+'</small></div><div class="my-photo-controls"><span class="status-pill '+safe(p.status)+'">'+safe(formatStatus(p.status))+'</span>'+(p.status==="approved"?'<button class="share-photo owned-share" type="button" data-share-owned="'+safe(p.id)+'">Share with friends ↗</button>':'<small class="share-pending-note">Share link available after approval</small>')+'</div></div>'
  ).join(""):'<p class="empty-note">You have not submitted any photos yet.</p>';
  $("payoutHistory").innerHTML=(data.payouts||[]).length?(data.payouts||[]).map(p=>
   '<div class="payout-row"><div><strong>'+money(p.amount_kes)+'</strong><small>'+safe(p.mpesa_phone)+' · '+safe(date(p.requested_at))+'</small></div><span class="status-pill '+safe(p.status)+'">'+safe(p.status)+'</span></div>'
@@ -170,17 +186,36 @@ async function loadDashboard(){
 }
 async function requestPayout(event){
  event.preventDefault();if(!session)return;
+ const amount=Number($("payoutAmount").value);
+ const minimum=Number(program?.minimumPayoutKes||100);
+ if(!Number.isFinite(amount)||amount<minimum){setMsg("payoutMessage","The minimum withdrawal is "+money(minimum)+".");return;}
  $("payoutButton").disabled=true;setMsg("payoutMessage","");
  try{
-  const result=await call("request-payout",{amountKes:Number($("payoutAmount").value),phone:$("payoutPhone").value});
+  const result=await call("request-payout",{amountKes:amount,phone:$("payoutPhone").value});
   setMsg("payoutMessage","Withdrawal request received. It will be reviewed before payment is sent.",true);$("payoutForm").reset();await loadDashboard();toast("M-Pesa withdrawal requested.");
  }catch(error){setMsg("payoutMessage",error.message);}
  finally{$("payoutButton").disabled=false;}
 }
-async function sharePhoto(id){
- const photo=feed.find(x=>x.id===id);if(!photo)return;
+async function sharePhoto(id,sourcePhoto){
+ const photo=sourcePhoto||feed.find(x=>x.id===id)||(dashboard?.photos||[]).find(x=>x.id===id);
+ if(!photo){toast("This photo is not ready to share yet.");return;}
  const url=window.location.origin+"/earn-with-photos/#photo-"+id;
- try{if(navigator.share)await navigator.share({title:"Photo on Casual Jobs Kenya",text:photo.caption||"View this community photo",url});else{await navigator.clipboard.writeText(url);toast("Photo link copied.");}}catch(error){if(error.name!=="AbortError")toast("Could not share this photo link.");}
+ const active=!!(program?.rewardsEnabled&&program?.funded);
+ const encouragement=active
+  ?"Share it with more friends and family. Each genuine, eligible view can earn you KSh 1 while rewards are active and funded."
+  :"Share it with friends and family to reach more people. Cash rewards are paused; eligible views can earn KSh 1 when the programme is active and funded.";
+ const shareText=(photo.caption?photo.caption+" — ":"")+"See my photo on Casual Jobs Kenya. "+encouragement;
+ try{
+  if(navigator.share){
+   await navigator.share({title:"My photo on Casual Jobs Kenya",text:shareText,url});
+   toast("Thanks for sharing! Keep reaching more friends and family with your photo.");
+  }else if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(url);
+   toast("Photo link copied. Share it with more friends and family to get genuine views.");
+  }else{
+   window.prompt("Copy this photo link and share it with friends and family:",url);
+  }
+ }catch(error){if(error.name!=="AbortError")toast("Could not share this photo link.");}
 }
 function bind(){
  $("authForm").addEventListener("submit",handleAuth);document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.mode;renderAuth();setMsg("authMessage","");}));
@@ -191,6 +226,12 @@ function bind(){
  $("photoForm").addEventListener("submit",submitPhoto);$("payoutForm").addEventListener("submit",requestPayout);
  $("signOutButton").addEventListener("click",async()=>{await db.auth.signOut();session=null;updateAuthUI();toast("You have signed out.");});
  $("photoGallery").addEventListener("click",e=>{const b=e.target.closest("[data-share-photo]");if(b)sharePhoto(b.dataset.sharePhoto);});
+ $("myPhotos").addEventListener("click",e=>{
+  const b=e.target.closest("[data-share-owned]");
+  if(!b)return;
+  const photo=(dashboard?.photos||[]).find(p=>p.id===b.dataset.shareOwned);
+  sharePhoto(b.dataset.shareOwned,photo);
+ });
  document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){for(const t of activeTimers.values())clearTimeout(t);activeTimers.clear();}
   else loadFeed().catch(error=>setMsg("galleryMessage",error.message));
