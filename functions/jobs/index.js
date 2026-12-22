@@ -86,7 +86,6 @@ function jobWorkLocation(job) {
   return /^kenya$/i.test(location.trim()) ? "Kenya (specific town not stated)" : location;
 }
 function renderListing(job) {
-  const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const detail = job.summary || "Read the job responsibilities and requirements.";
   const countryCode = String(job.country_code || "KE").toLowerCase();
   const countryName = job.country_name || countryCode.toUpperCase();
@@ -98,6 +97,7 @@ function renderListing(job) {
   const originalDate = formatDate(job.source_posted_at);
   const sourceLabel = String(job.advertiser || "").trim();
   const isCreatorProgramme = String(job.source_type || "").toLowerCase() === "manual" && String(job.listing_owner_type || "").toLowerCase() === "publisher" && String(job.company || "").trim().toLowerCase() === "casual jobs kenya";
+  const url = isCreatorProgramme ? SITE_URL + "/earn-with-photos/" : SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
@@ -124,7 +124,7 @@ function renderListing(job) {
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
     '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>' + (originalDate ? 'Originally published ' + escapeHtml(originalDate) + ' · ' : '') + 'Added ' + escapeHtml(formatDate(job.created_at)) + ' · checked ' + escapeHtml(updated) + '</span></div>' +
-    '<a class="details-link" href="' + escapeHtml(url) + '">View responsibilities, requirements and application details →</a>' +
+    '<a class="details-link" href="' + escapeHtml(url) + '">' + (isCreatorProgramme ? 'See how to earn and join →' : 'View responsibilities, requirements and application details →') + '</a>' +
     '</div></article>';
 }
 
@@ -182,6 +182,7 @@ function renderPage(jobs, pagination) {
   const canonical = pageNumber > 1 ? SITE_URL + "/jobs/?page=" + pageNumber : SITE_URL + "/jobs/";
   const schema = itemListSchema(jobs, pageNumber, totalJobs, pageSize, canonical);
   const keywordLinks = '<nav class="browse" aria-label="Popular Kenya job searches"><strong>Popular job searches in Kenya</strong><div class="category-links"><a href="/ke/">Latest jobs in Kenya</a><a href="/jobs-in-nairobi/">Jobs in Nairobi</a></div></nav>';
+  const creatorEarningsBanner = '<a href="/earn-with-photos/" class="creator-earnings-infeed-ad" aria-label="Earn money from photos and videos" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border-radius:18px;background:linear-gradient(115deg,#142820,#244936);color:#fff;text-decoration:none;box-shadow:0 12px 28px rgba(20,40,32,.14)"><span style="display:grid;gap:4px;min-width:200px;flex:1"><span style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d0f486">CREATOR EARNINGS · FREE TO JOIN</span><strong style="font-size:clamp(18px,2.6vw,25px);line-height:1.2">Earn KSh 1 per eligible view.</strong><span style="font-size:13px;line-height:1.55;color:#e1ece2">Upload original photos and videos. Get rewarded for genuine qualifying views while the programme is funded.</span></span><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:#d0f486;color:#173222;font-size:13px;font-weight:900;white-space:nowrap">Start earning →</span></a>';
   const paginationLinks = '<nav class="pagination" aria-label="Job listing pages">' +
     (pageNumber > 1 ? '<a rel="prev" href="/jobs/' + (pageNumber - 1 > 1 ? '?page=' + (pageNumber - 1) : '') + '">← Previous</a>' : '<span aria-disabled="true">← Previous</span>') +
     '<span class="pagination-status">Page ' + pageNumber + ' of ' + totalPages + ' · ' + totalJobs + ' jobs</span>' +
@@ -211,7 +212,7 @@ function renderPage(jobs, pagination) {
     '<section class="hero"><div class="eyebrow">KENYA-FIRST · CURRENT VACANCIES ACROSS MARKETS</div><h1>Latest jobs in Kenya and worldwide</h1>' +
     '<p>Browse jobs in Kenya today, including the latest vacancies in Nairobi and across the counties. Every listing shows its actual location and country, with international opportunities kept in their own market feeds.</p>' +
     '<span class="count">' + jobs.length + ' published ' + (jobs.length === 1 ? 'opportunity' : 'opportunities') + '</span></section>' +
-    keywordLinks +
+    keywordLinks + creatorEarningsBanner +
     (jobs.length ? '<nav class="browse" aria-label="Browse jobs by category"><strong>Browse by job category</strong><div class="category-links">' + categoryLinks + '</div></nav>' +
       pinnedSection + categorySections + paginationLinks +
       '<div class="note"><strong>Before you apply:</strong> Review the full job details and confirm any information shown as not yet supplied by the employer. Applying through Casual Jobs is free. Never pay a recruitment fee, interview fee or job-placement fee.</div>'
