@@ -1,6 +1,12 @@
 name: Earn Money page SEO health check
 
 on:
+  push:
+    paths:
+      - "earn-with-photos/**"
+      - "functions/sitemap.xml.js"
+      - "sitemap.xml"
+      - ".github/workflows/earn-page-seo-check.yml"
   schedule:
     - cron: "15 2 * * *"
   workflow_dispatch:
