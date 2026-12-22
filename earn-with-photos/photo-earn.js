@@ -112,7 +112,7 @@ function scheduleCreatorVideoView(videoElement){
  if(!id||!video||recordedVideoViews.has(id)||videoElement.paused||document.visibilityState!=="visible"||videoElement.dataset.inView!=="true"||activeVideoTimers.has(id))return;
  const timer=setTimeout(()=>{
   activeVideoTimers.delete(id);
-  if(document.visibilityState==="visible"&&videoElement.dataset.inView==="true"&&!videoElement.paused)recordCreatorVideoView(video);
+  if(document.visibilityState==="visible"&&videoElement.dataset.inView==="true"&&!videoElement.paused&&!videoElement.seeking&&videoElement.readyState>=2)recordCreatorVideoView(video);
  },10000);
  activeVideoTimers.set(id,timer);
 }
@@ -133,7 +133,10 @@ function initVideoViewTracking(){
   }
  },{threshold:[.7]});
  document.querySelectorAll("video[data-video-id]").forEach(video=>{
-  video.addEventListener("play",()=>scheduleCreatorVideoView(video));
+  video.addEventListener("playing",()=>scheduleCreatorVideoView(video));
+  video.addEventListener("canplay",()=>scheduleCreatorVideoView(video));
+  video.addEventListener("waiting",()=>clearCreatorVideoTimer(video.dataset.videoId));
+  video.addEventListener("stalled",()=>clearCreatorVideoTimer(video.dataset.videoId));
   video.addEventListener("pause",()=>clearCreatorVideoTimer(video.dataset.videoId));
   video.addEventListener("ended",()=>clearCreatorVideoTimer(video.dataset.videoId));
   videoObserver.observe(video);
