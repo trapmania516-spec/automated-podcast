@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d22">
-  <title>Earn from Photos and Videos | Get Paid for Genuine Views | Casual Jobs Kenya</title>
-  <meta name="description" content="Share original photos and short videos, build an audience and earn KSh 1 for each verified eligible view while creator rewards are funded. Free to join.">
+  <title>Earn from Photos and Videos | 18+ Creators Welcome | Casual Jobs Kenya</title>
+  <meta name="description" content="Upload and monetize original photos and videos on Casual Jobs Kenya. General and age-gated 18+ creator categories, subject to review and compliance checks.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://casualjobskenya.co.ke/earn-with-photos/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
         <h1>Your photos.<br><em>Your videos.</em><br>Earn from genuine views.</h1>
         <p>Share original photos and short videos, reach friends and family, and earn KSh 1 for every verified eligible view while creator rewards are active and funded.</p>
         <div class="hero-actions"><a class="button button-lime" href="#creator-area">Start creating <span>→</span></a><a class="hero-text-link" href="#how-it-works">See how it works</a></div>
-        <div class="hero-points"><span><i>✓</i> Photos and videos</span><span><i>✓</i> Free to join</span><span><i>✓</i> M-Pesa payouts</span></div>
+        <div class="hero-points"><span><i>✓</i> Photos and videos</span><span><i>✓</i> 18+ adult creators welcome</span><span><i>✓</i> Free to join</span><span><i>✓</i> M-Pesa payouts</span></div>
       </div>
       <div class="hero-showcase" aria-label="Photo creator earnings example">
         <div class="showcase-orbit orbit-one"></div><div class="showcase-orbit orbit-two"></div>
@@ -46,6 +46,11 @@
         <div class="showcase-card showcase-front"><span class="showcase-label">POTENTIAL REWARD</span><strong>KSh 1</strong><small>per verified eligible view</small><div class="showcase-divider"></div><div class="showcase-mini-row"><span>100 eligible views</span><b>KSh 100</b></div><div class="showcase-mini-row"><span>1,000 eligible views</span><b>KSh 1,000</b></div></div>
         <div class="showcase-sticker">CREATE<br> & SHARE</div>
       </div>
+    </section>
+
+    <section class="adult-creator-notice" aria-label="18 plus creator content policy">
+      <span class="adult-notice-badge">18+</span>
+      <div><strong>Adult content creators are welcome</strong><p>Creators may submit lawful 18+ photos and videos in the adult category. Adult uploads remain private until a reviewer confirms every person shown is an adult, consent evidence is retained, and any required content-classification and distribution approvals are in place. The public 18+ gallery is age-gated.</p></div>
     </section>
 
     <section class="programme-strip" aria-live="polite">
@@ -89,8 +94,10 @@
           <form id="photoForm" class="form-stack">
             <label class="photo-drop" for="photoFile"><span class="drop-icon">↥</span><strong id="photoFileName">Choose a photo</strong><small>JPG, PNG or WebP · optimized to WebP · up to 2 MB</small><input id="photoFile" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
             <div id="photoPreviewWrap" class="photo-preview-wrap" hidden><img id="photoPreview" alt="Your selected photo preview"><button id="removePhoto" class="remove-photo" type="button">Remove photo</button></div>
+            <label>Content category<select id="photoContentRating"><option value="general">General audience</option><option value="adult_18">18+ adult content</option></select></label>
+            <label id="photoAdultDeclaration" class="check-row adult-declaration" hidden><input id="photoAdultRights" type="checkbox"><span>I am at least 18. Everyone in this image is at least 18 and has given explicit consent to its creation and publication. I can provide supporting age and consent evidence.</span></label>
             <label>Caption <span class="optional-label">Optional</span><textarea id="photoCaption" name="caption" maxlength="240" rows="2" placeholder="Tell people a little about your photo…"></textarea><small class="field-help"><span id="captionLength">0</span>/240 characters</small></label>
-            <label class="check-row"><input id="photoRights" type="checkbox" required><span>I own this photo or have permission to share it. It does not contain unlawful, sexual, hateful or misleading content.</span></label>
+            <label class="check-row"><input id="photoRights" type="checkbox" required><span>I own this photo or have permission to share it. It contains no minors, non-consensual imagery, coercion, hidden-camera material or unlawful content.</span></label>
             <button id="uploadButton" class="button button-dark full-button" type="submit" disabled>Sign in to submit photos <span>→</span></button>
             <p id="uploadMessage" class="form-message" role="status" aria-live="polite"></p>
           </form>
@@ -109,8 +116,10 @@
             <label>Video title<input id="videoTitle" type="text" maxlength="120" minlength="3" required placeholder="Give your video a clear title"></label>
             <label class="photo-drop video-drop" for="videoFile"><span class="drop-icon">▶</span><strong id="videoFileName">Choose a video</strong><small>MP4 or WebM · up to 40 MB · 60 seconds maximum</small><input id="videoFile" name="video" type="file" accept="video/mp4,video/webm" required></label>
             <div id="videoPreviewWrap" class="video-preview-wrap" hidden><video id="videoPreview" controls playsinline preload="metadata"></video><button id="removeVideo" class="remove-photo" type="button">Remove video</button><small id="videoDurationNote" class="field-help"></small></div>
+            <label>Content category<select id="videoContentRating"><option value="general">General audience</option><option value="adult_18">18+ adult content</option></select></label>
+            <label id="videoAdultDeclaration" class="check-row adult-declaration" hidden><input id="videoAdultRights" type="checkbox"><span>I am at least 18. Everyone in this video is at least 18 and has given explicit consent to its creation and publication. I can provide supporting age and consent evidence.</span></label>
             <label>Caption <span class="optional-label">Optional</span><textarea id="videoCaption" maxlength="240" rows="2" placeholder="Tell people a little about your video…"></textarea><small class="field-help"><span id="videoCaptionLength">0</span>/240 characters</small></label>
-            <label class="check-row"><input id="videoRights" type="checkbox" required><span>I own this video or have permission to share it. It does not contain unlawful, sexual, hateful or misleading content.</span></label>
+            <label class="check-row"><input id="videoRights" type="checkbox" required><span>I own this video or have permission to share it. It contains no minors, non-consensual imagery, coercion, hidden-camera material or unlawful content.</span></label>
             <button id="uploadVideoButton" class="button button-dark full-button" type="submit" disabled>Sign in to submit videos <span>→</span></button>
             <p id="videoUploadMessage" class="form-message" role="status" aria-live="polite"></p>
           </form>
@@ -160,6 +169,19 @@
       <p id="videoGalleryMessage" class="form-message" role="status" aria-live="polite"></p>
     </section>
 
+    <section id="adult-gallery" class="gallery-section adult-gallery-section">
+      <div class="gallery-head"><div><span class="eyebrow dark-eyebrow">RESTRICTED CREATOR GALLERY</span><h2>18+ adult creator gallery</h2><p>Adult-rated photos and videos are hidden from the general gallery. Continue only if you are at least 18 years old.</p></div><span class="gallery-count">18+ only</span></div>
+      <div class="adult-gallery-gate">
+        <div><strong>Adults only</strong><p>By continuing, you confirm that you are 18 or older. This age confirmation is an access warning, not government ID verification.</p></div>
+        <button id="adultAccessButton" class="button button-dark" type="button">I am 18 or older — continue</button>
+      </div>
+      <p id="adultGalleryMessage" class="form-message" role="status" aria-live="polite"></p>
+      <div id="adultContentGallery" hidden>
+        <section class="adult-gallery-subsection"><div class="gallery-head"><div><h3>18+ videos</h3></div><span id="adultVideoGalleryCount" class="gallery-count">0 videos</span></div><div id="adultCreatorVideoGallery" class="creator-video-gallery"></div></section>
+        <section class="adult-gallery-subsection"><div class="gallery-head"><div><h3>18+ photos</h3></div><span id="adultPhotoGalleryCount" class="gallery-count">0 photos</span></div><div id="adultPhotoGallery" class="photo-gallery"></div></section>
+      </div>
+    </section>
+
     <section id="photo-gallery" class="gallery-section">
       <div class="gallery-head"><div><span class="eyebrow dark-eyebrow">COMMUNITY GALLERY</span><h2>Photos shared by creators</h2><p>Discover the latest approved community photos. Share a photo with someone who may enjoy it.</p></div><span id="galleryCount" class="gallery-count">Loading…</span></div>
       <div id="photoGallery" class="photo-gallery"><div class="gallery-loading">Loading approved photos…</div></div>
@@ -168,7 +190,7 @@
     </section>
 
     <section class="rules-section">
-      <div><span class="eyebrow dark-eyebrow">KEEP IT FAIR</span><h2>Real photos. Real people. Fair views.</h2><p>Only approved photos and videos appear publicly. Photo views must stay visible for at least 10 seconds; video views must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not earn rewards. Do not buy views, use bots or fake-view groups.</p></div>
+      <div><span class="eyebrow dark-eyebrow">KEEP IT FAIR</span><h2>Real photos. Real people. Fair views.</h2><p>Only approved photos and videos appear publicly. Adult-rated content is separated into an age-gated gallery and cannot be published until an admin has confirmed adult ages, consent evidence and required legal approvals. Photo views must stay visible for at least 10 seconds; video views must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not earn rewards. Do not buy views, use bots or fake-view groups.</p></div>
       <div class="rules-note"><strong>Important</strong><p>Creator rewards depend on available programme funding. Views received while rewards are paused are not paid later. Photos and videos earn from the same KSh 1-per-eligible-view pool. Withdrawals are reviewed and sent manually to M-Pesa during the launch period.</p></div>
     </section>
   </main>
