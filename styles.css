@@ -452,7 +452,7 @@ body.featured-video-modal-open{overflow:hidden}
 
 
 /* AI Money Classroom conversion banner */
-.featured-video-banner.ai-classroom-promo{
+.featured-video-banner.earn-money-promo{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(230px,290px);
   align-items:center;
@@ -470,29 +470,29 @@ body.featured-video-modal-open{overflow:hidden}
     linear-gradient(118deg,#10251c 0%,#1b3b2a 58%,#142820 100%);
   box-shadow:0 22px 48px rgba(20,40,32,.16);
 }
-.ai-classroom-promo-copy{position:relative;z-index:2;max-width:740px}
-.ai-classroom-promo .featured-video-kicker{color:#d0f486}
-.ai-classroom-promo h2{
+.earn-money-promo-copy{position:relative;z-index:2;max-width:740px}
+.earn-money-promo .featured-video-kicker{color:#d0f486}
+.earn-money-promo h2{
   max-width:700px;
   margin:13px 0 10px;
   color:#fff;
   font:800 clamp(27px,3.4vw,40px)/1.1 Manrope,sans-serif;
   letter-spacing:-.052em;
 }
-.ai-classroom-promo p{
+.earn-money-promo p{
   max-width:680px;
   margin:0;
   color:#d1ddd2;
   font-size:14px;
   line-height:1.72;
 }
-.ai-classroom-promo-topics{
+.earn-money-promo-topics{
   display:flex;
   flex-wrap:wrap;
   gap:8px;
   margin:17px 0 21px;
 }
-.ai-classroom-promo-topics span{
+.earn-money-promo-topics span{
   display:inline-flex;
   align-items:center;
   min-height:27px;
@@ -505,8 +505,8 @@ body.featured-video-modal-open{overflow:hidden}
   font-weight:700;
   letter-spacing:.01em;
 }
-.ai-classroom-promo-cta{min-height:51px;padding:10px 17px;border-radius:11px}
-.ai-classroom-promo-visual{
+.earn-money-promo-cta{min-height:51px;padding:10px 17px;border-radius:11px}
+.earn-money-promo-visual{
   position:relative;
   z-index:1;
   display:grid;
@@ -514,7 +514,7 @@ body.featured-video-modal-open{overflow:hidden}
   min-height:205px;
   isolation:isolate;
 }
-.ai-classroom-promo-halo{
+.earn-money-promo-halo{
   position:absolute;
   z-index:-1;
   width:220px;
@@ -523,7 +523,7 @@ body.featured-video-modal-open{overflow:hidden}
   border-radius:50%;
   box-shadow:0 0 0 17px rgba(201,244,106,.035),0 0 0 37px rgba(201,244,106,.025);
 }
-.ai-classroom-promo-screen{
+.earn-money-promo-screen{
   position:relative;
   display:flex;
   flex-direction:column;
@@ -540,13 +540,13 @@ body.featured-video-modal-open{overflow:hidden}
   transform:rotate(3deg);
   text-align:center;
 }
-.ai-classroom-screen-label{
+.earn-money-screen-label{
   color:#d7e4d5;
   font-size:8px;
   font-weight:800;
   letter-spacing:.17em;
 }
-.ai-classroom-promo-play{
+.earn-money-promo-play{
   display:grid;
   place-items:center;
   width:48px;
@@ -560,25 +560,25 @@ body.featured-video-modal-open{overflow:hidden}
   box-shadow:0 0 0 8px rgba(201,244,106,.1),0 8px 22px rgba(0,0,0,.2);
   font-size:15px;
 }
-.ai-classroom-promo-screen strong{
+.earn-money-promo-screen strong{
   color:#fff;
   font:800 20px/1 Manrope,sans-serif;
   letter-spacing:-.04em;
 }
-.ai-classroom-screen-title{
+.earn-money-screen-title{
   margin-top:4px;
   color:#c9f46a;
   font:800 12px/1.2 Manrope,sans-serif;
   letter-spacing:.2em;
 }
-.ai-classroom-screen-footer{
+.earn-money-screen-footer{
   margin-top:12px;
   color:#c7d5c7;
   font-size:8px;
   font-weight:800;
   letter-spacing:.19em;
 }
-.ai-classroom-promo-sticker{
+.earn-money-promo-sticker{
   position:absolute;
   right:-5px;
   bottom:12px;
@@ -593,20 +593,20 @@ body.featured-video-modal-open{overflow:hidden}
   letter-spacing:.1em;
   transform:rotate(-5deg);
 }
-.ai-classroom-promo-cta:focus-visible{
+.earn-money-promo-cta:focus-visible{
   outline:3px solid #fff;
   outline-offset:4px;
 }
 @media(max-width:900px){
-  .featured-video-banner.ai-classroom-promo{
+  .featured-video-banner.earn-money-promo{
     grid-template-columns:minmax(0,1fr) 220px;
     gap:20px;
     padding:28px;
   }
-  .ai-classroom-promo-screen{width:205px}
+  .earn-money-promo-screen{width:205px}
 }
 @media(max-width:760px){
-  .featured-video-banner.ai-classroom-promo{
+  .featured-video-banner.earn-money-promo{
     display:grid;
     grid-template-columns:minmax(0,1fr);
     gap:10px;
@@ -614,33 +614,33 @@ body.featured-video-modal-open{overflow:hidden}
     padding:23px 21px 20px;
     border-radius:18px;
   }
-  .ai-classroom-promo h2{font-size:26px;max-width:100%}
-  .ai-classroom-promo p{font-size:13px;line-height:1.65}
-  .ai-classroom-promo-topics{margin:14px 0 17px;gap:7px}
-  .ai-classroom-promo-topics span{font-size:9px;padding:5px 9px}
-  .ai-classroom-promo-visual{min-height:169px;margin-top:3px}
-  .ai-classroom-promo-screen{width:210px;min-height:152px}
-  .ai-classroom-promo-play{width:39px;height:39px;margin:8px 0 6px}
-  .ai-classroom-promo-screen strong{font-size:18px}
-  .ai-classroom-promo-sticker{right:calc(50% - 116px);bottom:2px}
-  .ai-classroom-promo-cta{width:100%;justify-content:center}
+  .earn-money-promo h2{font-size:26px;max-width:100%}
+  .earn-money-promo p{font-size:13px;line-height:1.65}
+  .earn-money-promo-topics{margin:14px 0 17px;gap:7px}
+  .earn-money-promo-topics span{font-size:9px;padding:5px 9px}
+  .earn-money-promo-visual{min-height:169px;margin-top:3px}
+  .earn-money-promo-screen{width:210px;min-height:152px}
+  .earn-money-promo-play{width:39px;height:39px;margin:8px 0 6px}
+  .earn-money-promo-screen strong{font-size:18px}
+  .earn-money-promo-sticker{right:calc(50% - 116px);bottom:2px}
+  .earn-money-promo-cta{width:100%;justify-content:center}
 }
 
 
 
 /* Clearer AI Money Classroom messaging and application-page promotion */
-.ai-classroom-promo .ai-classroom-promo-copy{max-width:720px}
-.ai-classroom-promo h2{max-width:680px;line-height:1.14;letter-spacing:-.045em}
-.ai-classroom-promo .ai-classroom-highlight{display:block;color:#d0f486}
-.ai-classroom-promo .ai-classroom-promo-lead{
+.earn-money-promo .earn-money-promo-copy{max-width:720px}
+.earn-money-promo h2{max-width:680px;line-height:1.14;letter-spacing:-.045em}
+.earn-money-promo .earn-money-highlight{display:block;color:#d0f486}
+.earn-money-promo .earn-money-promo-lead{
   margin:0 0 8px;
   color:#f3f8ec;
   font-size:15px;
   line-height:1.5;
   font-weight:800;
 }
-.ai-classroom-promo .ai-classroom-promo-lead+p{margin-top:0;max-width:650px}
-.ai-application-classroom-banner{
+.earn-money-promo .earn-money-promo-lead+p{margin-top:0;max-width:650px}
+.earn-money-application-banner{
   display:grid;
   grid-template-columns:46px minmax(0,1fr) auto;
   align-items:center;
@@ -654,7 +654,7 @@ body.featured-video-modal-open{overflow:hidden}
     linear-gradient(112deg,#12291e 0%,#21442d 58%,#162d22 100%);
   box-shadow:0 12px 28px rgba(20,40,32,.10);
 }
-.ai-application-classroom-icon{
+.earn-money-application-icon{
   display:grid;
   place-items:center;
   width:46px;
@@ -665,8 +665,8 @@ body.featured-video-modal-open{overflow:hidden}
   color:#d0f486;
   font-size:25px;
 }
-.ai-application-classroom-copy{min-width:0}
-.ai-application-classroom-label{
+.earn-money-application-copy{min-width:0}
+.earn-money-application-label{
   display:block;
   margin:0 0 5px;
   color:#d0f486;
@@ -675,20 +675,20 @@ body.featured-video-modal-open{overflow:hidden}
   font-weight:900;
   letter-spacing:.14em;
 }
-.ai-application-classroom-copy h2{
+.earn-money-application-copy h2{
   margin:0 0 5px;
   color:#fff;
   font:800 19px/1.25 Manrope,sans-serif;
   letter-spacing:-.025em;
 }
-.ai-application-classroom-copy p{
+.earn-money-application-copy p{
   max-width:650px;
   margin:0;
   color:#d8e4d8;
   font-size:11px;
   line-height:1.6;
 }
-.ai-application-classroom-cta{
+.earn-money-application-cta{
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -705,18 +705,20 @@ body.featured-video-modal-open{overflow:hidden}
   white-space:nowrap;
   transition:transform .18s ease,background .18s ease;
 }
-.ai-application-classroom-cta:hover{transform:translateY(-1px);background:#def9a2}
-.ai-application-classroom-cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.earn-money-application-cta:hover{transform:translateY(-1px);background:#def9a2}
+.earn-money-application-cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:760px){
-  .ai-classroom-promo .ai-classroom-promo-lead{font-size:14px}
-  .ai-application-classroom-banner{
+  .earn-money-promo .earn-money-promo-lead{font-size:14px}
+  .earn-money-application-banner{
     grid-template-columns:38px minmax(0,1fr);
     gap:10px 12px;
     padding:15px;
     margin-bottom:16px;
   }
-  .ai-application-classroom-icon{width:38px;height:38px;border-radius:10px;font-size:21px}
-  .ai-application-classroom-copy h2{font-size:16px;line-height:1.3}
-  .ai-application-classroom-copy p{font-size:10px;line-height:1.55}
-  .ai-application-classroom-cta{grid-column:2;justify-self:start;min-height:40px;padding:0 12px;font-size:10px}
+  .earn-money-application-icon{width:38px;height:38px;border-radius:10px;font-size:21px}
+  .earn-money-application-copy h2{font-size:16px;line-height:1.3}
+  .earn-money-application-copy p{font-size:10px;line-height:1.55}
+  .earn-money-application-cta{grid-column:2;justify-self:start;min-height:40px;padding:0 12px;font-size:10px}
 }
+
+.pinned-job-badge{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid #d8e6bd;border-radius:999px;padding:2px 7px;background:#f2f8e8;color:#496c25;font:800 9px/1.25 "DM Sans",Arial,sans-serif}
