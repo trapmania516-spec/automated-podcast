@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/earn-with-photos/photo-earn.css?v=photo-earn-20261219-1">
+  <link rel="stylesheet" href="/earn-with-photos/photo-earn.css?v=photo-earn-layout-share-20261222-1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/config.js"></script>
-  <script defer src="/earn-with-photos/photo-earn.js?v=photo-earn-20261219-1"></script>
+  <script defer src="/earn-with-photos/photo-earn.js?v=photo-earn-layout-share-20261222-1"></script>
 </head>
 <body>
   <header class="photo-topbar">
@@ -94,6 +94,14 @@
             <button id="uploadButton" class="button button-dark full-button" type="submit" disabled>Sign in to submit photos <span>→</span></button>
             <p id="uploadMessage" class="form-message" role="status" aria-live="polite"></p>
           </form>
+          <div id="sharePrompt" class="share-prompt" hidden aria-live="polite">
+            <span class="share-prompt-icon" aria-hidden="true">↗</span>
+            <div class="share-prompt-copy">
+              <strong>Your next step: reach more people.</strong>
+              <p id="sharePromptMessage">Your photo is waiting for review. Once approved, share it with friends and family to reach more genuine viewers.</p>
+            </div>
+            <a class="share-prompt-link" href="#my-earnings">Go to my photos <span aria-hidden="true">→</span></a>
+          </div>
         </section>
       </div>
     </section>
