@@ -447,8 +447,8 @@ jobs:
           for asset in ['href="/styles.css?v=', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
-          assert '<h2>Learn how to make money <span class="ai-classroom-highlight">using AI</span></h2>' in homepage
-          assert 'href="/ai-videos/"' in homepage and "FREE AI TUTORIALS" in homepage
+          assert '<h2>Earn from your photos and <span class="earn-money-highlight">videos</span></h2>' in homepage
+          assert 'href="/earn-with-photos/"' in homepage and "CREATOR EARNINGS" in homepage
           assert 'id="featuredVideoModal"' not in homepage, "Homepage AI banner must link to the video library, not open a single-video modal"
 
           with open("robots.txt", encoding="utf-8") as handle:
