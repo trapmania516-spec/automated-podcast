@@ -28,16 +28,16 @@ function salary(job, country) {
   return "Up to " + amount(job.salary_max);
 }
 function renderJob(job, country) {
-  const url = "/jobs/" + encodeURIComponent(job.id);
-  const image = safeImage(job.image_url);
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
+  const sourceType = String(job.source_type || "").toLowerCase();
+  const isCreatorProgramme = sourceType === "manual" && job.source_verified === true && owner === "publisher" && company.toLowerCase() === "casual jobs kenya";
+  const url = isCreatorProgramme ? "/earn-with-photos/" : "/jobs/" + encodeURIComponent(job.id);
+  const image = safeImage(job.image_url);
   const advertiser = String(job.advertiser || "").trim();
   const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
-  const sourceType = String(job.source_type || "").toLowerCase();
-  const isCreatorProgramme = sourceType === "manual" && job.source_verified === true && owner === "publisher" && company.toLowerCase() === "casual jobs kenya";
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
   const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const verified = !ownerConfirmedManual && Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
@@ -82,7 +82,7 @@ function renderJob(job, country) {
     (advertiser && !isCreatorProgramme ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
     '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
-    '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
+    '<a class="details-link" href="' + url + '">' + (isCreatorProgramme ? 'See how to earn and join →' : 'View responsibilities, requirements and application details →') + '</a></div></article>';
 }
 function jsonLd(country, jobs, canonical, totalCount) {
   // Country pages are job-list pages. Google requires JobPosting markup only
@@ -284,7 +284,11 @@ export async function onRequestCountry(context, requestedCode) {
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
     const visibleJobs = jobs;
     const renderedCountryJobs = visibleJobs.map(job=>renderJob(job,country));
-    const listHtml = jobs.length ? renderedCountryJobs.join("") :
+    const creatorInFeedAd = '<a href="/earn-with-photos/" class="creator-earnings-infeed-ad" aria-label="Earn money from photos and videos" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border-radius:18px;background:linear-gradient(115deg,#142820,#244936);color:#fff;text-decoration:none;box-shadow:0 12px 28px rgba(20,40,32,.14)"><span style="display:grid;gap:4px;min-width:200px;flex:1"><span style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d0f486">CREATOR EARNINGS · FREE TO JOIN</span><strong style="font-size:clamp(18px,2.6vw,25px);line-height:1.2">Earn KSh 1 per eligible view.</strong><span style="font-size:13px;line-height:1.55;color:#e1ece2">Upload original photos and videos. Get rewarded for genuine qualifying views while the programme is funded.</span></span><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:#d0f486;color:#173222;font-size:13px;font-weight:900;white-space:nowrap">Start earning →</span></a>';
+    const countryJobCards = renderedCountryJobs.length > 8
+      ? renderedCountryJobs.slice(0,8).join("") + creatorInFeedAd + renderedCountryJobs.slice(8).join("")
+      : renderedCountryJobs.join("");
+    const listHtml = jobs.length ? countryJobCards :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
