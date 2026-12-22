@@ -157,3 +157,6 @@ revoke all on function public.creator_video_record_eligible_view(uuid,text,uuid,
   from public, anon, authenticated;
 grant execute on function public.creator_video_record_eligible_view(uuid,text,uuid,date)
   to service_role;
+
+create index if not exists photo_wallet_ledger_video_view_idx
+  on public.photo_wallet_ledger(video_view_id) where video_view_id is not null;
