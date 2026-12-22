@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,is_premium,last_refreshed_at,expires_at,is_pinned";
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -56,6 +56,7 @@ function unconfirmedRecruiterWorkLocation(job) {
 }
 
 function salaryText(job) {
+  if (String(job.category || "").trim().toLowerCase() === "creator earnings") return "KSh 1 per eligible view while rewards are funded";
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
   const format = function (amount) {
     return new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Number(amount));
@@ -287,24 +288,28 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const category = job.category ? '<span class="tag">' + escapeHtml(job.category) + "</span>" : "";
   const employment = job.employment_type ? '<span class="tag">' + escapeHtml(job.employment_type) + "</span>" : "";
   const remote = job.is_remote ? '<span class="tag">Remote friendly</span>' : "";
+  const pinnedTag = job.is_pinned ? '<span class="tag">Pinned opportunity</span>' : "";
   const companyInfoText = String(job.company_info || "").replace(/Source:\s*[^.]+\.\s*/ig, "").replace(/Original(?: job)? listing:\s*https?:\/\/[^\s<>"']+/ig, "").replace(/\s{2,}/g, " ").trim();
   const companyInfo = companyInfoText
     ? '<section class="content-section"><h2>About the employer and role</h2><p>' + escapeHtml(companyInfoText) + "</p></section>"
     : "";
   const ownerTypeForDisplay = String(job.listing_owner_type || "unknown").toLowerCase();
+  const isCreatorProgramme = ownerTypeForDisplay === "publisher" && String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && String(job.company || "").trim().toLowerCase() === "casual jobs kenya";
   const advertiserName = String(job.advertiser || "").trim();
   const companyName = String(job.company || "Employer details not supplied").trim();
   const sameAdvertiser = advertiserName && companyName && advertiserName.toLowerCase() === companyName.toLowerCase();
   const namedSourceEntity = ownerTypeForDisplay === "recruiter" ? (advertiserName || companyName) : companyName;
   const sourceTypeForBadge = String(job.source_type || "").toLowerCase();
   const hasExternalSourceForBadge = /^https:\/\//i.test(String(job.source_url || ""));
-  const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
+  const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && (["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) || isCreatorProgramme);
   const traceableVerification = !ownerConfirmedManual && Boolean(job.source_verified && namedSourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(namedSourceEntity) && hasExternalSourceForBadge);
-  const verifiedBadge = ownerConfirmedManual
-    ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-    : traceableVerification
-      ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-      : "";
+  const verifiedBadge = isCreatorProgramme
+    ? '<span class="verified-badge" role="img" aria-label="Verified programme" title="First-party creator earnings programme operated by Casual Jobs Kenya"><span>Verified programme</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+    : ownerConfirmedManual
+      ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+      : traceableVerification
+        ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+        : "";
   const premiumBadge = job.is_premium ? '<span class="premium-badge" style="display:inline-flex;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   const ownerMarkup = ownerTypeForDisplay === "recruiter"
     ? '<p class="employer">Recruitment advertiser: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>" +
@@ -313,10 +318,18 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
       ? '<p class="employer">Government employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>"
       : ownerTypeForDisplay === "employer"
         ? '<p class="employer">Employer: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>" + (advertiserName && !sameAdvertiser ? '<p class="owner-note">Advertised by: ' + escapeHtml(advertiserName) + "</p>" : "")
+        : ownerTypeForDisplay === "publisher"
+        ? '<p class="employer">Programme provider: ' + escapeHtml(companyName) + " " + verifiedBadge + premiumBadge + "</p>"
         : '<p class="employer">Listing contact: ' + escapeHtml(advertiserName || companyName) + " " + verifiedBadge + premiumBadge + "</p>";
   const ownerConfirmedNairobi = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true &&
     ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) &&
     /^nairobi, kenya$/i.test(String(job.location || "").trim());
+  const noticeMarkup = isCreatorProgramme
+    ? '<div class="notice"><strong>Creator programme:</strong> KSh 1 is paid for each verified eligible view while rewards are enabled and funded. Earnings vary and are not a fixed salary or guaranteed income. Joining is free. <a href="/earn-with-photos/">Read the creator programme rules and join.</a></div>'
+    : '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. Information not supplied by the advertiser is marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer. <a href="/how-we-verify-jobs/">Read how employer and source verification works.</a></div>';
+  const applyActionMarkup = isCreatorProgramme
+    ? '<a class="button primary" href="/earn-with-photos/">Join the creator programme →</a>'
+    : '<a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a>';
   const displayLocation = ownerConfirmedNairobi
     ? "Nairobi, Kenya"
     : (unconfirmedRecruiterWorkLocation(job)
@@ -365,14 +378,14 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     (postedDateLabel(job.source_posted_at) ? '<span>Originally published: ' + escapeHtml(postedDateLabel(job.source_posted_at)) + "</span>" : "") +
     (postedDateLabel(job.created_at) ? '<span>Added to Casual Jobs: ' + escapeHtml(postedDateLabel(job.created_at)) + "</span>" : "") +
     (postedDateLabel(job.last_refreshed_at) ? '<span>Last source check: ' + escapeHtml(postedDateLabel(job.last_refreshed_at)) + "</span>" : "") + "</div>" +
-    '<div class="tags">' + category + employment + remote + "</div>" +
+    '<div class="tags">' + category + employment + remote + pinnedTag + "</div>" +
     '<p class="salary">' + salaryText(job) + "</p>" +
     '<p class="summary">' + escapeHtml(description) + "</p>" +
     '<section class="content-section"><h2>Responsibilities</h2>' + asList(job.responsibilities) + "</section>" +
     '<section class="content-section"><h2>Requirements</h2>' + asList(job.requirements) + "</section>" +
     companyInfo + relatedJobsHtml(relatedJobs, countryName, countryCode) +
-    '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. Information not supplied by the advertiser is marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer. <a href="/how-we-verify-jobs/">Read how employer and source verification works.</a></div>' +
-    '<div class="actions"><a class="button primary" href="/#apply/' + encodeURIComponent(job.id) + '">Apply for this job →</a><a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
+    noticeMarkup +
+    '<div class="actions">' + applyActionMarkup + '<a class="button secondary" href="/#jobs">Browse more jobs</a></div>' +
     "</div></article></main><footer>© " + new Date().getFullYear() + " Casual Jobs · Applying is free.</footer></body></html>";
 }
 
