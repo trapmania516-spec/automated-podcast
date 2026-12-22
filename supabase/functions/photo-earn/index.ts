@@ -366,7 +366,7 @@ async function finalizeCreatorVideoUpload(user: any, body: any, viewerId: string
     mime_type: mime,
     file_size: fileSize,
     duration_seconds: duration,
-    status: "pending",
+    status: "approved",
     terms_accepted_at: new Date().toISOString()
   }).select("id,title,caption,status,created_at").single();
   if (error) {
