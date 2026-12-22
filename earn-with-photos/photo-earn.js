@@ -247,13 +247,14 @@ async function chooseVideo(file){
   if(file.size>40*1024*1024)throw new Error("Choose a video no larger than 40 MB.");
   videoPreviewUrl=URL.createObjectURL(file);
   const player=$("videoPreview");
-  player.src=videoPreviewUrl;player.load();
-  const duration=await new Promise((resolve,reject)=>{
+  const durationPromise=new Promise((resolve,reject)=>{
    const onLoaded=()=>resolve(player.duration);
    const onError=()=>reject(new Error("This video could not be previewed. Choose another file."));
    player.addEventListener("loadedmetadata",onLoaded,{once:true});
    player.addEventListener("error",onError,{once:true});
   });
+  player.src=videoPreviewUrl;player.load();
+  const duration=await durationPromise;
   if(!Number.isFinite(duration)||duration<=0)throw new Error("The video duration could not be read.");
   if(duration>60)throw new Error("Videos must be 60 seconds or shorter.");
   selectedVideoFile=file;selectedVideoDuration=duration;
