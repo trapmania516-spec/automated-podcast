@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d22">
   <title>Earn Money from Photos &amp; Videos in Kenya | Casual Jobs Kenya</title>
-  <meta name="description" content="Post original photos instantly and earn KSh 1 per verified eligible view in Kenya. Free to join; rewards depend on programme funding.">
+  <meta name="description" content="Post original photos and short videos instantly and earn KSh 1 per verified eligible view in Kenya. Free to join; rewards depend on programme funding.">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
   <meta name="author" content="Casual Jobs Kenya">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_KE">
   <meta property="og:site_name" content="Casual Jobs Kenya">
   <meta property="og:title" content="Earn Money from Photos &amp; Videos in Kenya | Casual Jobs Kenya">
-  <meta property="og:description" content="Post original photos instantly and earn KSh 1 per verified eligible view in Kenya. Free to join; rewards depend on programme funding.">
+  <meta property="og:description" content="Post original photos and short videos instantly and earn KSh 1 per verified eligible view in Kenya. Free to join; rewards depend on programme funding.">
   <meta property="og:url" content="https://casualjobskenya.co.ke/earn-with-photos/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Earn Money from Photos &amp; Videos in Kenya">
-  <meta name="twitter:description" content="Post original photos instantly, share with friends and family, and earn KSh 1 per verified eligible view while rewards are funded.">
+  <meta name="twitter:description" content="Post original photos and short videos instantly, share with friends and family, and earn KSh 1 per verified eligible view while rewards are funded.">
   <link rel="canonical" href="https://casualjobskenya.co.ke/earn-with-photos/">
   <script type="application/ld+json">
   {
@@ -71,10 +71,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Are photos published immediately?",
+            "name": "Are photos and videos published immediately?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Photos are published automatically after a successful upload, so you can share them with friends and family immediately. Short videos are reviewed before publication."
+              "text": "Yes. Photos and short videos are published automatically after a successful upload, so you can share them with friends and family immediately."
             }
           },
           {
@@ -129,7 +129,7 @@
   <link rel="stylesheet" href="/earn-with-photos/photo-earn.css?v=creator-seo-20261222-3">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/config.js"></script>
-  <script defer src="/earn-with-photos/photo-earn.js?v=creator-auto-publish-20261222-1"></script>
+  <script defer src="/earn-with-photos/photo-earn.js?v=creator-all-media-autopublish-20261222-1"></script>
 </head>
 <body>
   <header class="photo-topbar">
@@ -177,7 +177,7 @@
     <section id="how-it-works" class="how-section">
       <div class="section-heading"><span class="eyebrow dark-eyebrow">SIMPLE STEPS</span><h2>How earning from photos and videos works</h2><p>No tricks. Share a photo or short video you have the right to use. Eligible views are tracked fairly.</p></div>
       <div class="steps-grid">
-        <article class="step-card"><span class="step-number">01</span><div class="step-icon">↥</div><h3>Upload a photo or video</h3><p>Photos are published immediately after upload. Short MP4/WebM videos are reviewed before publication. Only share content you own or have permission to publish.</p></article>
+        <article class="step-card"><span class="step-number">01</span><div class="step-icon">↥</div><h3>Upload a photo or video</h3><p>Photos and short MP4/WebM videos are published immediately after upload. Only share content you own or have permission to publish.</p></article>
         <article class="step-card"><span class="step-number">02</span><div class="step-icon">◉</div><h3>Get genuine views</h3><p>Photos must stay visible for 10 seconds. Videos must be actively playing and visible for 10 seconds to qualify.</p></article>
         <article class="step-card"><span class="step-number">03</span><div class="step-icon">KSh</div><h3>Build your balance</h3><p>Earn KSh 1 for each eligible unique view when the reward programme has funds available.</p></article>
         <article class="step-card"><span class="step-number">04</span><div class="step-icon">↗</div><h3>Request M-Pesa</h3><p>When your available balance reaches the minimum payout shown in your wallet, request a withdrawal to your Kenyan M-Pesa number.</p></article>
@@ -225,7 +225,7 @@
           </div>
         </section>
         <section id="upload-video" class="surface-card video-upload-card">
-          <div class="upload-card-head"><div><div class="card-kicker">VIDEO SUBMISSION</div><h3>Share a short video</h3><p class="muted">Upload an original MP4 or WebM clip. Videos are reviewed before publication.</p></div><span class="upload-icon">▶</span></div>
+          <div class="upload-card-head"><div><div class="card-kicker">VIDEO SUBMISSION</div><h3>Share a short video</h3><p class="muted">Upload an original MP4 or WebM clip. Your video is published immediately after upload.</p></div><span class="upload-icon">▶</span></div>
           <form id="videoForm" class="form-stack">
             <label>Video title<input id="videoTitle" type="text" maxlength="120" minlength="3" required placeholder="Give your video a clear title"></label>
             <label class="photo-drop video-drop" for="videoFile"><span class="drop-icon">▶</span><strong id="videoFileName">Choose a video</strong><small>MP4 or WebM · up to 40 MB · 60 seconds maximum</small><input id="videoFile" name="video" type="file" accept="video/mp4,video/webm" required></label>
@@ -237,7 +237,7 @@
           </form>
           <div id="videoSharePrompt" class="share-prompt" hidden aria-live="polite">
             <span class="share-prompt-icon" aria-hidden="true">↗</span>
-            <div class="share-prompt-copy"><strong>Your next step: reach more people.</strong><p id="videoSharePromptMessage">Your video is waiting for review. Once approved, share it with friends and family to reach more genuine viewers.</p></div>
+            <div class="share-prompt-copy"><strong>Your next step: reach more people.</strong><p id="videoSharePromptMessage">Your video is live! Share it with friends and family to reach more genuine viewers.</p></div>
             <a class="share-prompt-link" href="#my-earnings">Go to my videos <span aria-hidden="true">→</span></a>
           </div>
         </section>
@@ -258,7 +258,7 @@
           <div id="myPhotos" class="my-photos"><p class="empty-note">Sign in to see your photos.</p></div>
         </section>
         <section class="surface-card">
-          <div class="panel-heading"><div><h3>Your videos</h3><p class="muted">Pending videos are private and do not earn rewards until approved.</p></div></div>
+          <div class="panel-heading"><div><h3>Your videos</h3><p class="muted">New videos are published immediately after upload and can be shared with friends and family right away.</p></div></div>
           <div id="myVideos" class="my-videos"><p class="empty-note">Sign in to see your videos.</p></div>
         </section>
         <section class="surface-card payout-card">
@@ -295,7 +295,7 @@
         <p>Understand how eligible views, creator rewards and M-Pesa withdrawals work before you share your content.</p>
       </div>
       <div class="steps-grid">
-        <article class="step-card"><h3>Are photos published immediately?</h3><p>Yes. Photos are published automatically after a successful upload, so you can share them with friends and family immediately. Short videos are reviewed before publication.</p></article>
+        <article class="step-card"><h3>Are photos published immediately?</h3><p>Yes. Photos and short videos are published automatically after a successful upload, so you can share them with friends and family immediately.</p></article>
         <article class="step-card"><h3>How much can I earn per view?</h3><p>The programme reward is KSh 1 for each verified eligible unique view while creator rewards are active and funded. Earnings vary and are not guaranteed.</p></article>
         <article class="step-card"><h3>What makes a view eligible?</h3><p>A photo must remain visible for at least 10 seconds. A video must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not qualify.</p></article>
         <article class="step-card"><h3>Is it free to join?</h3><p>Yes. Creating a Casual Jobs account and joining the creator programme is free. Upload only original content you own or have permission to share.</p></article>
@@ -305,7 +305,7 @@
     </section>
 
     <section class="rules-section">
-      <div><span class="eyebrow dark-eyebrow">KEEP IT FAIR</span><h2>Real photos. Real people. Fair views.</h2><p>Photos are published immediately after upload, while short videos are reviewed before publication. Photo views must stay visible for at least 10 seconds; video views must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not earn rewards. Do not buy views, use bots or fake-view groups.</p></div>
+      <div><span class="eyebrow dark-eyebrow">KEEP IT FAIR</span><h2>Real photos. Real people. Fair views.</h2><p>Photos and short videos are published immediately after upload. Photo views must stay visible for at least 10 seconds; video views must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not earn rewards. Do not buy views, use bots or fake-view groups.</p></div>
       <div class="rules-note"><strong>Important</strong><p>Creator rewards depend on available programme funding. Views received while rewards are paused are not paid later. Photos and videos earn from the same KSh 1-per-eligible-view pool. Withdrawals are reviewed and sent manually to M-Pesa during the launch period.</p></div>
     </section>
   </main>
