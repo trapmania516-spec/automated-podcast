@@ -140,10 +140,18 @@
     .photo-admin-actions button{min-height:32px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:10px;font-weight:800;cursor:pointer}
     .photo-admin-actions button[data-photo-status="approved"],.photo-admin-actions button[data-payout-status="paid"]{background:#e9f5e7;color:#287244;border-color:#d4e9d1}
     .photo-admin-actions button[data-photo-status="rejected"],.photo-admin-actions button[data-payout-status="rejected"]{background:#fff0ed;color:#a23b34;border-color:#f1d8d3}
+    .creator-video-earn-review .table-wrap table{min-width:850px}
+    .creator-video-admin-preview{display:block;width:190px;max-width:100%;aspect-ratio:16/9;object-fit:contain;background:#101910;border-radius:9px}
+    .creator-video-review-title{display:block;font-weight:800;max-width:260px;overflow-wrap:anywhere}
+    .creator-video-review-meta{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+    .creator-video-review-actions{display:grid;gap:7px;min-width:150px}
+    .creator-video-review-actions input{padding:8px 9px;font-size:11px}
+    .creator-video-review-actions button{border:1px solid #dce5da;border-radius:8px;padding:8px 10px;background:#eaf4e6;color:#2d6b3d;font-size:11px;font-weight:800;cursor:pointer}
+    .creator-video-review-actions button[data-video-status="rejected"]{background:#fff0ed;color:#a23b34;border-color:#f1d8d3}
     @media(max-width:760px){.photo-admin-program-row{align-items:flex-start;flex-direction:column}.photo-funding-form{width:100%}.photo-funding-form label{width:100%}.photo-funding-form input{width:100%}}
   </style>
   <script src="/config.js?v=admin-v3"></script>
-  <script defer src="/admin/admin-dashboard-v6.js?v=photo-earn-admin-20261219-1"></script>
+  <script defer src="/admin/admin-dashboard-v6.js?v=creator-video-admin-20261222-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -276,6 +284,10 @@
               <article class="metric"><div class="metric-top">Approved photos</div><div id="photoEarnApproved" class="metric-value">—</div><div class="metric-note">Visible in community gallery</div></article>
               <article class="metric"><div class="metric-top">Eligible photo views</div><div id="photoEarnViews" class="metric-value">—</div><div class="metric-note">Unique, daily qualified views</div></article>
               <article class="metric"><div class="metric-top">Creators</div><div id="photoEarnCreators" class="metric-value">—</div><div class="metric-note">Accounts with submissions</div></article>
+              <article class="metric"><div class="metric-top">Creator videos</div><div id="creatorVideoTotal" class="metric-value">—</div><div class="metric-note">Photo programme videos</div></article>
+              <article class="metric"><div class="metric-top">Videos awaiting review</div><div id="creatorVideoPending" class="metric-value">—</div><div class="metric-note">Private until approved</div></article>
+              <article class="metric"><div class="metric-top">Approved videos</div><div id="creatorVideoApproved" class="metric-value">—</div><div class="metric-note">Visible in video gallery</div></article>
+              <article class="metric"><div class="metric-top">Eligible video views</div><div id="creatorVideoViews" class="metric-value">—</div><div class="metric-note">10 seconds playing while visible</div></article>
             </div>
             <section class="panel photo-admin-program">
               <div class="panel-head"><div><h2>Reward programme funding</h2><span>Cash rewards are paid only from this funded balance.</span></div><span id="photoEarnProgramBadge" class="status pending">Rewards paused</span></div>
@@ -294,6 +306,10 @@
             <section class="panel">
               <div class="panel-head"><h2>Photos awaiting review</h2><span>Approve only photos that meet the creator rules.</span></div>
               <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Creator</th><th>Submitted</th><th>Review decision</th></tr></thead><tbody id="photoPendingRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+            <section class="panel creator-video-earn-review">
+              <div class="panel-head"><h2>Creator videos awaiting review</h2><span>Approve only original videos that meet the creator rules.</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Video</th><th>Creator</th><th>Length / size</th><th>Submitted</th><th>Review decision</th></tr></thead><tbody id="creatorVideoPendingRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
             </section>
             <section class="panel">
               <div class="panel-head"><h2>M-Pesa withdrawal requests</h2><span>Manual launch-period payouts.</span></div>
