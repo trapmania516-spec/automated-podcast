@@ -22,7 +22,7 @@
     users: { eyebrow: "Account management", title: "Users", description: "Monitor new registrations and users currently signed in." },
     videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
     "video-stats": { eyebrow: "Content analytics", title: "Video statistics", description: "Track the size, publishing activity and comment activity of the video library." },
-    "photo-earn": { eyebrow: "Creator programme", title: "Photo earnings", description: "Review creator photos, manage funded rewards and process M-Pesa withdrawals." },
+    "photo-earn": { eyebrow: "Creator programme", title: "Creator earnings", description: "Review creator photos and videos, manage funded rewards and process M-Pesa withdrawals." },
     security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
   };
 
@@ -74,6 +74,10 @@
       $("photoEarnApproved").textContent = String(metrics.approvedPhotos ?? 0);
       $("photoEarnViews").textContent = Number(metrics.totalPhotoViews ?? 0).toLocaleString("en-KE");
       $("photoEarnCreators").textContent = String(metrics.creators ?? 0);
+      $("creatorVideoTotal").textContent = String(metrics.totalVideos ?? 0);
+      $("creatorVideoPending").textContent = String(metrics.pendingVideos ?? 0);
+      $("creatorVideoApproved").textContent = String(metrics.approvedVideos ?? 0);
+      $("creatorVideoViews").textContent = Number(metrics.totalVideoViews ?? 0).toLocaleString("en-KE");
       const program = data.program || {};
       $("photoEarnFunded").textContent = photoMoney(program.funded_balance_kes);
       $("photoEarnRate").textContent = "Reward rate: " + photoMoney(program.reward_per_view_kes || 1) + " per eligible view · minimum payout " + photoMoney(program.minimum_payout_kes || 100);
@@ -89,6 +93,15 @@
         "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
         "<td><div class='photo-admin-actions'><input data-photo-note='" + safe(item.id) + "' maxlength='500' placeholder='Reason if rejecting'><button type='button' data-photo-status='approved' data-photo-id='" + safe(item.id) + "'>Approve</button><button type='button' data-photo-status='rejected' data-photo-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
       ).join("") : '<tr><td colspan="4" class="empty">No photos are waiting for review.</td></tr>';
+      const videos = data.pendingVideos || [];
+      $("creatorVideoPendingRows").innerHTML = videos.length ? videos.map(item =>
+        "<tr><td><div class='creator-video-review-item'><video class='creator-video-admin-preview' src='" + safe(item.videoUrl) + "' controls playsinline preload='metadata'></video><strong class='creator-video-review-title'>" + safe(item.title || "Untitled creator video") + "</strong>" +
+        (item.caption ? "<small>" + safe(item.caption) + "</small>" : "") + "</div></td>" +
+        "<td>" + safe(item.creator?.full_name || "Creator") + "<br><small>" + safe(item.creator?.phone || "No phone on profile") + "</small></td>" +
+        "<td><small>" + Number(item.duration_seconds || 0).toFixed(1) + " seconds</small><small>" + (Number(item.file_size || 0) / 1024 / 1024).toFixed(1) + " MB · " + safe(item.mime_type || "") + "</small></td>" +
+        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
+        "<td><div class='creator-video-review-actions'><input data-video-note='" + safe(item.id) + "' maxlength='500' placeholder='Reason if rejecting'><button type='button' data-video-status='approved' data-video-id='" + safe(item.id) + "'>Approve</button><button type='button' data-video-status='rejected' data-video-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
+      ).join("") : '<tr><td colspan="5" class="empty">No creator videos are waiting for review.</td></tr>';
       const payouts = data.payouts || [];
       $("photoPayoutRows").innerHTML = payouts.length ? payouts.map(item =>
         "<tr><td><strong>" + safe(item.creator?.full_name || "Creator") + "</strong><br><small>" + safe(item.creator?.phone || "") + "</small></td>" +
@@ -631,6 +644,19 @@
       try {
         await photoAdminApi("moderate-photo", { photoId: id, status, note });
         $("photoEarnMessage").textContent = status === "approved" ? "Photo approved and published." : "Photo rejected.";
+        await loadPhotoEarnAdmin();
+      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
+    });
+    $("creatorVideoPendingRows").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-video-status]");
+      if (!button) return;
+      const id = button.dataset.videoId, status = button.dataset.videoStatus;
+      const note = document.querySelector("[data-video-note='" + id + "']")?.value || "";
+      if (status === "rejected" && !note.trim()) { $("photoEarnMessage").textContent = "Add a reason before rejecting a video."; return; }
+      button.disabled = true;
+      try {
+        await photoAdminApi("moderate-video", { videoId: id, status, note });
+        $("photoEarnMessage").textContent = status === "approved" ? "Creator video approved and published." : "Creator video rejected.";
         await loadPhotoEarnAdmin();
       } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
     });
