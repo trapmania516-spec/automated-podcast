@@ -3,6 +3,7 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const MIN_INDEXABLE_COUNTRY_JOBS = 10;
+const CREATOR_EARNINGS_LASTMOD = "2026-12-22";
 
 function xmlEscape(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -65,7 +66,7 @@ export async function onRequest(context) {
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
-      "<url><loc>" + SITE_URL + "/earn-with-photos/</loc></url>",
+      "<url><loc>" + SITE_URL + "/earn-with-photos/</loc>" + lastmod(CREATOR_EARNINGS_LASTMOD) + "</url>",
       "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
     // Keep each jobs collection page discoverable while limiting the number of
