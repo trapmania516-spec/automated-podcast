@@ -16,6 +16,13 @@ const ALLOWED_ORIGINS = new Set([
   "https://workwell-764.pages.dev"
 ]);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const CREATOR_VIDEO_BUCKET = "creator-videos";
+const MAX_CREATOR_VIDEO_BYTES = 40 * 1024 * 1024;
+const MAX_CREATOR_VIDEO_SECONDS = 60;
+const CREATOR_VIDEO_TYPES: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm"
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false }
@@ -93,6 +100,37 @@ async function getUser(req: Request) {
 function validPhotoId(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
+function validVideoId(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
+async function ensureCreatorVideoBucket() {
+  const { data, error } = await db.storage.getBucket(CREATOR_VIDEO_BUCKET);
+  if (data && !error) {
+    const { error: updateError } = await db.storage.updateBucket(CREATOR_VIDEO_BUCKET, {
+      public: false,
+      fileSizeLimit: "40MB",
+      allowedMimeTypes: Object.keys(CREATOR_VIDEO_TYPES)
+    });
+    if (updateError) throw updateError;
+    return;
+  }
+  const message = String(error?.message || "");
+  if (error && !/not found|does not exist|404/i.test(message)) throw error;
+  const { error: createError } = await db.storage.createBucket(CREATOR_VIDEO_BUCKET, {
+    public: false,
+    fileSizeLimit: "40MB",
+    allowedMimeTypes: Object.keys(CREATOR_VIDEO_TYPES)
+  });
+  if (createError && !/already exists|duplicate/i.test(String(createError.message || ""))) {
+    throw createError;
+  }
+}
+async function signedCreatorVideoUrl(path: string) {
+  if (!path.startsWith("creator/")) throw new Error("INVALID_CREATOR_VIDEO_PATH");
+  const { data, error } = await db.storage.from(CREATOR_VIDEO_BUCKET).createSignedUrl(path, 60 * 60);
+  if (error || !data?.signedUrl) throw error || new Error("CREATOR_VIDEO_URL_FAILED");
+  return data.signedUrl;
+}
 function jsonBody(req: Request) {
   return req.json().catch(() => null) as Promise<any>;
 }
@@ -103,11 +141,17 @@ async function publicFeed(viewerId: string, origin: string) {
     .eq("id", true).single();
   if (settingsError) throw settingsError;
   const rate = Number(settings.reward_per_view_kes || 1);
-  const { data, error } = await db.from("photo_posts")
-    .select("id,creator_id,caption,storage_path,total_views,rewarded_views,created_at")
-    .eq("status", "approved").order("created_at", { ascending: false }).limit(60);
-  if (error) throw error;
-  const photos = await Promise.all((data || []).map(async (row: any) => {
+  const [photoRows, videoRows] = await Promise.all([
+    db.from("photo_posts")
+      .select("id,creator_id,caption,storage_path,total_views,rewarded_views,created_at")
+      .eq("status", "approved").order("created_at", { ascending: false }).limit(60),
+    db.from("creator_video_posts")
+      .select("id,creator_id,title,caption,storage_path,mime_type,file_size,duration_seconds,total_views,rewarded_views,created_at")
+      .eq("status", "approved").order("created_at", { ascending: false }).limit(60)
+  ]);
+  if (photoRows.error) throw photoRows.error;
+  if (videoRows.error) throw videoRows.error;
+  const photos = (await Promise.all((photoRows.data || []).map(async (row: any) => {
     const issuedAt = Date.now();
     const signature = await hmacHex("photo-view:" + row.id + ":" + viewerId + ":" + issuedAt);
     return {
@@ -118,9 +162,27 @@ async function publicFeed(viewerId: string, origin: string) {
       createdAt: row.created_at,
       viewTicket: issuedAt + "." + signature
     };
+  })));
+  const videos = await Promise.all((videoRows.data || []).map(async (row: any) => {
+    const issuedAt = Date.now();
+    const signature = await hmacHex("creator-video-view:" + row.id + ":" + viewerId + ":" + issuedAt);
+    return {
+      id: row.id,
+      title: row.title,
+      caption: row.caption,
+      videoUrl: await signedCreatorVideoUrl(row.storage_path),
+      mimeType: row.mime_type,
+      fileSize: Number(row.file_size || 0),
+      durationSeconds: Number(row.duration_seconds || 0),
+      totalViews: Number(row.total_views || 0),
+      rewardedViews: Number(row.rewarded_views || 0),
+      createdAt: row.created_at,
+      viewTicket: issuedAt + "." + signature
+    };
   }));
   return reply({
     photos,
+    videos,
     program: {
       rewardPerViewKes: rate,
       rewardsEnabled: settings.rewards_enabled === true,
@@ -172,7 +234,7 @@ async function uploadPhoto(user: any, file: File, caption: string, viewerId: str
     throw deviceError;
   }
   const { data: photo, error } = await db.from("photo_posts").insert({
-    creator_id: user.id, caption, storage_path: path, status: "pending"
+    creator_id: user.id, caption, storage_path: path, status: "approved"
   }).select("id,caption,status,created_at").single();
   if (error) {
     await client.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: path })).catch(() => {});
@@ -203,19 +265,161 @@ async function recordView(body: any, req: Request, origin: string) {
   if (result.error) throw result.error;
   return reply({ success: true, result: result.data }, 200, origin);
 }
+async function createCreatorVideoUploadUrl(user: any, body: any, origin: string) {
+  const title = String(body.title || "").trim();
+  const caption = String(body.caption || "").trim();
+  const mime = String(body.fileType || "").toLowerCase();
+  const extension = CREATOR_VIDEO_TYPES[mime];
+  const size = Number(body.fileSize || 0);
+  const duration = Number(body.durationSeconds || 0);
+  if (!extension) return reply({ error: "Choose an MP4 or WebM video." }, 400, origin);
+  if (!Number.isFinite(size) || size < 100 || size > MAX_CREATOR_VIDEO_BYTES) {
+    return reply({ error: "Videos must be no larger than 40 MB." }, 400, origin);
+  }
+  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_CREATOR_VIDEO_SECONDS) {
+    return reply({ error: "Videos must be 60 seconds or shorter." }, 400, origin);
+  }
+  if (title.length < 3 || title.length > 120) {
+    return reply({ error: "The video title must be between 3 and 120 characters." }, 400, origin);
+  }
+  if (caption.length > 240) return reply({ error: "Captions must be 240 characters or fewer." }, 400, origin);
+  if (body.termsAccepted !== true) {
+    return reply({ error: "Confirm that you own the video or have permission to share it." }, 400, origin);
+  }
+
+  const { count, error: countError } = await db.from("creator_video_posts")
+    .select("id", { count: "exact", head: true })
+    .eq("creator_id", user.id)
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  if (countError) throw countError;
+  if ((count || 0) >= 5) {
+    return reply({ error: "You can submit up to five videos in a 24-hour period." }, 429, origin);
+  }
+
+  await ensureCreatorVideoBucket();
+  const path = "creator/" + user.id + "/" + crypto.randomUUID() + "." + extension;
+  const { data, error } = await db.storage.from(CREATOR_VIDEO_BUCKET).createSignedUploadUrl(path);
+  if (error || !data?.token) {
+    console.error("Creator video upload URL failed:", error?.message || "No upload token returned");
+    throw new Error("CREATOR_VIDEO_UPLOAD_URL_FAILED");
+  }
+  return reply({
+    success: true,
+    bucket: CREATOR_VIDEO_BUCKET,
+    path,
+    token: data.token,
+    title,
+    caption,
+    mimeType: mime,
+    fileSize: size,
+    durationSeconds: duration
+  }, 200, origin);
+}
+async function finalizeCreatorVideoUpload(user: any, body: any, viewerId: string, req: Request, origin: string) {
+  const path = String(body.path || "");
+  const title = String(body.title || "").trim();
+  const caption = String(body.caption || "").trim();
+  const mime = String(body.mimeType || "").toLowerCase();
+  const extension = CREATOR_VIDEO_TYPES[mime];
+  const fileSize = Number(body.fileSize || 0);
+  const duration = Number(body.durationSeconds || 0);
+  const prefix = "creator/" + user.id + "/";
+  const filename = path.startsWith(prefix) ? path.slice(prefix.length) : "";
+  if (!/^[0-9a-f-]{36}\.(mp4|webm)$/i.test(filename) || !extension || !filename.toLowerCase().endsWith("." + extension)) {
+    return reply({ error: "The uploaded video path is invalid." }, 400, origin);
+  }
+  if (title.length < 3 || title.length > 120 || caption.length > 240) {
+    return reply({ error: "Check the video title and caption." }, 400, origin);
+  }
+  if (!Number.isFinite(fileSize) || fileSize < 100 || fileSize > MAX_CREATOR_VIDEO_BYTES ||
+      !Number.isFinite(duration) || duration <= 0 || duration > MAX_CREATOR_VIDEO_SECONDS) {
+    return reply({ error: "The video is outside the allowed size or length." }, 400, origin);
+  }
+  if (!UUID.test(viewerId) || body.termsAccepted !== true) {
+    return reply({ error: "Confirm your video rights and refresh the upload page." }, 400, origin);
+  }
+
+  await ensureCreatorVideoBucket();
+  const slash = path.lastIndexOf("/");
+  const folder = path.slice(0, slash);
+  const { data: objects, error: listError } = await db.storage.from(CREATOR_VIDEO_BUCKET)
+    .list(folder, { limit: 100, search: filename });
+  if (listError) throw listError;
+  const object = (objects || []).find((item: any) => item.name === filename);
+  if (!object) return reply({ error: "The video upload has not completed. Please try again." }, 400, origin);
+  const storedSize = Number(object.metadata?.size || 0);
+  const storedType = String(object.metadata?.mimetype || object.metadata?.contentType || "").toLowerCase();
+  if ((storedSize && storedSize !== fileSize) || (storedType && storedType !== mime)) {
+    await db.storage.from(CREATOR_VIDEO_BUCKET).remove([path]).catch(() => {});
+    return reply({ error: "The uploaded video could not be verified. Please upload it again." }, 400, origin);
+  }
+
+  const hash = await viewerHash(viewerId, req);
+  const { error: deviceError } = await db.from("photo_creator_viewers")
+    .upsert({ creator_id: user.id, viewer_hash: hash }, { onConflict: "creator_id,viewer_hash" });
+  if (deviceError) throw deviceError;
+  const { data, error } = await db.from("creator_video_posts").insert({
+    creator_id: user.id,
+    title,
+    caption,
+    storage_path: path,
+    mime_type: mime,
+    file_size: fileSize,
+    duration_seconds: duration,
+    status: "pending",
+    terms_accepted_at: new Date().toISOString()
+  }).select("id,title,caption,status,created_at").single();
+  if (error) {
+    await db.storage.from(CREATOR_VIDEO_BUCKET).remove([path]).catch(() => {});
+    throw error;
+  }
+  return reply({ success: true, video: data }, 201, origin);
+}
+async function recordCreatorVideoView(body: any, req: Request, origin: string) {
+  const videoId = body.videoId;
+  const viewerId = String(body.viewerId || "");
+  const ticket = String(body.viewTicket || "");
+  if (!validVideoId(videoId) || !UUID.test(viewerId)) {
+    return reply({ error: "Invalid video view." }, 400, origin);
+  }
+  const match = ticket.match(/^([0-9]{13})\.([0-9a-f]{64})$/i);
+  if (!match) return reply({ error: "The video view session has expired." }, 400, origin);
+  const issuedAt = Number(match[1]);
+  const age = Date.now() - issuedAt;
+  if (age < 10000 || age > 15 * 60 * 1000) {
+    return reply({ error: "The video view session has expired." }, 400, origin);
+  }
+  const expected = await hmacHex("creator-video-view:" + videoId + ":" + viewerId + ":" + issuedAt);
+  if (expected !== match[2]) return reply({ error: "Invalid video view session." }, 403, origin);
+  const viewer = await getUser(req);
+  const hash = await viewerHash(viewerId, req);
+  const result = await db.rpc("creator_video_record_eligible_view", {
+    p_video_id: videoId,
+    p_viewer_hash: hash,
+    p_viewer_user_id: viewer?.id || null,
+    p_view_day: nairobiDay()
+  });
+  if (result.error) throw result.error;
+  return reply({ success: true, result: result.data }, 200, origin);
+}
 async function myDashboard(user: any, origin: string) {
-  const [settings, posts, wallet, ledger, payouts] = await Promise.all([
+  const [settings, posts, videos, wallet, ledger, payouts] = await Promise.all([
     db.from("photo_earn_program").select("reward_per_view_kes,rewards_enabled,funded_balance_kes,minimum_payout_kes").eq("id", true).single(),
     db.from("photo_posts").select("id,caption,status,total_views,rewarded_views,moderation_note,created_at,storage_path").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
+    db.from("creator_video_posts").select("id,title,caption,status,total_views,rewarded_views,moderation_note,created_at,storage_path,duration_seconds,file_size").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
     db.from("photo_wallets").select("available_balance_kes,lifetime_earned_kes,lifetime_paid_kes").eq("user_id", user.id).maybeSingle(),
-    db.from("photo_wallet_ledger").select("id,entry_type,amount_kes,note,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
+    db.from("photo_wallet_ledger").select("id,entry_type,amount_kes,note,created_at,photo_id,video_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
     db.from("photo_payout_requests").select("id,amount_kes,mpesa_phone,status,transaction_reference,admin_note,requested_at,processed_at").eq("user_id", user.id).order("requested_at", { ascending: false }).limit(30)
   ]);
-  for (const item of [settings, posts, wallet, ledger, payouts]) if (item.error) throw item.error;
+  for (const item of [settings, posts, videos, wallet, ledger, payouts]) if (item.error) throw item.error;
   const photos = (posts.data || []).map((row: any) => ({
     ...row,
     imageUrl: publicPhotoUrl(row.storage_path)
   }));
+  const creatorVideos = await Promise.all((videos.data || []).map(async (row: any) => ({
+    ...row,
+    videoUrl: await signedCreatorVideoUrl(row.storage_path)
+  })));
   return reply({
     program: {
       rewardPerViewKes: Number(settings.data.reward_per_view_kes || 1),
@@ -224,6 +428,7 @@ async function myDashboard(user: any, origin: string) {
       minimumPayoutKes: Number(settings.data.minimum_payout_kes || 100)
     },
     photos,
+    videos: creatorVideos,
     wallet: wallet.data || { available_balance_kes: 0, lifetime_earned_kes: 0, lifetime_paid_kes: 0 },
     ledger: ledger.data || [],
     payouts: payouts.data || []
@@ -284,8 +489,11 @@ Deno.serve(async (req: Request) => {
   try {
     const action = String(body.action || "");
     if (action === "record-view") return await recordView(body, req, origin);
+    if (action === "record-video-view") return await recordCreatorVideoView(body, req, origin);
     const user = await getUser(req);
     if (!user) return reply({ error: "Sign in to continue." }, 401, origin);
+    if (action === "create-video-upload") return await createCreatorVideoUploadUrl(user, body, origin);
+    if (action === "finalize-video-upload") return await finalizeCreatorVideoUpload(user, body, String(body.viewerId || ""), req, origin);
     if (action === "upload-photo") {
       if (!uploadFile) return reply({ error: "Choose a photo to upload." }, 400, origin);
       return await uploadPhoto(user, uploadFile, String(body.caption || "").trim(), String(body.viewerId || ""), body.termsAccepted === true, req, origin);
