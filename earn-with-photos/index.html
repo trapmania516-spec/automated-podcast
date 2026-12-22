@@ -4,10 +4,116 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d22">
-  <title>Earn from Photos and Videos | Get Paid for Genuine Views | Casual Jobs Kenya</title>
-  <meta name="description" content="Share original photos and short videos, build an audience and earn KSh 1 for each verified eligible view while creator rewards are funded. Free to join.">
-  <meta name="robots" content="index,follow,max-image-preview:large">
+  <title>Earn Money from Photos &amp; Videos in Kenya | Casual Jobs Kenya</title>
+  <meta name="description" content="Earn KSh 1 per verified eligible view by sharing original photos and short videos in Kenya. Join free; rewards depend on programme funding.">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <meta name="author" content="Casual Jobs Kenya">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_KE">
+  <meta property="og:site_name" content="Casual Jobs Kenya">
+  <meta property="og:title" content="Earn Money from Photos &amp; Videos in Kenya | Casual Jobs Kenya">
+  <meta property="og:description" content="Earn KSh 1 per verified eligible view by sharing original photos and short videos in Kenya. Free to join; rewards depend on funding.">
+  <meta property="og:url" content="https://casualjobskenya.co.ke/earn-with-photos/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Earn Money from Photos &amp; Videos in Kenya">
+  <meta name="twitter:description" content="Share original photos and videos and earn KSh 1 per verified eligible view while rewards are funded.">
   <link rel="canonical" href="https://casualjobskenya.co.ke/earn-with-photos/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://casualjobskenya.co.ke/#organization",
+        "name": "Casual Jobs Kenya",
+        "url": "https://casualjobskenya.co.ke/"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://casualjobskenya.co.ke/earn-with-photos/#webpage",
+        "url": "https://casualjobskenya.co.ke/earn-with-photos/",
+        "name": "Earn Money from Photos and Videos in Kenya",
+        "description": "Share original photos and short videos and earn KSh 1 per verified eligible view while creator rewards are active and funded.",
+        "inLanguage": "en-KE",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Casual Jobs Kenya",
+          "url": "https://casualjobskenya.co.ke/"
+        },
+        "publisher": {
+          "@id": "https://casualjobskenya.co.ke/#organization"
+        },
+        "mainEntity": {
+          "@id": "https://casualjobskenya.co.ke/earn-with-photos/#faq"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://casualjobskenya.co.ke/earn-with-photos/#breadcrumbs",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://casualjobskenya.co.ke/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Earn money from photos and videos",
+            "item": "https://casualjobskenya.co.ke/earn-with-photos/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://casualjobskenya.co.ke/earn-with-photos/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How much can I earn from a photo or video view?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The programme reward is KSh 1 for each verified eligible unique view while creator rewards are active and funded. Earnings vary and are not guaranteed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What makes a photo or video view eligible?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A photo must remain visible for at least 10 seconds. A video must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not qualify."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to pay to join the creator programme?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Creating a Casual Jobs account and joining the creator programme is free."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When can I withdraw my creator earnings?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The minimum withdrawal is KSh 100. Eligible withdrawal requests are reviewed and paid manually to a Kenyan M-Pesa number during the launch period."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are photo and video earnings guaranteed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Rewards depend on programme funding. Views received while rewards are paused are not paid later, and there is no fixed salary or guaranteed income."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,7 +229,7 @@
       </div>
     </section>
 
-    <section id="my-earnings" class="earnings-section" hidden>
+    <section id="my-earnings" class="earnings-section" data-nosnippet hidden>
       <div class="section-heading left-heading"><span class="eyebrow dark-eyebrow">PRIVATE DASHBOARD</span><h2>Your creator earnings</h2><p>Views, submissions, available balance and withdrawal requests.</p></div>
       <div class="wallet-grid">
         <article class="wallet-card wallet-primary"><span>Available balance</span><strong id="walletAvailable">KSh 0</strong><small>Ready to request</small></article>
@@ -165,6 +271,21 @@
       <div id="photoGallery" class="photo-gallery"><div class="gallery-loading">Loading approved photos…</div></div>
       <p id="galleryEmpty" class="empty-note" hidden>No photos have been approved yet. Be one of the first to share.</p>
       <p id="galleryMessage" class="form-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="creator-faq" class="how-section creator-faq-section">
+      <div class="section-heading">
+        <span class="eyebrow dark-eyebrow">CREATOR EARNINGS FAQ</span>
+        <h2>Earn money from photos and videos in Kenya</h2>
+        <p>Understand how eligible views, creator rewards and M-Pesa withdrawals work before you share your content.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card"><h3>How much can I earn per view?</h3><p>The programme reward is KSh 1 for each verified eligible unique view while creator rewards are active and funded. Earnings vary and are not guaranteed.</p></article>
+        <article class="step-card"><h3>What makes a view eligible?</h3><p>A photo must remain visible for at least 10 seconds. A video must be actively playing and visible for at least 10 seconds. Self-views, repeat daily views from the same visitor and automated traffic do not qualify.</p></article>
+        <article class="step-card"><h3>Is it free to join?</h3><p>Yes. Creating a Casual Jobs account and joining the creator programme is free. Upload only original content you own or have permission to share.</p></article>
+        <article class="step-card"><h3>How do I withdraw to M-Pesa?</h3><p>The minimum withdrawal is KSh 100. Eligible withdrawal requests are reviewed and paid manually to a Kenyan M-Pesa number during the launch period.</p></article>
+        <article class="step-card"><h3>Are earnings guaranteed?</h3><p>No. Rewards depend on available programme funding. Views received while rewards are paused are not paid later. This is not a fixed salary or guaranteed income.</p></article>
+      </div>
     </section>
 
     <section class="rules-section">
