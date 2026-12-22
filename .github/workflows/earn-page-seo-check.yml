@@ -31,14 +31,16 @@ jobs:
             checks.push({ label, ok: Boolean(ok) });
             console.log((ok ? "PASS " : "FAIL ") + label);
           };
-          test("Earn Money page returns a live HTML document", /<html[\\s>]/i.test(html) && /<h1[\\s>]/i.test(html));
-          test("Page has the correct self-referencing canonical", /<link[^>]+rel=["']canonical["'][^>]+href=["']https:\\/\\/casualjobskenya\\.co\\.ke\\/earn-with-photos\\//i.test(html));
-          test("Page is indexable (no noindex directive)", !/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html));
-          test("Open Graph metadata is present", /property=["']og:title["']/i.test(html) && /property=["']og:description["']/i.test(html));
+          const lowerHtml = html.toLowerCase();
+          const blockedEarnPage = robots.split("\n").some(line => line.trim().toLowerCase().startsWith("disallow: /earn-with-photos"));
+          test("Earn Money page returns a live HTML document", lowerHtml.includes("<html") && lowerHtml.includes("<h1"));
+          test("Page has the correct self-referencing canonical", html.includes('<link rel="canonical" href="' + pageUrl + '"'));
+          test("Page is indexable (no noindex directive)", !lowerHtml.includes('name="robots" content="noindex'));
+          test("Open Graph metadata is present", html.includes('property="og:title"') && html.includes('property="og:description"'));
           test("FAQ structured data and visible FAQ content are present", html.includes('"@type": "FAQPage"') && html.includes('id="creator-faq"'));
           test("GA4 Google tag is present once as the existing site-wide measurement", html.includes("G-HX0N89JC25") && html.includes("googletagmanager.com/gtag/js"));
           test("Sitemap contains the canonical Earn Money URL", sitemap.includes("<loc>" + pageUrl + "</loc>"));
-          test("robots.txt advertises the sitemap", robots.includes("Sitemap: " + origin + "/sitemap.xml") && !/Disallow:\\s*\\/earn-with-photos\\//i.test(robots));
+          test("robots.txt advertises the sitemap and allows the Earn Money page", robots.includes("Sitemap: " + origin + "/sitemap.xml") && !blockedEarnPage);
           const failed = checks.filter(item => !item.ok);
           if (failed.length) {
             console.error(failed.length + " SEO health check(s) failed.");
