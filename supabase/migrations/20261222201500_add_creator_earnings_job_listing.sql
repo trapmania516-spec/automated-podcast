@@ -15,7 +15,7 @@ insert into public.jobs (
   'Creator Earnings',
   'KES',
   'https://images.pexels.com/photos/36765719/pexels-photo-36765719.jpeg?auto=compress&cs=tinysrgb&w=1400',
-  'Create and share original photos or short videos for the Casual Jobs Kenya creator programme. Earn KSh 1 for each verified eligible unique view while creator rewards are enabled and funded. This is a performance-based contractor opportunity: earnings depend on approved content and genuine qualifying views, with no fixed salary or guaranteed income.',
+  'Earn KSh 1 per verified eligible photo or video view while creator rewards are enabled and funded. Performance-based; no fixed salary or guaranteed income.',
   array[
     'Create original photos or short MP4/WebM videos that you own or have permission to publish.',
     'Submit your photos and videos for moderation and publish only after approval.',
