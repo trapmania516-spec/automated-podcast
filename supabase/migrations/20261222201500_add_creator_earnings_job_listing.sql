@@ -1,7 +1,7 @@
 -- First-party creator earnings opportunity, published as a pinned contractor listing.
 -- It is clearly described as performance-based pay, not a fixed salary.
 insert into public.jobs (
-  id,title,company,location,is_remote,employment_type,category,currency,
+  id,title,company,location,is_remote,employment_type,category,currency,image_url,
   summary,responsibilities,requirements,company_info,status,
   source_type,country_code,region,advertiser,listing_owner_type,
   source_verified,verification_note,is_premium,is_pinned,source_posted_at
@@ -14,6 +14,7 @@ insert into public.jobs (
   'Contract',
   'Creator Earnings',
   'KES',
+  'https://images.pexels.com/photos/36765719/pexels-photo-36765719.jpeg?auto=compress&cs=tinysrgb&w=1400',
   'Create and share original photos or short videos for the Casual Jobs Kenya creator programme. Earn KSh 1 for each verified eligible unique view while creator rewards are enabled and funded. This is a performance-based contractor opportunity: earnings depend on approved content and genuine qualifying views, with no fixed salary or guaranteed income.',
   array[
     'Create original photos or short MP4/WebM videos that you own or have permission to publish.',
