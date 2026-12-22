@@ -160,3 +160,11 @@ grant execute on function public.creator_video_record_eligible_view(uuid,text,uu
 
 create index if not exists photo_wallet_ledger_video_view_idx
   on public.photo_wallet_ledger(video_view_id) where video_view_id is not null;
+
+drop policy if exists "Creator video view records are server-only" on public.creator_video_views;
+create policy "Creator video view records are server-only"
+on public.creator_video_views
+for all
+to anon, authenticated
+using (false)
+with check (false);
