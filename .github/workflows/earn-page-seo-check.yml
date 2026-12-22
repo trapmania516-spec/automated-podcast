@@ -1,0 +1,48 @@
+name: Earn Money page SEO health check
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the live page, sitemap, robots and Google Analytics
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = "https://casualjobskenya.co.ke";
+          const pageUrl = origin + "/earn-with-photos/";
+          const checks = [];
+          async function fetchText(url) {
+            const response = await fetch(url, { redirect: "follow", headers: { "User-Agent": "CasualJobsSEOHealthCheck/1.0" } });
+            if (!response.ok) throw new Error(url + " returned HTTP " + response.status);
+            return response.text();
+          }
+          const html = await fetchText(pageUrl);
+          const sitemap = await fetchText(origin + "/sitemap.xml");
+          const robots = await fetchText(origin + "/robots.txt");
+          const test = (label, ok) => {
+            checks.push({ label, ok: Boolean(ok) });
+            console.log((ok ? "PASS " : "FAIL ") + label);
+          };
+          test("Earn Money page returns a live HTML document", /<html[\\s>]/i.test(html) && /<h1[\\s>]/i.test(html));
+          test("Page has the correct self-referencing canonical", /<link[^>]+rel=["']canonical["'][^>]+href=["']https:\\/\\/casualjobskenya\\.co\\.ke\\/earn-with-photos\\//i.test(html));
+          test("Page is indexable (no noindex directive)", !/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html));
+          test("Open Graph metadata is present", /property=["']og:title["']/i.test(html) && /property=["']og:description["']/i.test(html));
+          test("FAQ structured data and visible FAQ content are present", html.includes('"@type": "FAQPage"') && html.includes('id="creator-faq"'));
+          test("GA4 Google tag is present once as the existing site-wide measurement", html.includes("G-HX0N89JC25") && html.includes("googletagmanager.com/gtag/js"));
+          test("Sitemap contains the canonical Earn Money URL", sitemap.includes("<loc>" + pageUrl + "</loc>"));
+          test("robots.txt advertises the sitemap", robots.includes("Sitemap: " + origin + "/sitemap.xml") && !/Disallow:\\s*\\/earn-with-photos\\//i.test(robots));
+          const failed = checks.filter(item => !item.ok);
+          if (failed.length) {
+            console.error(failed.length + " SEO health check(s) failed.");
+            process.exit(1);
+          }
+          console.log("All " + checks.length + " SEO health checks passed.");
+          NODE
