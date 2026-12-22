@@ -45,8 +45,8 @@ function showSharePrompt(){
  if(!prompt||!message)return;
  const active=!!(program?.rewardsEnabled&&program?.funded);
  message.textContent=active
-  ?"Your photo is waiting for review. Once it is approved, share it with more friends and family. Every genuine, eligible view can earn you KSh 1 while creator rewards are active and funded."
-  :"Your photo is waiting for review. Once it is approved, share it with friends and family to build genuine views. Each eligible view can earn KSh 1 when creator rewards are active and funded.";
+  ?"Your photo is live! Share it with friends and family. Every genuine, eligible view can earn you KSh 1 while creator rewards are active and funded."
+  :"Your photo is live! Share it with friends and family to build genuine views. Eligible views can earn KSh 1 when creator rewards are active and funded.";
  prompt.hidden=false;
 }
 function showVideoSharePrompt(){
@@ -175,7 +175,7 @@ function updateAuthUI(){
  $("signOutButton").hidden=!signed;
  $("authPanel").hidden=signed;
  $("uploadButton").disabled=!signed||!selectedFile;
- $("uploadButton").innerHTML=signed?"Submit photo for review <span>→</span>":"Sign in to submit photos <span>→</span>";
+ $("uploadButton").innerHTML=signed?"Post photo now <span>→</span>":"Sign in to post photos <span>→</span>";
  $("uploadVideoButton").disabled=!signed||!selectedVideoFile||!selectedVideoDuration||!$("videoRights").checked;
  $("uploadVideoButton").innerHTML=signed?"Submit video for review <span>→</span>":"Sign in to submit videos <span>→</span>";
  $("earnings-section");
@@ -232,8 +232,8 @@ async function submitPhoto(event){
  try{
   const data=new FormData();data.append("action","upload-photo");data.append("caption",$("photoCaption").value.trim());data.append("viewerId",viewerId());data.append("termsAccepted","true");data.append("photo",selectedFile,"creator-photo.webp");
   const payload=await jsonFetch(endpoint,{method:"POST",headers:{"apikey":config.SUPABASE_ANON_KEY,"Authorization":"Bearer "+session.access_token},body:data});
-  setMsg("uploadMessage","Your photo was submitted and is waiting for review.",true);showSharePrompt();toast("Photo submitted for review.");
-  $("photoForm").reset();$("captionLength").textContent="0";await choosePhoto(null);await loadDashboard();
+  setMsg("uploadMessage","Your photo is now live. Share it with friends and family to reach more genuine viewers.",true);showSharePrompt();toast("Photo published! Share it now.");
+  $("photoForm").reset();$("captionLength").textContent="0";await choosePhoto(null);await Promise.allSettled([loadDashboard(),loadFeed()]);
  }catch(error){setMsg("uploadMessage",error.message||"Photo submission failed.");}
  finally{updateAuthUI();}
 }
