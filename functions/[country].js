@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const MIN_INDEXABLE_COUNTRY_JOBS = 10;
-const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,last_refreshed_at,expires_at";
+const JOB_FIELDS = "id,title,company,location,region,country_code,is_remote,employment_type,category,currency,salary_min,salary_max,summary,responsibilities,requirements,company_info,image_url,status,created_at,source_type,source_url,source_posted_at,advertiser,listing_owner_type,source_verified,verification_note,last_refreshed_at,expires_at,is_pinned";
 
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -16,6 +16,7 @@ function safeImage(value) {
   } catch (_) { return ""; }
 }
 function salary(job, country) {
+  if (String(job.category || "").trim().toLowerCase() === "creator earnings") return "KSh 1 / eligible view";
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
   const code = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : (country && country.currency ? country.currency : "USD");
   const amount = value => {
@@ -25,15 +26,6 @@ function salary(job, country) {
   if (job.salary_min != null && job.salary_max != null) return amount(job.salary_min) + " – " + amount(job.salary_max);
   if (job.salary_min != null) return amount(job.salary_min) + "+";
   return "Up to " + amount(job.salary_max);
-}
-function renderPinnedLearningListing() {
-  return '<a class="job-card pinned-learning-card" href="/ai-videos/" aria-label="Explore free AI tutorials">' +
-    '<div class="pinned-learning-art"><img class="pinned-learning-image" src="https://i.ytimg.com/vi/8XAN_LmliG0/hqdefault.jpg" alt="AI money-making tutorial video thumbnail" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="pinned-learning-label">FREE AI TUTORIALS</span><span class="pinned-learning-pin">★ PINNED PREMIUM</span><span class="pinned-learning-art-caption">LEARN · BUILD · EARN</span></div>' +
-    '<div class="card-top"><div class="company-mark pinned-learning-mark">CJ</div><div class="job-headline"><h3 class="job-title">Learn how to make money using AI</h3><div class="company-line"><span>Casual Jobs Kenya</span><span class="verified-badge"><span class="verified-badge-check">✓</span> Verified</span><span class="dot-separator">·</span><span>Free tutorials</span></div></div><span class="premium-badge">Premium</span></div>' +
-    '<p class="job-summary">Explore free, practical tutorials on AI tools, freelancing, content creation, side hustles and online business.</p>' +
-    '<div class="job-tags"><span class="job-tag">AI tools</span><span class="job-tag">Freelancing</span><span class="job-tag">Online business</span></div>' +
-    '<div class="card-bottom"><span class="salary">Free learning</span><span class="pinned-learning-cta">Explore free tutorials ↗</span></div>' +
-    '</a>';
 }
 function renderJob(job, country) {
   const url = "/jobs/" + encodeURIComponent(job.id);
@@ -45,14 +37,17 @@ function renderJob(job, country) {
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const sourceEntity = owner === "recruiter" ? (advertiser || company) : company;
   const sourceType = String(job.source_type || "").toLowerCase();
+  const isCreatorProgramme = sourceType === "manual" && job.source_verified === true && owner === "publisher" && company.toLowerCase() === "casual jobs kenya";
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
   const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const verified = !ownerConfirmedManual && Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
-  const verifiedBadge = ownerConfirmedManual
-    ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-    : verified
-      ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-      : "";
+  const verifiedBadge = isCreatorProgramme
+    ? '<span class="verified-badge" role="img" aria-label="Verified programme" title="First-party creator earnings programme operated by Casual Jobs Kenya"><span>Verified programme</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+    : ownerConfirmedManual
+      ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+      : verified
+        ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+        : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>' +
@@ -62,6 +57,8 @@ function renderJob(job, country) {
   } else if (owner === "employer") {
     ownerMarkup = '<p class="employer">Employer: ' + esc(company) + ' ' + verifiedBadge + '</p>' +
       (advertiser && !sameName ? '<p class="owner-note">Advertised by: ' + esc(advertiser) + '</p>' : '');
+  } else if (owner === "publisher") {
+    ownerMarkup = '<p class="employer">Programme provider: ' + esc(company) + ' ' + verifiedBadge + '</p>';
   } else {
     ownerMarkup = '<p class="employer">Listing contact: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>';
   }
@@ -77,11 +74,12 @@ function renderJob(job, country) {
   const addedLabel = job.created_at ? new Date(job.created_at).toLocaleDateString("en-KE") : "";
   const imageHtml = image ? '<a class="job-image-link" href="' + url + '"><img class="job-card-image" width="640" height="360" src="' + esc(image) + '" alt="' + esc(job.title) + '" loading="lazy"></a>' : "";
   const tags = [job.category,job.employment_type,job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
+  const pinnedBadge = job.is_pinned ? ' <span class="pinned-job-badge" title="Pinned opportunity">★ Pinned</span>' : "";
   return '<article class="job-card" data-job-card="' + esc(job.id) + '">' + imageHtml +
-    '<div class="job-card-body"><p class="category">' + esc(job.category || "Job opportunity") + '</p>' +
+    '<div class="job-card-body"><p class="category">' + esc(job.category || "Job opportunity") + pinnedBadge + '</p>' +
     '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' + ownerMarkup +
     '<p class="location">' + esc(workLocation) + '</p>' +
-    (advertiser ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
+    (advertiser && !isCreatorProgramme ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
     '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
     '<a class="details-link" href="' + url + '">View responsibilities, requirements and application details →</a></div></article>';
@@ -268,7 +266,7 @@ export async function onRequestCountry(context, requestedCode) {
         select: JOB_FIELDS,
         status: "eq.published",
         country_code: "eq." + code,
-        order: "source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
+        order: "is_pinned.desc,source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
         limit: String(pageSize),
         offset: String(offset)
       }).toString();
@@ -286,8 +284,8 @@ export async function onRequestCountry(context, requestedCode) {
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
     const visibleJobs = jobs;
     const renderedCountryJobs = visibleJobs.map(job=>renderJob(job,country));
-    const listHtml = renderPinnedLearningListing() + (jobs.length ? renderedCountryJobs.join("") :
-      '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>');
+    const listHtml = jobs.length ? renderedCountryJobs.join("") :
+      '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
     html = html.replace('<strong id="resultsCount">8 jobs</strong>','<strong id="resultsCount">' + jobs.length + ' ' + (jobs.length===1?"job":"jobs") + '</strong>');
     html = html.replace('<script type="application/ld+json">','<script type="application/ld+json">' + jsonLd(country,visibleJobs,SITE_URL+"/"+code.toLowerCase()+"/",jobs.length) + '</script><script type="application/ld+json">');
