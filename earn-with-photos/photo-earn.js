@@ -40,6 +40,30 @@ function renderProgramme(){
  const amountInput=$("payoutAmount");
  if(amountInput){amountInput.min=String(minimum);amountInput.placeholder=String(Math.ceil(minimum));}
 }
+function applyInstantPhotoPublishingCopy(){
+ const photoHelp=document.querySelector("#upload-photo .upload-card-head .muted");
+ if(photoHelp)photoHelp.textContent="Your photo is published immediately after upload. Share it with friends and family to reach genuine viewers.";
+ const photoPrompt=$("sharePromptMessage");
+ if(photoPrompt)photoPrompt.textContent="Your photo is live! Share it with friends and family to reach more genuine viewers.";
+ const firstStep=document.querySelector(".how-section:not(#creator-faq) .steps-grid .step-card:first-child p");
+ if(firstStep)firstStep.textContent="Photos are published immediately after upload. Short MP4/WebM videos are reviewed before publication. Only share content you own or have permission to publish.";
+ const rules=document.querySelector(".rules-section > div > p");
+ if(rules)rules.textContent=rules.textContent.replace("Only approved photos and videos appear publicly.","Photos are published immediately after upload, while short videos are reviewed before publication.");
+ const pendingPhotos=Array.from(document.querySelectorAll("#my-earnings p")).find(node=>node.textContent.includes("Pending photos are not public"));
+ if(pendingPhotos)pendingPhotos.textContent="New photos are published immediately after upload and can be shared with friends and family right away.";
+ const faqGrid=document.querySelector("#creator-faq .steps-grid");
+ if(faqGrid&&!faqGrid.querySelector("[data-instant-photo-faq]")){
+  const item=document.createElement("article");
+  item.className="step-card";
+  item.dataset.instantPhotoFaq="true";
+  const heading=document.createElement("h3");
+  heading.textContent="Are photos published immediately?";
+  const answer=document.createElement("p");
+  answer.textContent="Yes. Photos are published automatically after a successful upload, so you can share them with friends and family immediately. Short videos are reviewed before publication.";
+  item.append(heading,answer);
+  faqGrid.prepend(item);
+ }
+}
 function showSharePrompt(){
  const prompt=$("sharePrompt"),message=$("sharePromptMessage");
  if(!prompt||!message)return;
@@ -417,6 +441,7 @@ function bind(){
 }
 async function init(){
  $("currentYear").textContent=String(new Date().getFullYear());
+ applyInstantPhotoPublishingCopy();
  bind();renderAuth();
  if(!db){setMsg("authMessage","Account services are currently unavailable.");$("uploadButton").disabled=true;$("uploadVideoButton").disabled=true;return;}
  const{data,error}=await db.auth.getSession();if(error)console.warn(error);session=data?.session||null;
