@@ -324,6 +324,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const ownerConfirmedNairobi = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true &&
     ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase()) &&
     /^nairobi, kenya$/i.test(String(job.location || "").trim());
+  const creatorEarningsBanner = isCreatorProgramme ? "" : '<a href="/earn-with-photos/" class="creator-earnings-infeed-ad" aria-label="Earn money from photos and videos" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border-radius:18px;background:linear-gradient(115deg,#142820,#244936);color:#fff;text-decoration:none;box-shadow:0 12px 28px rgba(20,40,32,.14)"><span style="display:grid;gap:4px;min-width:200px;flex:1"><span style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d0f486">CREATOR EARNINGS · FREE TO JOIN</span><strong style="font-size:clamp(18px,2.6vw,25px);line-height:1.2">Earn KSh 1 per eligible view.</strong><span style="font-size:13px;line-height:1.55;color:#e1ece2">Upload original photos and videos. Get rewarded for genuine qualifying views while the programme is funded.</span></span><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:#d0f486;color:#173222;font-size:13px;font-weight:900;white-space:nowrap">Start earning →</span></a>';
   const noticeMarkup = isCreatorProgramme
     ? '<div class="notice"><strong>Creator programme:</strong> KSh 1 is paid for each verified eligible view while rewards are enabled and funded. Earnings vary and are not a fixed salary or guaranteed income. Joining is free. <a href="/earn-with-photos/">Read the creator programme rules and join.</a></div>'
     : '<div class="notice"><strong>Important:</strong> Check the details shown in this listing before applying. Information not supplied by the advertiser is marked as unspecified. Applying through Casual Jobs is free. Never pay to secure a job, interview or offer. <a href="/how-we-verify-jobs/">Read how employer and source verification works.</a></div>';
@@ -371,6 +372,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     "</style></head><body>" +
     '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="header-link" href="/' + countryCode.toLowerCase() + '/">Browse jobs in ' + escapeHtml(countryName) + ' →</a></div></header>' +
     "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
+    creatorEarningsBanner +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
     "<h1>" + escapeHtml(title) + "</h1>" + ownerMarkup +
