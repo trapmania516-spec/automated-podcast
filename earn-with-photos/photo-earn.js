@@ -43,25 +43,31 @@ function renderProgramme(){
 function applyInstantPhotoPublishingCopy(){
  const photoHelp=document.querySelector("#upload-photo .upload-card-head .muted");
  if(photoHelp)photoHelp.textContent="Your photo is published immediately after upload. Share it with friends and family to reach genuine viewers.";
+ const videoHelp=document.querySelector("#upload-video .upload-card-head .muted");
+ if(videoHelp)videoHelp.textContent="Your video is published immediately after upload. Share it with friends and family to reach genuine viewers.";
  const photoPrompt=$("sharePromptMessage");
  if(photoPrompt)photoPrompt.textContent="Your photo is live! Share it with friends and family to reach more genuine viewers.";
+ const videoPrompt=$("videoSharePromptMessage");
+ if(videoPrompt)videoPrompt.textContent="Your video is live! Share it with friends and family to reach more genuine viewers.";
  const firstStep=document.querySelector(".how-section:not(#creator-faq) .steps-grid .step-card:first-child p");
- if(firstStep)firstStep.textContent="Photos are published immediately after upload. Short MP4/WebM videos are reviewed before publication. Only share content you own or have permission to publish.";
+ if(firstStep)firstStep.textContent="Photos and short MP4/WebM videos are published automatically immediately after a successful upload. Only share content you own or have permission to publish.";
  const rules=document.querySelector(".rules-section > div > p");
- if(rules)rules.textContent=rules.textContent.replace("Only approved photos and videos appear publicly.","Photos are published immediately after upload, while short videos are reviewed before publication.");
+ if(rules)rules.textContent=rules.textContent.replace(/Photos are published immediately after upload, while short videos are reviewed before publication\./,"Photos and short videos are published immediately after upload.");
  const pendingPhotos=Array.from(document.querySelectorAll("#my-earnings p")).find(node=>node.textContent.includes("Pending photos are not public"));
  if(pendingPhotos)pendingPhotos.textContent="New photos are published immediately after upload and can be shared with friends and family right away.";
+ const pendingVideos=Array.from(document.querySelectorAll("#my-earnings p")).find(node=>node.textContent.includes("Pending videos are private"));
+ if(pendingVideos)pendingVideos.textContent="New videos are published immediately after upload and can be shared with friends and family right away.";
  const faqGrid=document.querySelector("#creator-faq .steps-grid");
- if(faqGrid&&!faqGrid.querySelector("[data-instant-photo-faq]")){
-  const item=document.createElement("article");
-  item.className="step-card";
-  item.dataset.instantPhotoFaq="true";
-  const heading=document.createElement("h3");
-  heading.textContent="Are photos published immediately?";
-  const answer=document.createElement("p");
-  answer.textContent="Yes. Photos are published automatically after a successful upload, so you can share them with friends and family immediately. Short videos are reviewed before publication.";
-  item.append(heading,answer);
-  faqGrid.prepend(item);
+ if(faqGrid){
+  let item=Array.from(faqGrid.querySelectorAll(".step-card")).find(card=>card.querySelector("h3")?.textContent.trim().startsWith("Are photos"));
+  if(!item){item=document.createElement("article");item.className="step-card";faqGrid.prepend(item);}
+  item.dataset.instantCreatorFaq="true";
+  let heading=item.querySelector("h3");
+  if(!heading){heading=document.createElement("h3");item.append(heading);}
+  heading.textContent="Are photos and videos published immediately?";
+  let answer=item.querySelector("p");
+  if(!answer){answer=document.createElement("p");item.append(answer);}
+  answer.textContent="Yes. Photos and short videos are published automatically after a successful upload, so you can share them with friends and family immediately.";
  }
 }
 function showSharePrompt(){
@@ -78,8 +84,8 @@ function showVideoSharePrompt(){
  if(!prompt||!message)return;
  const active=!!(program?.rewardsEnabled&&program?.funded);
  message.textContent=active
-  ?"Your video is waiting for review. Once approved, share it with more friends and family. Every genuine video view that plays for at least 10 seconds while visible can earn KSh 1 while rewards are active and funded."
-  :"Your video is waiting for review. Once approved, share it with friends and family to build genuine views. Each eligible 10-second video view can earn KSh 1 when the programme is active and funded.";
+  ?"Your video is live! Share it with friends and family. Every genuine video view that plays for at least 10 seconds while visible can earn KSh 1 while rewards are active and funded."
+  :"Your video is live! Share it with friends and family to build genuine views. Each eligible 10-second video view can earn KSh 1 when the programme is active and funded.";
  prompt.hidden=false;
 }
 function stopObserver(){
@@ -201,7 +207,7 @@ function updateAuthUI(){
  $("uploadButton").disabled=!signed||!selectedFile;
  $("uploadButton").innerHTML=signed?"Post photo now <span>→</span>":"Sign in to post photos <span>→</span>";
  $("uploadVideoButton").disabled=!signed||!selectedVideoFile||!selectedVideoDuration||!$("videoRights").checked;
- $("uploadVideoButton").innerHTML=signed?"Submit video for review <span>→</span>":"Sign in to submit videos <span>→</span>";
+ $("uploadVideoButton").innerHTML=signed?"Post video now <span>→</span>":"Sign in to post videos <span>→</span>";
  $("earnings-section");
  $("my-earnings").hidden=!signed;
  if(signed)loadDashboard().catch(e=>setMsg("payoutMessage",e.message));
@@ -288,7 +294,7 @@ async function chooseVideo(file){
   $("videoPreviewWrap").hidden=false;
   $("videoFileName").textContent=file.name;
   $("videoDurationNote").textContent="Duration: "+duration.toFixed(1)+" seconds · File size: "+(file.size/1024/1024).toFixed(1)+" MB";
-  setMsg("videoUploadMessage","Video ready to submit for review.",true);
+  setMsg("videoUploadMessage","Video ready to publish immediately.",true);
  }catch(error){
   if(videoPreviewUrl)URL.revokeObjectURL(videoPreviewUrl);
   videoPreviewUrl=null;selectedVideoFile=null;selectedVideoDuration=0;
@@ -321,10 +327,10 @@ async function submitVideo(event){
    path:upload.path,title,caption,mimeType:selectedVideoFile.type,fileSize:selectedVideoFile.size,
    durationSeconds:selectedVideoDuration,termsAccepted:true,viewerId:viewerId()
   });
-  setMsg("videoUploadMessage","Your video was submitted and is waiting for review.",true);
-  showVideoSharePrompt();toast("Video submitted for review.");
+  setMsg("videoUploadMessage","Your video is live! Share it with friends and family to reach more genuine viewers.",true);
+  showVideoSharePrompt();toast("Video published! Share it now.");
   $("videoForm").reset();$("videoCaptionLength").textContent="0";
-  await chooseVideo(null);await loadDashboard();
+  await chooseVideo(null);await Promise.allSettled([loadDashboard(),loadFeed()]);
  }catch(error){setMsg("videoUploadMessage",error.message||"Video submission failed.");}
  finally{updateAuthUI();}
 }
