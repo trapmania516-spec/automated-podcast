@@ -339,7 +339,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
-    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>' +
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
@@ -370,7 +370,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:999px;text-decoration:none;font-weight:800}.primary{background:#172d22;color:#fff}.secondary{border:1px solid #ccd6ca;color:#31523a;background:#fff}' +
     'footer{text-align:center;padding:26px 16px;color:#526356;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}.related-grid{grid-template-columns:1fr}}' +
     "</style></head><body>" +
-    '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="header-link" href="/' + countryCode.toLowerCase() + '/">Browse jobs in ' + escapeHtml(countryName) + ' →</a></div></header>' +
+    '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="header-link" href="/talent/">Browse talent</a><a class="header-link" href="/promote-your-skills/">Promote skills</a><a class="header-link" href="/' + countryCode.toLowerCase() + '/">Browse jobs in ' + escapeHtml(countryName) + ' →</a></div></header>' +
     "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
     creatorEarningsBanner +
     '<article class="role-card">' + imageHtml +
