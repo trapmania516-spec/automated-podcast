@@ -455,8 +455,8 @@
       return '<tr><td><strong>' + safe(item.display_name || "Applicant") + '</strong><br><small>' + safe(item.role_sought || "") + '</small><br><small>' + safe(formatDate(item.created_at)) + '</small></td>' +
         '<td>' + safe((item.skills || []).join(", ")) + '<br><small>' + safe(item.location || "") + '</small></td>' +
         '<td><strong>' + safe(item.payment_code || "—") + '</strong><br><small>' + safe(item.payment_phone || "No payer phone") + '</small></td>' +
-        '<td><span class="status ' + (verified ? "approved" : "pending") + '">' + (verified ? "Verified · KSh 500" : safe(item.payment_status || "Pending")) + '</span>' + (item.paid_at ? '<br><small>' + safe(formatDate(item.paid_at)) + '</small>' : "") + '</td>' +
-        '<td><span class="status ' + (live ? "approved" : "pending") + '">' + safe(item.status || "Pending") + '</span></td>' +
+        '<td><span class="status ' + (verified ? "approved" : "pending") + '">' + (verified ? "Manually approved · KSh 500" : "Awaiting manual check") + '</span>' + (item.paid_at ? '<br><small>' + safe(formatDate(item.paid_at)) + '</small>' : "") + '</td>' +
+        '<td><span class="status ' + (live ? "approved" : "pending") + '">' + (live ? "Live" : item.status === "pending_payment" ? "Awaiting review" : safe(item.status || "Pending")) + '</span>' + (item.admin_reviewed_at ? '<br><small>Reviewed ' + safe(formatDate(item.admin_reviewed_at)) + '</small>' : "") + '</td>' +
         '<td><div class="photo-admin-actions">' + action + '</div></td></tr>';
     }).join("");
   }
@@ -468,7 +468,7 @@
       $("candidatePromotionRows").innerHTML = "";
       renderCandidatePromotionRows(data.promotions || []);
       $("candidatePromotionPaybillMessage").textContent = data.settings?.paybill
-        ? "Paybill configured · SASAPAY · Account 357501 · KSh 500"
+        ? "Paybill configured · SASAPAY · 756756 · Account 357501 · KSh 500"
         : "Paybill not configured. Applicants must not send payment yet.";
     } catch (error) {
       $("candidatePromotionAdminMessage").textContent = "Could not load applicant adverts: " + error.message;
