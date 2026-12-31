@@ -265,6 +265,7 @@ function roleDetailContext(job){const title=String(job.title||"This position").t
 function detail(job,withApply){if(!job)return;detailJobId=job.id;const storedRes=(job.responsibilities||[]).filter(Boolean);const storedReq=(job.requirements||[]).filter(Boolean);const context=roleDetailContext(job);const useTypical=!storedRes.length&&context.duties.length>0;const duties=storedRes.length?storedRes:(useTypical?context.duties:[]);const res=duties.map(v=>"<li>"+esc(v)+"</li>").join("");const req=storedReq.map(v=>"<li>"+esc(v)+"</li>").join("");const salary=money(job);const image=jobImage(job,"detail-job-image");let summary=String(job.summary||"").trim();if(!summary||/review the original (posting|source)/i.test(summary)||/job listing in kenya/i.test(summary))summary=context.summary;const owner=jobOwner(job);const tick=verifiedTick(job);const premium=premiumBadge(job);const missingDetails=[!duties.length?'<p class="detail-actions-note">This listing does not provide a separate duties list. Confirm the exact role scope with the employer before applying.</p>':(useTypical?'<p class="detail-actions-note">These are typical duties for this occupation, not a confirmed list from this employer.</p>':""),!storedReq.length?'<p class="detail-actions-note"><strong>Requirements and experience:</strong> No separate qualifications or experience criteria were available in the source extract. Check the original advert before applying.</p>':""].join("");$("detailContent").innerHTML=image+'<div class="modal-kicker">'+esc(job.category)+" · "+esc(posted(job.lastRefreshedAt||job.postedAt))+'</div><h2 id="detailTitle">'+esc(job.title)+'</h2>'+(owner.name?'<div class="detail-company"><div class="company-mark '+companyClass(owner.name)+'">'+esc(initials(owner.name))+'</div><div><strong>'+esc(owner.label)+': '+esc(owner.name)+' '+tick+premium+'</strong><div class="detail-company-name">'+esc(job.location)+'</div></div></div>':'<div class="detail-company-name">'+esc(job.location)+'</div>')+'<div class="detail-meta"><span class="job-tag">'+esc(job.type)+'</span><span class="job-tag">'+esc(job.category)+'</span>'+(job.remote?'<span class="job-tag remote">Remote friendly</span>':'')+'</div>'+(summary?'<div class="detail-section"><p>'+esc(summary)+'</p></div>':'')+(res?'<div class="detail-section"><h3>'+(useTypical?"Typical responsibilities":"Key responsibilities")+'</h3>'+(useTypical?'<p class="detail-actions-note">General role guidance; the employer’s specific duties may differ.</p>':"")+'<ul>'+res+'</ul></div>':'')+(req?'<div class="detail-section"><h3>Requirements and experience</h3><ul>'+req+'</ul></div>':'')+(missingDetails?'<div class="detail-section detail-detail-note">'+missingDetails+'</div>':'')+'<div class="detail-actions"><div><div class="salary '+(salary?"":"muted")+'">'+(salary?esc(salary):"Salary not specified")+'</div><div class="detail-actions-note">Compensation details are provided by the employer.</div></div><div class="detail-action-buttons"><button class="button button-outline" type="button" data-share-job="'+esc(job.id)+'">↗ Share job</button><button class="button button-dark" type="button" data-apply-job="'+esc(job.id)+'">Apply now <span aria-hidden="true">→</span></button></div></div>'+(withApply?applyForm(job):"");}
 function applyForm(job){const name=profile?.full_name||"",email=session?.user?.email||"",phone=profile?.phone||"";return'<div class="apply-card"><h3>Apply for this role</h3><p>Your application will be shared with the employer who posted this role.</p><form id="applyForm" data-job-id="'+esc(job.id)+'"><div class="apply-fields"><label class="form-field"><span>Your name *</span><input name="applicantName" required maxlength="90" value="'+esc(name)+'" autocomplete="name" placeholder="Your full name"></label><label class="form-field"><span>Email address *</span><input name="applicantEmail" required type="email" value="'+esc(email)+'"'+(configured?' readonly':'')+' autocomplete="email" placeholder="you@example.com"></label><label class="form-field wide"><span>Portfolio or LinkedIn link</span><input name="portfolio" type="url" placeholder="https://"></label><label class="form-field wide"><span>Introduction *</span><textarea name="message" required maxlength="1500" rows="4" placeholder="Tell the team why this role interests you..."></textarea></label></div><button class="button button-dark form-submit" type="submit">Send application <span aria-hidden="true">→</span></button></form></div>';}
 function openJob(id){const job=jobs.find(j=>j.id===id);if(!job)return;detail(job,false);openModal(detailModal);}
+function authContinuationUrl(){const value=new URLSearchParams(window.location.search).get("next")||"";return value.startsWith("/")&&!value.startsWith("//")?value:"";}
 function openAuth(mode){authMode=mode||"signin";renderAuthMode();$("authForm").reset();openModal(authModal);}
 
 async function callWorkwellAi(action,extra={}){
@@ -358,14 +359,14 @@ async function submitAuth(form){
  if(!db){toast("Account sign-in is available after the site is connected to Supabase.");return;}
  const data=new FormData(form),email=String(data.get("email")).trim(),password=String(data.get("password"));$("authSubmit").disabled=true;
  try{
-  const returnJobId=pendingApplyJobId||pendingApplicationRoute();
+  const returnJobId=pendingApplyJobId||pendingApplicationRoute(),returnTo=authContinuationUrl();
   if(authMode==="signup"){
    const fullName=String(data.get("fullName")).trim();
    const phone=String(data.get("phone")||"").trim();
    if(!/^[+0-9().\s-]{7,25}$/.test(phone)||phone.replace(/\D/g,"").length<7)throw new Error("Enter a valid mobile number, including your country code.");
-   const{data:result,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,role:"job_seeker",phone},emailRedirectTo:window.location.origin+window.location.pathname}});
+   const{data:result,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName,role:"job_seeker",phone},emailRedirectTo:window.location.origin+window.location.pathname+(returnTo?"?auth=signin&next="+encodeURIComponent(returnTo):"")}});
    if(error)throw error;
-   if(result.session){session=result.session;await loadProfile();closeModal(authModal);if(returnJobId)openApplicationPage(returnJobId,true);else toast("Your job seeker account is ready. Welcome to Casual Jobs.");}
+   if(result.session){session=result.session;await loadProfile();closeModal(authModal);if(returnTo){window.location.assign(returnTo);return;}if(returnJobId)openApplicationPage(returnJobId,true);else toast("Your job seeker account is ready. Welcome to Casual Jobs.");}
    else{
     if(result.user?.identities&&result.user.identities.length===0)throw new Error("An account with this email may already exist. Try signing in or use password reset.");
     $("authTitle").textContent="Verify your email address.";
@@ -380,6 +381,7 @@ async function submitAuth(form){
   }else{
    const{data:result,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
    session=result.session;await loadProfile();
+   if(returnTo&&profile?.phone){closeModal(authModal);window.location.assign(returnTo);return;}
    if(!profile?.phone){
     pendingPhoneSetupReturnJobId=returnJobId||null;
     $("authTitle").textContent="Add your mobile number.";
@@ -700,6 +702,8 @@ async function init(){
  }
  const routeId=pendingApplicationRoute();
  if(routeId)openApplicationPage(routeId,true);
+ const authRequest=new URLSearchParams(window.location.search).get("auth"),authNext=authContinuationUrl();
+ if(["signin","signup"].includes(authRequest)){if(session&&authNext)window.location.replace(authNext);else if(!session)openAuth(authRequest);}
  window.addEventListener("popstate",()=>{
   const match=String(window.location.hash||"").match(/^#apply\/([^/?#]+)/);
   if(match){let routeId=match[1];try{routeId=decodeURIComponent(routeId);}catch(error){}openApplicationPage(routeId,true);}
