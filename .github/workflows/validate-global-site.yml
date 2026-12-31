@@ -511,7 +511,8 @@ jobs:
               admin_manual_review = handle.read()
           assert 'candidate-promotions-approve-payment' in admin_manual_review, "Admin must manually approve and publish an applicant advert"
           with open("supabase/functions/candidate-promotion-callback/index.ts", encoding="utf-8") as handle:
-              assert "410" in handle.read() and "manual M-Pesa review" in handle.read(), "Automatic applicant payment callback must be disabled"
+              disabled_callback = handle.read()
+          assert "410" in disabled_callback and "manual M-Pesa review" in disabled_callback, "Automatic applicant payment callback must be disabled"
           with open("supabase/migrations/20261231090000_manual_applicant_ad_payment_review.sql", encoding="utf-8") as handle:
               payment_migration = handle.read()
           assert "'756756'" in payment_migration and "'357501'" in payment_migration and "'SASAPAY'" in payment_migration
