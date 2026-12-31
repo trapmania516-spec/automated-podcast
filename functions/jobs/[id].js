@@ -98,6 +98,12 @@ function fitTitle(value, limit) {
   if (clean.length <= limit) return clean;
   if (limit < 2) return "";
   const cut = clean.slice(0, limit - 1);
+  const punctuation = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"), cut.lastIndexOf(","), cut.lastIndexOf(";"));
+  if (punctuation >= Math.min(12, Math.floor(limit * 0.45))) {
+    const mark = cut[punctuation];
+    const phrase = cut.slice(0, punctuation).trimEnd();
+    return phrase + (/[.!?]/.test(mark) ? mark : "…");
+  }
   const boundary = cut.lastIndexOf(" ");
   const shortened = boundary >= Math.min(12, Math.floor(limit * 0.55)) ? cut.slice(0, boundary) : cut;
   return shortened.trimEnd().replace(/[,:;\s]+$/, "") + "…";
@@ -105,7 +111,7 @@ function fitTitle(value, limit) {
 
 function buildJobMetaDescription(title, location, summary) {
   const prefix = String(title || "Job opportunity") + (location ? " in " + location : "") + ". ";
-  const suffix = " Apply free through Casual Jobs.";
+  const suffix = " Apply free.";
   const excerptLength = 155 - prefix.length - suffix.length;
   if (excerptLength >= 16) {
     return prefix + fitTitle(summary, excerptLength) + suffix;
@@ -319,7 +325,10 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const countryName = String(job.country_name || (countryCode === "KE" ? "Kenya" : countryCode));
   const description = String(job.summary || "View this job opportunity in " + countryName + ".");
   const seoTitle = seoJobTitle(job, countryName);
-  const locationForMeta = seoLocation(job, countryName);
+  const normalizedMetaLocation = seoLocation(job, countryName);
+  const primaryMetaLocality = normalizedMetaLocation.split(",")[0].trim();
+  const locationForMeta = primaryMetaLocality && title.toLowerCase().includes(primaryMetaLocality.toLowerCase())
+    ? "" : normalizedMetaLocation;
   const summaryForMeta = cleanSeoSummary(description) ||
     cleanSeoSummary(Array.isArray(job.responsibilities) ? job.responsibilities.find(item => String(item || "").trim()) : "") ||
     "Review the listed responsibilities and requirements before applying.";
