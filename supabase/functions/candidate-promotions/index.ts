@@ -43,7 +43,7 @@ async function userFromRequest(req: Request) {
 }
 async function getSettings() {
   const { data, error } = await adminDb.from("candidate_promotion_settings")
-    .select("price_kes,paybill,account_reference").eq("id", "default").single();
+    .select("price_kes,paybill,account_reference,merchant_name").eq("id", "default").single();
   if (error) throw error;
   return data;
 }
@@ -80,8 +80,9 @@ Deno.serve(async (req: Request) => {
       return json({
         priceKes: settings.price_kes,
         paybill: settings.paybill || null,
-        accountReference: settings.account_reference || "TALENT",
-        configured: Boolean(settings.paybill)
+        accountReference: settings.account_reference || "357501",
+        merchantName: settings.merchant_name || "SASAPAY",
+        configured: Boolean(settings.paybill && settings.account_reference)
       }, 200, origin);
     }
 
@@ -153,13 +154,6 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Your applicant advert is already live. Contact support before replacing it." }, 409, origin);
       }
 
-      const { data: receipt, error: receiptError } = await adminDb.from("candidate_promotion_receipts")
-        .select("transaction_code,shortcode,amount_kes").eq("transaction_code", paymentCode).maybeSingle();
-      if (receiptError) throw receiptError;
-      if (receipt && (String(receipt.shortcode) !== String(settings.paybill) || Number(receipt.amount_kes) !== 500)) {
-        return json({ error: "That M-Pesa receipt does not match a KSh 500 payment to this Paybill." }, 409, origin);
-      }
-
       const now = new Date().toISOString();
       const row = {
         user_id: user.id,
@@ -175,11 +169,13 @@ Deno.serve(async (req: Request) => {
         show_phone: showPhone,
         payment_code: paymentCode,
         payment_phone: paymentPhone || null,
-        payment_status: receipt ? "verified" : "pending",
-        status: receipt ? "live" : "pending_payment",
-        paid_amount_kes: receipt ? 500 : null,
-        paid_at: receipt ? now : null,
-        verified_at: receipt ? now : null,
+        payment_status: "pending",
+        status: "pending_payment",
+        paid_amount_kes: null,
+        paid_at: null,
+        verified_at: null,
+        admin_reviewed_at: null,
+        admin_review_note: null,
         updated_at: now
       };
       const { data, error } = await adminDb.from("candidate_promotions")
@@ -192,7 +188,7 @@ Deno.serve(async (req: Request) => {
       return json({
         success: true,
         promotion: data,
-        message: receipt ? "Payment matched. Your applicant advert is now live." : "M-Pesa code received. Your advert will appear automatically after Safaricom confirms the payment."
+        message: "Your M-Pesa code has been submitted. Our team will manually review the payment and publish your advert after approval, usually within about 2 minutes."
       }, 200, origin);
     }
 
