@@ -1,9 +1,18 @@
 name: Mobile Lighthouse SEO and Performance Audit
-# Manual-only: automatic production browser audits created synthetic visits.
-# Any manual run blocks analytics/tag-manager endpoints so it cannot pollute GA4.
+# Production audits block analytics/tag-manager endpoints to avoid polluting GA4.
+# Run after changes to core discovery templates and on explicit manual requests.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/lighthouse-audit.yml"
+      - "styles.css"
+      - "app.js"
+      - "functions/jobs-in-nairobi.js"
+      - "functions/_kenya-hub.js"
+      - "functions/[country].js"
 
 permissions:
   contents: read
@@ -64,6 +73,13 @@ jobs:
           homepage|https://casualjobskenya.co.ke/
           jobs|https://casualjobskenya.co.ke/jobs/
           kenya|https://casualjobskenya.co.ke/ke/
+          nairobi|https://casualjobskenya.co.ke/jobs-in-nairobi/
+          supermarket|https://casualjobskenya.co.ke/supermarket-jobs-kenya/
+          warehouse|https://casualjobskenya.co.ke/warehouse-jobs-kenya/
+          cleaning|https://casualjobskenya.co.ke/domestic-jobs-kenya/
+          procurement|https://casualjobskenya.co.ke/procurement-supply-chain-jobs-kenya/
+          ict|https://casualjobskenya.co.ke/ict-technology-jobs-kenya/
+          sales|https://casualjobskenya.co.ke/sales-jobs-kenya/
           usa|https://casualjobskenya.co.ke/us/
           ai-videos|https://casualjobskenya.co.ke/ai-videos/
           PAGES
