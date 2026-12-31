@@ -93,13 +93,13 @@ function cleanSeoSummary(value) {
   }).join(" ").replace(/\s+/g, " ").trim();
 }
 
-function fitTitle(value, maxLength) {
+function fitTitle(value, limit) {
   const clean = String(value || "").replace(/\s+/g, " ").trim();
-  if (clean.length <= maxLength) return clean;
-  if (maxLength < 2) return "";
-  const cut = clean.slice(0, maxLength - 1);
+  if (clean.length <= limit) return clean;
+  if (limit < 2) return "";
+  const cut = clean.slice(0, limit - 1);
   const boundary = cut.lastIndexOf(" ");
-  const shortened = boundary >= Math.min(12, Math.floor(maxLength * 0.55)) ? cut.slice(0, boundary) : cut;
+  const shortened = boundary >= Math.min(12, Math.floor(limit * 0.55)) ? cut.slice(0, boundary) : cut;
   return shortened.trimEnd().replace(/[,:;\s]+$/, "") + "…";
 }
 
