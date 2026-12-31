@@ -336,3 +336,17 @@ body.youtube-library-page{margin:0!important;background:#0f0f0f!important;color:
  .ai-guide-main{padding:18px 14px 45px}
  .ai-guide-breadcrumb{font-size:10px;margin-bottom:12px}
 }
+
+
+/* Unified AI Classroom and community creator video feed */
+.yt-studio-link{display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border-radius:999px;background:#c9f46a;color:#142820;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+.yt-filter-chips{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 22px}
+.yt-filter-chip{border:1px solid #e1e7e2;border-radius:999px;padding:9px 15px;background:#edf1ed;color:#33443a;font:700 12px "DM Sans",sans-serif;cursor:pointer}
+.yt-filter-chip.active{background:#172820;border-color:#172820;color:#fff}
+.yt-creator-thumbnail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;background:radial-gradient(circle at 70% 18%,#c9f46a33,transparent 38%),linear-gradient(135deg,#182c23,#344d3b);color:#fff}
+.yt-creator-thumbnail:before,.yt-creator-thumbnail:after{content:"";position:absolute;width:160px;height:160px;border:1px solid #c9f46a33;border-radius:50%;pointer-events:none}
+.yt-creator-thumbnail:after{width:230px;height:230px}
+.yt-creator-thumbnail span{position:relative;z-index:1;color:#c9f46a;font-size:9px;font-weight:800;letter-spacing:.18em}
+.yt-creator-thumbnail strong{position:relative;z-index:1;font:800 72px/1 Manrope,sans-serif;opacity:.9}
+.yt-creator-badge{position:absolute;top:9px;left:9px;z-index:2;padding:5px 7px;border-radius:4px;background:#c9f46a;color:#172820;font-size:9px;font-weight:900;letter-spacing:.07em}
+@media(max-width:620px){.yt-filter-chips{gap:6px}.yt-filter-chip{padding:8px 12px;font-size:11px}.yt-studio-link{padding:8px 11px;font-size:11px}}
