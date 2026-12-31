@@ -411,7 +411,8 @@ function openApplicationPage(jobId,preserveRoute=false){
  const name=profile?.full_name||"",email=session?.user?.email||"",phone=profile?.phone||"";
  $("applicationPage").innerHTML=
  '<div class="application-page-inner">'+
- '<button class="application-back" type="button" data-back-to-jobs>← Back to opportunities</button>'+
+ ''<button class="application-back" type="button" data-back-to-jobs>← Back to opportunities</button>'+
+ '<section class="candidate-promo-infeed application-candidate-promo" aria-label="Applicant advert visibility"><div class="candidate-promo-infeed-head"><div><span class="candidate-promo-kicker">GET NOTICED BY EMPLOYERS</span><h2>Put your skills in the spotlight.</h2><p>Advertise your experience and the job you want in Casual Jobs talent placements.</p></div><a href="/promote-your-skills/">Promote your profile · KSh 500 →</a></div><div class="candidate-promo-infeed-foot"><span>Optional applicant advertising. Applying for jobs remains free.</span><a href="/talent/">Browse talent →</a></div></section>'+
  '<div class="application-page-heading"><div class="application-eyebrow">CASUAL JOBS IN KENYA · APPLICATION INTERVIEW</div></div>'+
 
  '<div class="application-grid">'+
