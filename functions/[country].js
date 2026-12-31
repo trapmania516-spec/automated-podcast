@@ -244,7 +244,7 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   const liveCodes = Array.isArray(activeCountryCodes) ? activeCountryCodes : [];
   const hreflang = Array.from(new Set([code,...liveCodes])).filter(value=>/^[A-Z]{2}$/.test(String(value||""))).map(value=>'<link rel="alternate" hreflang="en-'+value+'" href="'+SITE_URL+'/'+value.toLowerCase()+'/">').join("");
   const context = {code:country.code,name:country.name,currency:country.currency,flag:country.flag,group:country.group};
-  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>');
+  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/">');
   return html;
 }
 export async function onRequestCountry(context, requestedCode) {
