@@ -338,7 +338,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
 
   return '<!doctype html>' +
     '<html lang="en"><head>' +
-    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>' +
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=2"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=2" defer></script>' +
     '<meta name="theme-color" content="#172d22"><meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="' + escapeHtml(metaDescription) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
