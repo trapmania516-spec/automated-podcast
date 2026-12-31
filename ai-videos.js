@@ -123,7 +123,7 @@
       '<span class="yt-channel-avatar" aria-hidden="true">' + safe(initials(channel)) + '</span>' +
       '<div class="yt-video-card-copy"><h2 title="' + title + '">' + title + '</h2>' +
       '<p class="yt-video-channel">' + channel + '</p>' +
-      '<p class="yt-video-date">' + safe(date(video.createdAt || video.updatedAt)) + '</p></div>' +
+      (creator ? '<p class="yt-video-date">' + Number(video.totalViews || 0).toLocaleString("en-KE") + ' views · ' + safe(date(video.createdAt)) + '</p>' : '<p class="yt-video-date">' + safe(date(video.createdAt || video.updatedAt)) + '</p>') + '</div>' +
       '<span class="yt-video-more" aria-hidden="true">⋮</span></div></a>';
   }
 
