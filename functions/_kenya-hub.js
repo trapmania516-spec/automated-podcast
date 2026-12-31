@@ -33,9 +33,9 @@ export const HUBS = {
   "supermarket-jobs-kenya": {
     title: "Supermarket Attendant and Retail Jobs in Kenya",
     seoTitle: "Supermarket Attendant Jobs in Kenya | Casual Jobs",
-    description: "Find supermarket attendant and line attendant jobs in Kenya, plus cashier, shop assistant and retail vacancies. Review employer and shift details; apply free.",
+    description: "Find supermarket attendant positions in Kenya, plus line attendant, cashier, shelf-stacking and retail jobs. Check each employer and shift; apply free.",
     h1: "Supermarket attendant and retail jobs in Kenya",
-    intro: "Browse current supermarket attendant, line attendant and retail vacancies in Kenya, alongside cashier, shop assistant, shelf-stacking, merchandising and shop-floor support roles. Review the named employer or recruiter, branch or work location, shift details, experience requirements and application steps on each listing.",
+    intro: "Browse current supermarket attendant positions, line attendant roles and retail vacancies in Kenya, alongside cashier, shop assistant, shelf-stacking, merchandising and shop-floor support. Review the named employer or recruiter, work location, shift details and requirements on each listing.",
     terms: /\b(supermarket attendant|line attendant|supermarket|cashier|till operator|shelf[\s-]?stack(?:er|ing)|merchandis(?:er|ing)|shop assistant|retail assistant|retail associate|sales assistant|sales attendant|shop attendant|store attendant|customer assistant|stock assistant|stock controller|receiving clerk|trolley collector|price tagger|packer|bagger|inventory clerk|bakery helper|butchery helper|kiosk attendant)\b/i,
     focus: "supermarket attendants, line attendants, cashier roles, retail floor operations and merchandising"
   },
@@ -228,7 +228,7 @@ function pageHtml(config,slug,jobs,indexable) {
     : slug==="warehouse-jobs-kenya"
     ? '<section class="answer"><h2>What should I check before applying for warehouse work?</h2><p>Check the work location, shift, physical duties, experience and education requirements, and whether transport or protective equipment is mentioned. Do not assume these conditions when the employer has not stated them.</p></section>'
     : slug==="supermarket-jobs-kenya"
-    ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
+    ? '<section class="answer"><h2>Which supermarket attendant positions are listed here?</h2><p>Current retail vacancies may include supermarket attendants, line attendants, shelf stackers, shop assistants, cashiers and merchandisers. Picker roles are included here only when the advert clearly describes supermarket or retail work; general e-commerce and warehouse picking vacancies remain in their relevant categories.</p></section>'
     : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
   const nairobiCleaningCount = slug === "domestic-jobs-kenya"
     ? jobs.filter(job => /nairobi/i.test(String(job.location || "")) &&
