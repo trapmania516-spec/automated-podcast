@@ -409,9 +409,11 @@ async function myDashboard(user: any, origin: string) {
     db.from("creator_video_posts").select("id,title,caption,status,total_views,rewarded_views,moderation_note,created_at,storage_path,duration_seconds,file_size").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
     db.from("photo_wallets").select("available_balance_kes,lifetime_earned_kes,lifetime_paid_kes").eq("user_id", user.id).maybeSingle(),
     db.from("photo_wallet_ledger").select("id,entry_type,amount_kes,note,created_at,photo_id,video_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
-    db.from("photo_payout_requests").select("id,amount_kes,mpesa_phone,status,transaction_reference,admin_note,requested_at,processed_at").eq("user_id", user.id).order("requested_at", { ascending: false }).limit(30)
+    db.from("photo_payout_requests").select("id,amount_kes,mpesa_phone,status,transaction_reference,admin_note,requested_at,processed_at").eq("user_id", user.id).order("requested_at", { ascending: false }).limit(30),
+    db.from("photo_views").select("view_day,reward_kes").eq("creator_id", user.id).gte("view_day", (() => { const d = new Date(nairobiDay() + "T00:00:00.000Z"); d.setUTCDate(d.getUTCDate() - 29); return d.toISOString().slice(0, 10); })()).limit(5000),
+    db.from("creator_video_views").select("view_day,reward_kes").eq("creator_id", user.id).gte("view_day", (() => { const d = new Date(nairobiDay() + "T00:00:00.000Z"); d.setUTCDate(d.getUTCDate() - 29); return d.toISOString().slice(0, 10); })()).limit(5000)
   ]);
-  for (const item of [settings, posts, videos, wallet, ledger, payouts]) if (item.error) throw item.error;
+  for (const item of [settings, posts, videos, wallet, ledger, payouts, photoViews, creatorVideoViews]) if (item.error) throw item.error;
   const photos = (posts.data || []).map((row: any) => ({
     ...row,
     imageUrl: publicPhotoUrl(row.storage_path)
@@ -420,6 +422,30 @@ async function myDashboard(user: any, origin: string) {
     ...row,
     videoUrl: await signedCreatorVideoUrl(row.storage_path)
   })));
+  const today = nairobiDay();
+  const start = new Date(today + "T00:00:00.000Z");
+  start.setUTCDate(start.getUTCDate() - 29);
+  const firstDay = start.toISOString().slice(0, 10);
+  const dailyMap = new Map<string, { views: number; eligibleViews: number; earnedKes: number }>();
+  for (let offset = 0; offset < 30; offset++) {
+    const day = new Date(firstDay + "T00:00:00.000Z");
+    day.setUTCDate(day.getUTCDate() + offset);
+    dailyMap.set(day.toISOString().slice(0, 10), { views: 0, eligibleViews: 0, earnedKes: 0 });
+  }
+  for (const row of [...(photoViews.data || []), ...(creatorVideoViews.data || [])]) {
+    const bucket = dailyMap.get(String(row.view_day || ""));
+    if (!bucket) continue;
+    const reward = Number(row.reward_kes || 0);
+    bucket.views += 1;
+    if (reward > 0) bucket.eligibleViews += 1;
+    bucket.earnedKes += reward;
+  }
+  const daily = Array.from(dailyMap.entries()).map(([day, values]) => ({ day, ...values }));
+  const analytics = daily.reduce((total, day) => ({
+    views: total.views + day.views,
+    eligibleViews: total.eligibleViews + day.eligibleViews,
+    earnedKes: total.earnedKes + day.earnedKes
+  }), { views: 0, eligibleViews: 0, earnedKes: 0 });
   return reply({
     program: {
       rewardPerViewKes: Number(settings.data.reward_per_view_kes || 1),
@@ -431,7 +457,8 @@ async function myDashboard(user: any, origin: string) {
     videos: creatorVideos,
     wallet: wallet.data || { available_balance_kes: 0, lifetime_earned_kes: 0, lifetime_paid_kes: 0 },
     ledger: ledger.data || [],
-    payouts: payouts.data || []
+    payouts: payouts.data || [],
+    analytics: { ...analytics, daily }
   }, 200, origin);
 }
 async function requestPayout(user: any, body: any, origin: string) {
