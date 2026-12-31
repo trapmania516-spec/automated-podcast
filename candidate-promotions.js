@@ -50,7 +50,7 @@
   function spotlightMarkup(candidates) {
     const cards = candidates.slice(0, 4);
     return '<div class="candidate-promo-spotlight-inner"><div class="candidate-promo-spotlight-head"><div><span class="candidate-promo-kicker">EMPLOYER TALENT SPOTLIGHT</span><h2>Meet job seekers ready for their next role.</h2><p>Explore skills, experience and candidates looking for work.</p></div><a class="candidate-promo-spotlight-cta" href="/talent/">Browse talent <span>→</span></a></div>' +
-      (cards.length ? '<div class="candidate-promo-grid candidate-promo-grid-featured">' + cards.map(candidateCard).join("") + '</div>' : '<div class="candidate-promo-empty">Applicant profiles will appear here after M-Pesa payment verification. <a href="/talent/">Browse the talent directory</a>.</div>') +
+      (cards.length ? '<div class="candidate-promo-grid candidate-promo-grid-featured">' + cards.map(candidateCard).join("") + '</div>' : '<div class="candidate-promo-empty">Applicant profiles will appear here once payments have been manually checked and adverts approved. <a href="/talent/">Browse the talent directory</a>.</div>') +
       '<div class="candidate-promo-spotlight-foot"><span>For job seekers: get a paid applicant advert for ' + priceLabel + '.</span><a href="/promote-your-skills/">Promote your skills →</a></div></div>';
   }
   function mountGeneralPlacements(candidates) {
@@ -124,10 +124,10 @@
     const live = promotion.status === "live" && promotion.payment_status === "verified";
     const rejected = promotion.status === "rejected" || promotion.payment_status === "rejected";
     return '<div class="candidate-promo-status-card ' + (live ? "is-live" : rejected ? "is-rejected" : "is-pending") + '">' +
-      '<strong>' + (live ? "Your applicant advert is live" : rejected ? "Payment or advert needs attention" : "Waiting for M-Pesa payment verification") + '</strong>' +
+      '<strong>' + (live ? "Your applicant advert is live" : rejected ? "Payment or advert needs attention" : "Waiting for manual payment review") + '</strong>' +
       '<p>' + (live ? "Your public profile is now appearing in the employer talent spotlight and applicant advert placements." :
         rejected ? "This submission has not been activated. Please contact Casual Jobs support before paying again." :
-        "Your receipt code " + escapeHtml(promotion.payment_code || "") + " has been received. Your profile will be published automatically after the matching KSh 500 Paybill confirmation is received.") + '</p>' +
+        "Your M-Pesa receipt code " + escapeHtml(promotion.payment_code || "") + " has been received. Our admin team will check it against the SASAPAY Paybill and approve your advert once payment is confirmed. Reviews are usually completed in about 2 minutes.") + '</p>' +
       (live ? '<a href="/talent/">View the talent directory →</a>' : "") +
       '<small>Submitted ' + escapeHtml(new Date(promotion.created_at).toLocaleString("en-KE")) + '</small></div>';
   }
@@ -145,7 +145,7 @@
     try {
       settings = await callApi("settings");
       if (settings.configured) {
-        instructions.innerHTML = '<ol><li>Open M-Pesa and choose <strong>Lipa na M-Pesa → Paybill</strong>.</li><li>Business number: <strong>' + escapeHtml(settings.paybill) + '</strong>.</li><li>Account number: <strong>' + escapeHtml(settings.accountReference) + '</strong>.</li><li>Amount: <strong>KSh ' + Number(settings.priceKes || 500).toLocaleString("en-KE") + '</strong>.</li><li>Enter the receipt code below exactly as it appears in your M-Pesa confirmation message.</li></ol>';
+        instructions.innerHTML = '<ol><li>Open M-Pesa and choose <strong>Lipa na M-Pesa → Paybill</strong>.</li><li>Business name: <strong>' + escapeHtml(settings.merchantName || "SASAPAY") + '</strong>.</li><li>Paybill: <strong>' + escapeHtml(settings.paybill) + '</strong>.</li><li>Account number: <strong>' + escapeHtml(settings.accountReference) + '</strong>.</li><li>Amount: <strong>KSh ' + Number(settings.priceKes || 500).toLocaleString("en-KE") + '</strong>.</li><li>Enter the M-Pesa receipt code below exactly as it appears in your confirmation message.</li></ol><p><strong>Manual review:</strong> Your advert stays pending until our team checks the receipt code and approves it. Reviews are usually completed in about 2 minutes.</p>';
       } else {
         instructions.innerHTML = '<p class="candidate-promo-paybill-missing">The Paybill details are being configured. <strong>Do not send payment yet.</strong> Return here once the payment instructions are displayed.</p>';
       }
@@ -165,18 +165,22 @@
       showAuthRequired();
       return;
     }
+    let existingPromotionNeedsReview = false;
+    let existingPaymentApproved = false;
     try {
       const current = await callApi("my-status", {}, session.access_token);
       const promotion = current.promotion;
       if (promotion) {
         statusBox.hidden = false;
         statusBox.innerHTML = statusMarkup(promotion);
-        if (promotion.status === "live" && promotion.payment_status === "verified") {
+        existingPaymentApproved = promotion.payment_status === "verified";
+        existingPromotionNeedsReview = promotion.status === "pending_payment" && promotion.payment_status === "pending";
+        if (promotion.payment_code) form.elements.paymentCode.value = promotion.payment_code;
+        if (existingPaymentApproved && promotion.status === "live") {
           form.hidden = true;
           authBox.hidden = true;
           return;
         }
-        if (promotion.payment_code) form.elements.paymentCode.value = promotion.payment_code;
       }
     } catch (error) {
       if (/sign in|job seeker/i.test(error.message)) {
@@ -191,7 +195,7 @@
     } else {
       submit.disabled = false;
     }
-    form.hidden = false;
+    form.hidden = existingPromotionNeedsReview || existingPaymentApproved;
     authBox.hidden = true;
     form.elements.displayName.value = session.user.user_metadata?.full_name || "";
     form.elements.showPhone.addEventListener("change", () => {
@@ -247,7 +251,7 @@
         notice.className = "candidate-promo-submit-message";
         notice.textContent = result.message || "Your payment details were submitted.";
         statusBox.appendChild(notice);
-        if (result.promotion?.status === "live") form.hidden = true;
+        form.hidden = true;
       } catch (error) {
         const notice = document.createElement("p");
         notice.className = "candidate-promo-submit-error";
