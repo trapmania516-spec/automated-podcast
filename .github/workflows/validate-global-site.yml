@@ -499,7 +499,8 @@ jobs:
               with open(route, encoding="utf-8") as handle:
                   assert "creator-earnings-infeed-ad" not in handle.read(), f"Old Creator Earnings banner remains in {route}"
           with open("functions/[country].js", encoding="utf-8") as handle:
-              assert "candidate-promotions.js" in handle.read(), "Country pages must load applicant adverts"
+              country_route = handle.read()
+          assert 'context.env.ASSETS.fetch(new URL("/",request.url))' in country_route and 'candidate-promotions.js' in homepage, "Country pages inherit applicant advert assets from the shared homepage template"
           for route in ["functions/_kenya-hub.js", "functions/jobs-in-nairobi.js"]:
               with open(route, encoding="utf-8") as handle:
                   assert "candidate-promotions.js" in handle.read(), f"Applicant adverts must load on {route}"
