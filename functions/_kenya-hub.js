@@ -74,7 +74,7 @@ export const HUBS = {
     intro: "Browse current casual, temporary and short-term work opportunities in Kenya. This page brings together eligible live vacancies and practical frontline roles. Check whether the advert describes the work as casual, temporary, part-time or contract; do not assume that the word casual means a particular pay rate or schedule.",
     terms: /\b(casual|temporary|part[\s-]?time|short[\s-]?term|weekend|seasonal|day worker)\b/i,
     focus: "casual, temporary, part-time and short-term roles, without guessing the work terms"
-  }
+  },
   "procurement-supply-chain-jobs-kenya": {
     title: "Procurement and Supply Chain Jobs in Kenya",
     seoTitle: "Procurement & Supply Chain Jobs in Kenya | Casual Jobs",
