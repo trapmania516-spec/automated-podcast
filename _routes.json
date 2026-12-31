@@ -26,7 +26,9 @@
     "/talent",
     "/talent/*",
     "/ai-videos",
-    "/ai-videos/*",
-    "/earn-with-photos"
+    "/earn-with-photos",
+    "/promote-your-skills/",
+    "/talent/",
+    "/ai-videos/"
   ]
 }
