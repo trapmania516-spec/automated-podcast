@@ -12,8 +12,6 @@ cp promote-your-skills/index.html dist/promote-your-skills/index.html
 cp talent/index.html dist/talent/index.html
 mkdir -p dist/ai-videos/watch dist/ai-videos/learning-guide
 cp ai-videos/index.html dist/ai-videos/index.html
-mkdir -p dist/earn-with-photos
-cp earn-with-photos/index.html earn-with-photos/photo-earn.js earn-with-photos/photo-earn.css dist/earn-with-photos/
 cp ai-videos/watch/index.html dist/ai-videos/watch/index.html
 cp ai-videos/learning-guide/index.html dist/ai-videos/learning-guide/index.html
 

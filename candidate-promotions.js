@@ -70,7 +70,7 @@
 </section>`;
   }
   function mountGeneralPlacements(candidates) {
-    if (document.body.classList.contains("candidate-promotion-page")) return;
+    if (location.pathname.replace(/\/$/, "") === "/promote-your-skills") return;
     let spotlight = document.getElementById("candidatePromotionsSpotlight");
     if (!spotlight) {
       spotlight = document.createElement("div");
@@ -100,7 +100,7 @@
       addInfeed();
       new MutationObserver(addInfeed).observe(jobList, { childList:true, subtree:true });
     } else {
-      const firstGrid = document.querySelector(".category-section .job-grid, main .job-grid");
+      const firstGrid = Array.from(document.querySelectorAll(".category-section .job-grid, main .job-grid")).find(grid => grid.querySelectorAll(".job-card").length >= 4);
       const firstGridCards = firstGrid ? Array.from(firstGrid.querySelectorAll(".job-card")) : [];
       if (firstGrid && firstGridCards.length >= 4 && !firstGrid.querySelector(".candidate-promo-infeed")) {
         const slot = document.createElement("div");
@@ -285,6 +285,7 @@
       return;
     }
     if (location.pathname.replace(/\/$/, "") === "/talent") {
+      mountGeneralPlacements([]);
       const grid = document.getElementById("candidateDirectory");
       const count = document.getElementById("candidateDirectoryCount");
       if (grid) {

@@ -1,6 +1,4 @@
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const destination = new URL("/creator-studio/" + url.search, url.origin);
-  destination.hash = url.hash;
-  return Response.redirect(destination.toString(), 301);
+  return Response.redirect(new URL("/promote-your-skills/" + url.search, url.origin).toString(), 301);
 }

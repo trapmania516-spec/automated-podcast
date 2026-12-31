@@ -16,13 +16,9 @@ function safeImage(value) {
   } catch (_) { return ""; }
 }
 function salary(job, country) {
-  if (String(job.category || "").trim().toLowerCase() === "creator earnings") return "KSh 1 / eligible view";
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
   const code = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : (country && country.currency ? country.currency : "USD");
-  const amount = value => {
-    try { return new Intl.NumberFormat("en", {style:"currency",currency:code,maximumFractionDigits:0}).format(Number(value)); }
-    catch (_) { return code + " " + new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(Number(value)); }
-  };
+  const amount = value => { try { return new Intl.NumberFormat("en", {style:"currency",currency:code,maximumFractionDigits:0}).format(Number(value)); } catch (_) { return code + " " + new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(Number(value)); } };
   if (job.salary_min != null && job.salary_max != null) return amount(job.salary_min) + " – " + amount(job.salary_max);
   if (job.salary_min != null) return amount(job.salary_min) + "+";
   return "Up to " + amount(job.salary_max);
@@ -31,8 +27,7 @@ function renderJob(job, country) {
   const owner = String(job.listing_owner_type || "unknown").toLowerCase();
   const company = String(job.company || "Employer details not supplied").trim();
   const sourceType = String(job.source_type || "").toLowerCase();
-  const isCreatorProgramme = sourceType === "manual" && job.source_verified === true && owner === "publisher" && company.toLowerCase() === "casual jobs kenya";
-  const url = isCreatorProgramme ? "/earn-with-photos/" : "/jobs/" + encodeURIComponent(job.id);
+  const url = "/jobs/" + encodeURIComponent(job.id);
   const image = safeImage(job.image_url);
   const advertiser = String(job.advertiser || "").trim();
   const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
@@ -41,13 +36,11 @@ function renderJob(job, country) {
   const hasExternalSource = /^https:\/\//i.test(String(job.source_url || ""));
   const ownerConfirmedManual = String(job.source_type || "").toLowerCase() === "manual" && job.source_verified === true && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const verified = !ownerConfirmedManual && Boolean(job.source_verified && sourceEntity && !/^(employer not specified|not specified|confidential|unknown)$/i.test(sourceEntity) && hasExternalSource);
-  const verifiedBadge = isCreatorProgramme
-    ? '<span class="verified-badge" role="img" aria-label="Verified programme" title="First-party creator earnings programme operated by Casual Jobs Kenya"><span>Verified programme</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-    : ownerConfirmedManual
-      ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-      : verified
-        ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-        : "";
+  const verifiedBadge = ownerConfirmedManual
+    ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+    : verified
+      ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
+      : "";
   let ownerMarkup;
   if (owner === "recruiter") {
     ownerMarkup = '<p class="employer">Recruitment advertiser: ' + esc(advertiser || company) + ' ' + verifiedBadge + '</p>' +
@@ -79,10 +72,10 @@ function renderJob(job, country) {
     '<div class="job-card-body"><p class="category">' + esc(job.category || "Job opportunity") + pinnedBadge + '</p>' +
     '<h2><a href="' + url + '">' + esc(job.title) + '</a></h2>' + ownerMarkup +
     '<p class="location">' + esc(workLocation) + '</p>' +
-    (advertiser && !isCreatorProgramme ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
+    (advertiser ? '<p class="owner-note">Source / advertiser: ' + esc(advertiser) + (sourceUrl ? ' · <a href="' + esc(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : '') +
     '<p class="summary">' + esc(job.summary || "") + '</p><div class="tags">' + tags.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>' +
     '<div class="card-footer"><span>' + esc(salary(job, country)) + '</span><span>' + (publishedLabel ? 'Originally published ' + esc(publishedLabel) + ' · ' : '') + 'Added ' + esc(addedLabel) + '</span></div>' +
-    '<a class="details-link" href="' + url + '">' + (isCreatorProgramme ? 'See how to earn and join →' : 'View responsibilities, requirements and application details →') + '</a></div></article>';
+    '<a class="details-link" href="' + url + '">' + 'View responsibilities, requirements and application details →' + '</a></div></article>';
 }
 function jsonLd(country, jobs, canonical, totalCount) {
   // Country pages are job-list pages. Google requires JobPosting markup only

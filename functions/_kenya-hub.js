@@ -211,7 +211,7 @@ function pageHtml(config,slug,jobs,indexable) {
     : slug==="supermarket-jobs-kenya"
     ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
     : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
-  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=3"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=3" defer></script>'+
+  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=4"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=4" defer></script>'+
     '<meta name="theme-color" content="#172d22">'+noindex+
     '<meta name="description" content="'+esc(config.description)+'"><link rel="canonical" href="'+canonical+'">'+
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">'+
@@ -244,7 +244,7 @@ export async function onRequestKenyaHub(context,slug) {
     if(!response.ok) throw new Error("Vacancy feed error "+response.status);
     const rows=await response.json();
     const all=Array.isArray(rows)?rows:[];
-    const jobs=all.filter(job=>matchesHubJob(job,slug)).slice(0,60);
+    const jobs=all.filter(job=>!((String(job.category||"").trim().toLowerCase()==="creator earnings")||(String(job.company||"").trim().toLowerCase()==="casual jobs kenya"&&String(job.listing_owner_type||"").toLowerCase()==="publisher"&&String(job.source_type||"").toLowerCase()==="manual"))&&matchesHubJob(job,slug)).slice(0,60);
     const indexable=jobs.length>=MIN_HUB_JOBS;
     const body=pageHtml(config,slug,jobs,indexable);
     return new Response(body,{status:200,headers:{

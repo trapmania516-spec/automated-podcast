@@ -23,12 +23,9 @@ function formatDate(value) {
 }
 
 function formatSalary(job) {
-  if (String(job.category || "").trim().toLowerCase() === "creator earnings") return "KSh 1 / eligible view";
   if (job.salary_min == null && job.salary_max == null) return "Salary not specified";
-  const format = function (amount) {
-    return new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Number(amount));
-  };
-  const currency = escapeHtml(job.currency || "KES");
+  const format = function (amount) { return new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Number(amount)); };
+  const currency = /^[A-Z]{3}$/.test(String(job.currency || "")) ? job.currency : "KES";
   if (job.salary_min != null && job.salary_max != null) return currency + " " + format(job.salary_min) + " – " + format(job.salary_max);
   if (job.salary_min != null) return currency + " " + format(job.salary_min) + "+";
   return "Up to " + currency + " " + format(job.salary_max);
@@ -50,15 +47,14 @@ function jobOwnerMarkup(job) {
   const advertiser = String(job.advertiser || "").trim();
   const sameName = advertiser && company && advertiser.toLowerCase() === company.toLowerCase();
   const manualReviewed = String(job.source_type || "").toLowerCase() === "manual" && Boolean(job.source_verified && hasNamedSourceEntity(job));
-  const firstPartyCreatorProgramme = manualReviewed && owner === "publisher" && company.toLowerCase() === "casual jobs kenya";
   const ownerConfirmedManual = manualReviewed && ["emj limited", "pacific overseas recruits"].includes(String(job.company || "").trim().toLowerCase());
   const verified = !ownerConfirmedManual && hasTraceableVerification(job)
     ? '<span class="verified-badge" role="img" aria-label="Source linked" title="The saved listing has a public source URL and a recorded verification status"><span>Source linked</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>' : "";
-  const reviewed = !verified && manualReviewed ? (firstPartyCreatorProgramme
-    ? '<span class="verified-badge" role="img" aria-label="Verified programme" title="First-party creator earnings programme operated by Casual Jobs Kenya"><span>Verified programme</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-    : ownerConfirmedManual
+  const reviewed = !verified && manualReviewed
+    ? (ownerConfirmedManual
       ? '<span class="verified-badge" role="img" aria-label="Verified" title="Manually verified by the website owner"><span>Verified</span><span class="verified-badge-check" aria-hidden="true">✓</span></span>'
-      : '<span class="verified-badge" title="Listing details were manually reviewed; no public source URL was supplied">Details reviewed</span>') : "";
+      : '<span class="verified-badge" title="Listing details were manually reviewed; no public source URL was supplied">Details reviewed</span>')
+    : "";
   const premium = job.is_premium ? '<span class="premium-badge" style="display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#f2f8e8;border:1px solid #d8e6bd;color:#496c25;font-size:9px;font-weight:800">Premium</span>' : "";
   if (owner === "recruiter") {
     const recruiter = advertiser || company;
@@ -72,7 +68,7 @@ function jobOwnerMarkup(job) {
     const advertiserLine = advertiser && !sameName ? '<span style="display:block;color:#66766a;font-size:12px;margin-top:3px">Advertised by: ' + escapeHtml(advertiser) + '</span>' : "";
     return '<div style="margin-bottom:5px"><p class="employer">Employer: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>' + advertiserLine + '</div>';
   }
-  if (owner === "publisher") return '<p class="employer">Programme provider: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>';
+  if (owner === "publisher") return '<p class="employer">Listing contact: ' + escapeHtml(company) + ' ' + verified + reviewed + premium + '</p>';
   return '<p class="employer">Listing contact: ' + escapeHtml(advertiser || company) + ' ' + verified + reviewed + premium + '</p>';
 }
 function jobWorkLocation(job) {
@@ -96,8 +92,7 @@ function renderListing(job) {
   const updated = formatDate(job.last_refreshed_at || job.created_at);
   const originalDate = formatDate(job.source_posted_at);
   const sourceLabel = String(job.advertiser || "").trim();
-  const isCreatorProgramme = String(job.source_type || "").toLowerCase() === "manual" && String(job.listing_owner_type || "").toLowerCase() === "publisher" && String(job.company || "").trim().toLowerCase() === "casual jobs kenya";
-  const url = isCreatorProgramme ? SITE_URL + "/earn-with-photos/" : SITE_URL + "/jobs/" + encodeURIComponent(job.id);
+  const url = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const sourceUrl = /^https:\/\//i.test(String(job.source_url || "")) ? String(job.source_url).trim() : "";
   const tags = [job.category, job.employment_type && job.employment_type !== "To be confirmed" ? job.employment_type : null, job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const image = (function () {
@@ -120,11 +115,11 @@ function renderListing(job) {
     '<h2><a href="' + escapeHtml(url) + '">' + escapeHtml(job.title) + '</a></h2>' +
     jobOwnerMarkup(job) +
     '<p class="location">' + escapeHtml(workLocation) + countryLink + '</p>' +
-    (sourceLabel && !isCreatorProgramme ? '<p style="display:block;color:#66766a;font-size:12px;margin-top:3px">Source / advertiser: ' + escapeHtml(sourceLabel) + (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : "") +
+    (sourceLabel ? '<p style="display:block;color:#66766a;font-size:12px;margin-top:3px">Source / advertiser: ' + escapeHtml(sourceLabel) + (sourceUrl ? ' · <a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Original listing ↗</a>' : ' · No public vacancy link supplied') + '</p>' : "") +
     '<p class="summary">' + escapeHtml(detail) + '</p>' +
     '<div class="tags">' + tags.map(function (tag) { return '<span>' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
     '<div class="card-footer"><span>' + escapeHtml(formatSalary(job)) + '</span><span>' + (originalDate ? 'Originally published ' + escapeHtml(originalDate) + ' · ' : '') + 'Added ' + escapeHtml(formatDate(job.created_at)) + ' · checked ' + escapeHtml(updated) + '</span></div>' +
-    '<a class="details-link" href="' + escapeHtml(url) + '">' + (isCreatorProgramme ? 'See how to earn and join →' : 'View responsibilities, requirements and application details →') + '</a>' +
+    '<a class="details-link" href="' + escapeHtml(url) + '">' + 'View responsibilities, requirements and application details →' + '</a>' +
     '</div></article>';
 }
 
@@ -160,7 +155,7 @@ function renderPage(jobs, pagination) {
     categories.get(name).push(job);
   }
 
-  const pinnedSection = pinnedJobs.length ? '<section class="category-section pinned-opportunities"><h2>Pinned opportunities</h2><div class="job-grid">' + pinnedJobs.map(renderListing).join("") + '</div></section>' : "";
+  const pinnedSection = '<section class="category-section pinned-opportunities applicant-pinned-slot"><h2>Featured for job seekers</h2><div id="candidatePromotionsSpotlight" class="candidate-promotions-pinned-slot">' + "<section class=\"candidate-feature-ad\" aria-label=\"Advertise your skills to employers\">\n  <div class=\"candidate-feature-ad__copy\">\n    <div class=\"candidate-feature-ad__eyebrow\"><span class=\"candidate-feature-ad__dot\"></span>FOR JOB SEEKERS <i>·</i> FEATURED APPLICANT ADVERT</div>\n    <h2>Put your skills where employers can <em>find you.</em></h2>\n    <p>Showcase the work you can do, the experience you bring and the role you want—in prominent spaces across Casual Jobs.</p>\n    <div class=\"candidate-feature-ad__benefits\"><span><b>✓</b> Homepage spotlight</span><span><b>✓</b> Featured between job listings</span><span><b>✓</b> Public talent directory</span></div>\n  </div>\n  <div class=\"candidate-feature-ad__offer\">\n    <span class=\"candidate-feature-ad__offer-label\">ONE-TIME PROFILE ADVERT</span>\n    <div class=\"candidate-feature-ad__price\"><small>KSh</small><strong>500</strong></div>\n    <p>Pay by M-Pesa and enter your receipt code. We check it manually and publish your advert after approval.</p>\n    <a href=\"/promote-your-skills/\" class=\"candidate-feature-ad__button\">Advertise my profile <span aria-hidden=\"true\">→</span></a>\n    <small>Usually reviewed in about 2 minutes. Applying for jobs remains free.</small>\n  </div>\n</section>" + '</div></section>' + (pinnedJobs.length ? '<section class="category-section pinned-opportunities"><h2>Pinned opportunities</h2><div class="job-grid">' + pinnedJobs.map(renderListing).join("") + '</div></section>' : "");
   const categoryLinks = Array.from(categories.keys()).sort().map(function (name) {
     return '<a href="#category-' + escapeHtml(slug(name)) + '">' + escapeHtml(name) + ' (' + categories.get(name).length + ')</a>';
   }).join("");
@@ -189,7 +184,7 @@ function renderPage(jobs, pagination) {
     '</nav>';
   return '<!doctype html><html lang="en-KE"><head>' +
     '<meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=3"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=3" defer></script>' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=4"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=4" defer></script>' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="Browse jobs in Kenya today, including the latest Nairobi and county vacancies, plus selected international roles. Applying is free.">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
