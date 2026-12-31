@@ -48,21 +48,7 @@
       '</div></article>';
   }
   function applicantSalesBanner(compact = false) {
-    const klass = compact ? "candidate-promo-sales-banner candidate-promo-sales-banner-compact" : "candidate-promo-sales-banner";
-    return '<section class="' + klass + '" aria-label="Advertise your skills to employers">' +
-      '<div class="candidate-promo-sales-copy">' +
-        '<span class="candidate-promo-sales-kicker">FOR JOB SEEKERS · KSh 500</span>' +
-        '<h2>Looking for work? <span>Let employers find you.</span></h2>' +
-        '<p>Give employers another way to discover you. We put your skills, experience and target role in prominent applicant advert spaces across Casual Jobs, including the homepage and job pages.</p>' +
-        '<div class="candidate-promo-sales-benefits"><span>Homepage visibility</span><span>Job-page visibility</span><span>Employer talent directory</span></div>' +
-      '</div>' +
-      '<div class="candidate-promo-sales-offer">' +
-        '<span class="candidate-promo-sales-label">ONE-TIME APPLICANT ADVERT</span>' +
-        '<strong>KSh 500</strong>' +
-        '<small>Pay by M-Pesa · We check your code · Usually live in 2 minutes after approval</small>' +
-        '<a href="/promote-your-skills/" class="candidate-promo-sales-button">Advertise my profile <span aria-hidden="true">→</span></a>' +
-      '</div>' +
-    '</section>';
+    return "<section class=\"candidate-promo-sales-banner-v2\" aria-label=\"Feature your profile to employers\">\n  <div class=\"candidate-promo-sales-main\">\n    <div class=\"candidate-promo-sales-eyebrow\"><span>FEATURE YOUR PROFILE</span><i>FOR JOB SEEKERS</i></div>\n    <h2>Employers are browsing.<br><em>Make sure they can find you.</em></h2>\n    <p>Put your skills, experience and the role you want in a featured profile employers can discover while browsing Casual Jobs.</p>\n    <div class=\"candidate-promo-sales-points\">\n      <span><b>01</b> Homepage spotlight</span>\n      <span><b>02</b> Visibility while people browse jobs</span>\n      <span><b>03</b> Employer talent directory</span>\n    </div>\n  </div>\n  <div class=\"candidate-promo-profile-preview\" aria-hidden=\"true\">\n    <div class=\"candidate-promo-preview-top\"><span>EMPLOYER VIEW</span><span>PROFILE FEATURE</span></div>\n    <div class=\"candidate-promo-preview-person\">\n      <div class=\"candidate-promo-preview-avatar\"><span>✦</span></div>\n      <div><strong>YOUR PROFILE</strong><small>Your name · Your target role</small></div>\n    </div>\n    <div class=\"candidate-promo-preview-role\">Skills that stand out. Experience that matters.</div>\n    <div class=\"candidate-promo-preview-tags\"><span>SKILLS</span><span>EXPERIENCE</span><span>LOCATION</span></div>\n    <div class=\"candidate-promo-preview-foot\">A CLEAR PROFILE. MORE VISIBILITY.</div>\n  </div>\n  <div class=\"candidate-promo-sales-offer-v2\">\n    <span class=\"candidate-promo-offer-kicker\">ONE-TIME APPLICANT ADVERT</span>\n    <div class=\"candidate-promo-price-v2\">KSh <strong>500</strong></div>\n    <p>Pay by M-Pesa. We manually check your receipt code and publish after approval, usually within 2 minutes.</p>\n    <a href=\"/promote-your-skills/\" class=\"candidate-promo-sales-button-v2\">Feature my profile <span aria-hidden=\"true\">→</span></a>\n    <small>Applying for jobs remains free.</small>\n  </div>\n</section>".replace('candidate-promo-sales-banner-v2"','candidate-promo-sales-banner-v2' + (compact ? ' candidate-promo-sales-banner-v2-compact' : '') + '"');
   }
   function mountGeneralPlacements(candidates) {
     if (document.body.classList.contains("candidate-promotion-page")) return;
@@ -78,7 +64,7 @@
       else if (market?.parentNode) market.insertAdjacentElement("beforebegin", spotlight);
       else document.querySelector("main")?.prepend(spotlight);
     }
-    if (spotlight) spotlight.innerHTML = applicantSalesBanner(false);
+    if (spotlight && !spotlight.querySelector(".candidate-promo-sales-banner-v2")) spotlight.innerHTML = applicantSalesBanner(false);
 
     const jobList = document.getElementById("jobList");
     if (jobList && !jobList.dataset.candidatePromoObserver) {
@@ -290,8 +276,8 @@
       }
       return;
     }
-    const candidates = await loadPublicCandidates();
-    mountGeneralPlacements(candidates);
+    // Render the paid applicant advert immediately; it must never wait for a directory/API request.
+    mountGeneralPlacements([]);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once:true });
