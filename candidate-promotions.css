@@ -125,3 +125,42 @@
 .candidate-promo-sales-banner-compact .candidate-promo-sales-offer{padding:14px}
 .candidate-promo-sales-banner-compact .candidate-promo-sales-offer>strong{font-size:27px}
 @media(max-width:760px){.candidate-promo-sales-banner,.candidate-promo-sales-banner-compact{grid-template-columns:1fr;gap:16px;margin:13px 0;padding:22px 18px}.candidate-promo-sales-copy h2{font-size:27px}.candidate-promo-sales-offer{grid-template-columns:1fr 1fr;align-items:center}.candidate-promo-sales-label,.candidate-promo-sales-offer>small{grid-column:1/-1}.candidate-promo-sales-offer>strong{font-size:30px}.candidate-promo-sales-button{margin:0}}
+
+
+/* Applicant advert V2: premium, concrete employer-facing placement offer */
+.candidate-promo-sales-banner-v2{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.13fr) minmax(220px,.72fr) minmax(225px,.68fr);gap:22px;align-items:stretch;max-width:1240px;margin:24px auto;padding:28px;border:1px solid #294b34;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 52% 0%,rgba(177,220,116,.17),transparent 42%),linear-gradient(118deg,#10291d 0%,#183a28 58%,#10251b 100%);color:#fff;box-shadow:0 18px 42px rgba(13,37,23,.17)}
+.candidate-promo-sales-banner-v2:before{content:"";position:absolute;z-index:-1;right:-80px;top:-160px;width:360px;height:360px;border:1px solid rgba(215,244,178,.12);border-radius:50%;box-shadow:0 0 0 26px rgba(215,244,178,.025),0 0 0 58px rgba(215,244,178,.02)}
+.candidate-promo-sales-main{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:4px 2px}
+.candidate-promo-sales-eyebrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#d0f486;font-size:9px;font-weight:900;letter-spacing:.16em}
+.candidate-promo-sales-eyebrow i{font-style:normal;color:#a9bdab;letter-spacing:.09em}
+.candidate-promo-sales-main h2{margin:13px 0 10px;color:#fff;font:900 clamp(23px,2.55vw,34px)/1.12 Manrope,sans-serif;letter-spacing:-.045em}
+.candidate-promo-sales-main h2 em{font-style:normal;color:#d0f486}
+.candidate-promo-sales-main>p{max-width:520px;margin:0;color:#d5e2d7;font-size:12px;line-height:1.7}
+.candidate-promo-sales-points{display:grid;gap:8px;margin-top:17px}
+.candidate-promo-sales-points>span{display:flex;align-items:center;gap:9px;color:#f0f5ed;font-size:10px;font-weight:700}
+.candidate-promo-sales-points b{display:grid;place-items:center;width:22px;height:22px;border:1px solid rgba(208,244,134,.35);border-radius:6px;color:#d0f486;font-size:8px;letter-spacing:.02em}
+.candidate-promo-profile-preview{align-self:center;width:100%;padding:17px;border:1px solid rgba(232,244,223,.2);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.07));box-shadow:0 14px 32px rgba(0,0,0,.13);backdrop-filter:blur(10px)}
+.candidate-promo-preview-top,.candidate-promo-preview-person,.candidate-promo-preview-tags{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.candidate-promo-preview-top{padding-bottom:12px;border-bottom:1px solid rgba(233,243,228,.15);color:#d0f486;font-size:8px;font-weight:900;letter-spacing:.12em}
+.candidate-promo-preview-top span:last-child{color:#c9d8ca;font-size:7px}
+.candidate-promo-preview-person{justify-content:flex-start;margin:15px 0 13px}
+.candidate-promo-preview-avatar{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:12px;background:#d0f486;color:#183824;font-size:19px}
+.candidate-promo-preview-person strong,.candidate-promo-preview-person small{display:block}
+.candidate-promo-preview-person strong{color:#fff;font:800 12px Manrope,sans-serif}
+.candidate-promo-preview-person small{margin-top:3px;color:#c5d5c7;font-size:8px}
+.candidate-promo-preview-role{padding:10px 11px;border-radius:8px;background:rgba(6,20,12,.2);color:#eef5eb;font-size:9px;line-height:1.5}
+.candidate-promo-preview-tags{justify-content:flex-start;flex-wrap:wrap;margin-top:10px}
+.candidate-promo-preview-tags span{padding:5px 7px;border-radius:5px;background:rgba(208,244,134,.1);color:#d9e9cc;font-size:7px;font-weight:800;letter-spacing:.06em}
+.candidate-promo-preview-foot{margin-top:13px;color:#a8bda9;font-size:7px;font-weight:900;letter-spacing:.13em}
+.candidate-promo-sales-offer-v2{display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:20px;border:1px solid rgba(221,242,208,.28);border-radius:14px;background:rgba(255,255,255,.075)}
+.candidate-promo-offer-kicker{color:#d0f486;font-size:8px;font-weight:900;letter-spacing:.13em}
+.candidate-promo-price-v2{display:flex;align-items:baseline;gap:7px;margin:11px 0 7px;color:#eaf3e7;font-size:15px;font-weight:800}
+.candidate-promo-price-v2 strong{color:#fff;font:900 42px/1 Manrope,sans-serif;letter-spacing:-.06em}
+.candidate-promo-sales-offer-v2>p{margin:0 0 15px;color:#d2dfd2;font-size:9px;line-height:1.65}
+.candidate-promo-sales-button-v2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:45px;padding:0 13px;border-radius:8px;background:#d0f486;color:#142e1d;text-decoration:none;font-size:10px;font-weight:900;transition:background .2s,transform .2s}
+.candidate-promo-sales-button-v2:hover{background:#e2ffac;transform:translateY(-1px)}
+.candidate-promo-sales-offer-v2>small{margin-top:10px;color:#b5c8b5;font-size:8px;text-align:center}
+.candidate-promo-sales-banner-v2-compact{margin:18px 0;padding:23px;grid-template-columns:minmax(0,1.1fr) minmax(200px,.66fr) minmax(210px,.62fr);border-radius:15px}
+.candidate-promo-sales-banner-v2-compact .candidate-promo-sales-main h2{font-size:clamp(20px,2.2vw,27px)}
+@media(max-width:1020px){.candidate-promo-sales-banner-v2{grid-template-columns:minmax(0,1fr) minmax(220px,.72fr)}.candidate-promo-sales-offer-v2{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(180px,1fr);gap:8px 16px;align-items:center}.candidate-promo-offer-kicker{grid-column:1/-1}.candidate-promo-price-v2{margin:0}.candidate-promo-sales-offer-v2>p{margin:0}.candidate-promo-sales-button-v2{min-height:43px}.candidate-promo-sales-offer-v2>small{grid-column:1/-1;margin-top:0}}
+@media(max-width:700px){.candidate-promo-sales-banner-v2,.candidate-promo-sales-banner-v2-compact{grid-template-columns:1fr;gap:15px;margin:14px 0;padding:20px 17px;border-radius:14px}.candidate-promo-sales-main h2{font-size:27px}.candidate-promo-sales-main>p{font-size:11px}.candidate-promo-sales-points{gap:7px}.candidate-promo-profile-preview{max-width:360px}.candidate-promo-sales-offer-v2{grid-column:auto;display:flex;padding:17px}.candidate-promo-price-v2{margin:7px 0}.candidate-promo-price-v2 strong{font-size:38px}.candidate-promo-sales-offer-v2>p{margin:0 0 13px;font-size:9px}.candidate-promo-sales-offer-v2>small{margin-top:9px}}
