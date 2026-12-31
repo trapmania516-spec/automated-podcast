@@ -189,7 +189,7 @@ function renderPage(jobs, pagination) {
     '</nav>';
   return '<!doctype html><html lang="en-KE"><head>' +
     '<meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=2"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=2" defer></script>' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=3"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=3" defer></script>' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="Browse jobs in Kenya today, including the latest Nairobi and county vacancies, plus selected international roles. Applying is free.">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
