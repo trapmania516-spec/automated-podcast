@@ -92,6 +92,16 @@ export const HUBS = {
     intro: "Browse current ICT and technology vacancies in Kenya, including information technology, IT support, software, data, systems, networks and cyber security roles. Review the listed responsibilities, technical requirements, employer and work location.",
     terms: /\b(ICT|information technology|IT support|software|systems analyst|network engineer|data analyst|cyber ?security|database|developer|programmer)\b/i,
     focus: "ICT, IT support, software, data, systems, network and cyber security roles"
+  },
+
+  "sales-jobs-kenya": {
+    title: "Sales Jobs in Kenya",
+    seoTitle: "Sales Jobs in Kenya | Sales Representatives & Managers | Casual Jobs",
+    description: "Find current sales jobs in Kenya, including sales representatives, sales managers, account managers and business development roles. Check each vacancy and apply free.",
+    h1: "Sales jobs in Kenya",
+    intro: "Browse current sales and business development vacancies in Kenya, including sales representatives, sales executives, sales managers, account managers and field sales roles. Review the named employer or recruitment advertiser, location, targets, experience and pay terms stated in each vacancy.",
+    terms: /\\b(sales manager|sales executive|sales representative|sales officer|sales assistant|sales consultant|sales coordinator|account manager|key account|business development|territory sales|field sales|commercial sales|sales engineer)\\b/i,
+    focus: "sales management, sales representatives, account management and business development roles"
   }
 };
 
@@ -107,6 +117,10 @@ export function matchesHubJob(job, slug) {
   if (slug === "supermarket-jobs-kenya") {
     // Match retail role titles only. Searching full advert descriptions
     // was pulling unrelated banking and management vacancies into this hub.
+    return config.terms.test(String(job.title || ""));
+  }
+  if (slug === "sales-jobs-kenya") {
+    // Match sales role titles only; do not pull jobs in which sales is merely mentioned in the advert.
     return config.terms.test(String(job.title || ""));
   }
   if (slug === "no-experience-jobs-kenya") {
