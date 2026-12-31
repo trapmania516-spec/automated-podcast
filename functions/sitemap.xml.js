@@ -3,7 +3,6 @@ const SUPABASE_URL = "https://alsdctyhfabyuuiephlh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI";
 const SITE_URL = "https://casualjobskenya.co.ke";
 const MIN_INDEXABLE_COUNTRY_JOBS = 10;
-const CREATOR_EARNINGS_LASTMOD = "2026-12-22";
 
 function xmlEscape(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -66,7 +65,6 @@ export async function onRequest(context) {
       "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
       "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
-      "<url><loc>" + SITE_URL + "/earn-with-photos/</loc>" + lastmod(CREATOR_EARNINGS_LASTMOD) + "</url>",
       "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
     // Keep each jobs collection page discoverable while limiting the number of
@@ -95,6 +93,27 @@ export async function onRequest(context) {
       }
     } catch (_) {
       // Keep the main jobs sitemap available if the independent video feed is unavailable.
+    }
+
+    // Add public creator video watch pages to the same discovery sitemap.
+    try {
+      const viewerId = crypto.randomUUID();
+      const creatorResponse = await fetch(
+        SUPABASE_URL + "/functions/v1/photo-earn?viewer=" + encodeURIComponent(viewerId),
+        { headers: { "apikey": SUPABASE_KEY, "Origin": SITE_URL, "Accept": "application/json" } }
+      );
+      if (creatorResponse.ok) {
+        const creatorPayload = await creatorResponse.json();
+        const creatorVideos = Array.isArray(creatorPayload.videos) ? creatorPayload.videos : [];
+        for (const video of creatorVideos) {
+          const id = String(video.id || "");
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
+          const watchUrl = SITE_URL + "/ai-videos/watch/?creator=" + encodeURIComponent(id);
+          entries.push("<url><loc>" + xmlEscape(watchUrl) + "</loc>" + lastmod(video.createdAt) + "</url>");
+        }
+      }
+    } catch (_) {
+      // Creator video URLs are additive; keep the main sitemap available if that feed is unavailable.
     }
 
     // A country page joins the indexable sitemap only after it has at least
