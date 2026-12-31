@@ -1,4 +1,4 @@
-name: IndexNow - Earn Money from Photos
+name: IndexNow - Unified Video Homepage
 
 on:
   push:
@@ -6,13 +6,18 @@ on:
       - main
     paths:
       - "earn-with-photos/**"
+      - "creator-studio/**"
+      - "ai-videos/**"
+      - "ai-videos.js"
+      - "ai-videos.css"
+      - "ai-videos-watch.js"
       - "functions/sitemap.xml.js"
       - "sitemap.xml"
       - ".github/workflows/earn-page-indexnow.yml"
   workflow_dispatch:
 
 concurrency:
-  group: indexnow-earn-page
+  group: indexnow-video-homepage
   cancel-in-progress: true
 
 permissions:
@@ -34,7 +39,7 @@ jobs:
           import xml.etree.ElementTree as ET
 
           base = "https://casualjobskenya.co.ke"
-          page_url = base + "/earn-with-photos/"
+          page_url = base + "/ai-videos/"
           sitemap_url = base + "/sitemap.xml"
           key = "2bf3c9d1044b436f84da220a4e68b05e"
           key_url = base + "/" + key + ".txt"
@@ -70,14 +75,14 @@ jobs:
           page_lower = page_html.lower()
           canonical = '<link rel="canonical" href="' + page_url + '">'
           if canonical.lower() not in page_lower:
-              raise SystemExit("Earn Money page is missing its self-referencing canonical URL.")
+              raise SystemExit("Video homepage is missing its self-referencing canonical URL.")
           if 'name="robots" content="noindex' in page_lower:
               raise SystemExit("Earn Money page is marked noindex; IndexNow submission stopped.")
           if "index,follow" not in page_lower:
               raise SystemExit("Earn Money page does not declare index,follow.")
           if "<title>" not in page_lower or "<h1" not in page_lower:
               raise SystemExit("Earn Money page is missing its title or main heading.")
-          if '"@type": "FAQPage"' not in page_html:
+          if '"@type": "CollectionPage"' not in page_html or 'id="videoListStructuredData"' not in page_html or 'href="/creator-studio/"' not in page_html: 
               raise SystemExit("Earn Money page FAQ structured data is missing.")
 
           root = ET.fromstring(sitemap_xml)
@@ -94,7 +99,7 @@ jobs:
           robots = robots_body.decode("utf-8", errors="replace").lower()
           if robots_status != 200 or "sitemap: " + sitemap_url.lower() not in robots:
               raise SystemExit("robots.txt is missing the production sitemap reference.")
-          if "disallow: /earn-with-photos" in robots:
+          if "disallow: /ai-videos" in robots:
               raise SystemExit("robots.txt blocks the Earn Money page.")
 
           payload = {
