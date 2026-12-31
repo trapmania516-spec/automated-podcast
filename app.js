@@ -20,7 +20,8 @@ function daysAgo(days){return new Date(Date.now()-days*86400000).toISOString();}
 function readStore(key,fallback){try{const value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(error){return fallback;}}
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(error){toast("This browser could not save that change.");return false;}}
 let jobs=configured?[]:readStore(STORAGE_JOBS,demoJobs);
-let visibleJobCount=Number.MAX_SAFE_INTEGER;
+// Show a small first batch; the accessible Load More button reveals the rest.
+let visibleJobCount=30;
 let localApplications=readStore(STORAGE_APPLICATIONS,[]);
 let session=null,profile=null,authMode="signin",toastTimer=null,detailJobId=null,pendingApplyJobId=null,pendingPhoneSetupReturnJobId=null;
 let presenceHeartbeatTimer=null;

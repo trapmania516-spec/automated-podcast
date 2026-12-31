@@ -65,7 +65,7 @@ function renderJob(job, country) {
   const originalDate = job.source_posted_at ? new Date(job.source_posted_at) : null;
   const publishedLabel = originalDate && !Number.isNaN(originalDate.getTime()) ? originalDate.toLocaleDateString("en-KE") : "";
   const addedLabel = job.created_at ? new Date(job.created_at).toLocaleDateString("en-KE") : "";
-  const imageHtml = image ? '<a class="job-image-link" href="' + url + '"><img class="job-card-image" width="640" height="360" src="' + esc(image) + '" alt="' + esc(job.title) + '" loading="lazy"></a>' : "";
+  const imageHtml = image ? '<a class="job-image-link" href="' + url + '"><img class="job-card-image" width="640" height="360" src="' + esc(image) + '" alt="' + esc(job.title) + '" loading="lazy" decoding="async"></a>' : "";
   const tags = [job.category,job.employment_type,job.is_remote ? "Remote friendly" : "On-site"].filter(Boolean);
   const pinnedBadge = job.is_pinned ? ' <span class="pinned-job-badge" title="Pinned opportunity">★ Pinned</span>' : "";
   return '<article class="job-card" data-job-card="' + esc(job.id) + '">' + imageHtml +
@@ -276,7 +276,10 @@ export async function onRequestCountry(context, requestedCode) {
     const activeCountryCodes = Array.from(new Set(jobs.map(job => String(job.country_code || "").toUpperCase())));
     let html = countryCopy(await assetResponse.text(),country,countries,activeCountryCodes,jobs);
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
-    const visibleJobs = jobs;
+    // Keep the initial server-rendered country feed light on mobile.
+    // All published jobs remain available to the client-side filters and Load More control.
+    const COUNTRY_INITIAL_PAGE_SIZE = 30;
+    const visibleJobs = jobs.slice(0, COUNTRY_INITIAL_PAGE_SIZE);
     const renderedCountryJobs = visibleJobs.map(job=>renderJob(job,country));
     const countryJobCards = renderedCountryJobs.join("");
     const listHtml = jobs.length ? countryJobCards :
