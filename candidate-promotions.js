@@ -75,7 +75,7 @@
       jobList.dataset.candidatePromoObserver = "1";
       const addInfeed = () => {
         const existing = jobList.querySelector(".candidate-promo-infeed");
-        if (existing) existing.remove();
+        if (existing) return;
         const cards = Array.from(jobList.querySelectorAll(".job-card"));
         if (cards.length < 4) return;
         const slot = document.createElement("section");
@@ -198,6 +198,26 @@
       form.elements.publicPhone.disabled = !form.elements.showPhone.checked;
       if (!form.elements.showPhone.checked) form.elements.publicPhone.value = "";
     });
+    let promotionPollTimer = null;
+    async function refreshPromotionStatus() {
+      try {
+        const result = await callApi("my-status", {}, session.access_token);
+        const promotion = result.promotion;
+        if (!promotion) return;
+        statusBox.hidden = false;
+        statusBox.innerHTML = statusMarkup(promotion);
+        if (promotion.status === "live" && promotion.payment_status === "verified") {
+          form.hidden = true;
+          if (promotionPollTimer) clearInterval(promotionPollTimer);
+        }
+      } catch (error) {
+        console.warn("Applicant promotion payment status refresh failed", error);
+      }
+    }
+    function startPromotionStatusPolling() {
+      if (!promotionPollTimer) promotionPollTimer = setInterval(refreshPromotionStatus, 12000);
+    }
+    if (statusBox.querySelector(".candidate-promo-status-card.is-pending")) startPromotionStatusPolling();
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (!settings?.configured) return;
@@ -237,6 +257,7 @@
       } finally {
         submit.disabled = false;
         submit.textContent = "Submit payment details";
+        startPromotionStatusPolling();
       }
     });
   }
