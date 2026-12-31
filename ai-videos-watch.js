@@ -38,10 +38,13 @@ function showVideo(v){
  const categoryNode=$("watchCategory");
  if(categoryNode)categoryNode.textContent=category;
  document.title=title+" | AI Money Classroom | Casual Jobs Kenya";
- const canonical=window.location.origin+window.location.pathname;
+ const canonical=creatorVideoId
+  ?window.location.origin+"/ai-videos/watch/?creator="+encodeURIComponent(creatorVideoId)
+  :window.location.origin+window.location.pathname;
  const canonicalNode=document.querySelector('link[rel="canonical"]');
  if(canonicalNode)canonicalNode.href=canonical;
  const updateMeta=(selector,value)=>{const node=document.querySelector(selector);if(node)node.content=value;};
+ if(creatorVideoId)updateMeta('meta[name="robots"]',"index,follow,max-image-preview:large,max-video-preview:-1");
  updateMeta('meta[name="description"]',description.slice(0,300));
  updateMeta('meta[property="og:title"]',title);
  updateMeta('meta[property="og:description"]',description.slice(0,300));
