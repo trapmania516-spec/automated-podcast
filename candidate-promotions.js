@@ -47,19 +47,29 @@
       (phone ? '<a href="https://wa.me/' + phone + '" target="_blank" rel="noopener noreferrer nofollow">WhatsApp ↗</a>' : "") +
       '</div></article>';
   }
-  function spotlightMarkup(candidates) {
-    const cards = candidates.slice(0, 4);
-    return '<div class="candidate-promo-spotlight-inner"><div class="candidate-promo-spotlight-head"><div><span class="candidate-promo-kicker">APPLICANT VISIBILITY · KSh 500</span><h2>Put your skills in front of employers.</h2><p>Approved applicant adverts appear in high-traffic Casual Jobs placements where employers can scout experience and skills.</p></div><a class="candidate-promo-spotlight-cta" href="/promote-your-skills/">Advertise your skills · KSh 500 <span>→</span></a></div>' +
-      (cards.length ? '<div class="candidate-promo-grid candidate-promo-grid-featured">' + cards.map(candidateCard).join("") + '</div>' : '<div class="candidate-promo-empty">Applicant profiles will appear here once payments have been manually checked and adverts approved. <a href="/talent/">Browse the talent directory</a>.</div>') +
-      '<div class="candidate-promo-spotlight-foot"><span>Employers: explore the full list of paid, approved applicant profiles.</span><a href="/talent/">Browse all talent →</a></div></div>';
+  function applicantSalesBanner(compact = false) {
+    const klass = compact ? "candidate-promo-sales-banner candidate-promo-sales-banner-compact" : "candidate-promo-sales-banner";
+    return '<section class="' + klass + '" aria-label="Advertise your skills to employers">' +
+      '<div class="candidate-promo-sales-copy">' +
+        '<span class="candidate-promo-sales-kicker">FOR JOB SEEKERS · KSh 500</span>' +
+        '<h2>Don’t just apply. <span>Get seen by employers.</span></h2>' +
+        '<p>Put your skills, experience and the role you want in front of employers browsing Casual Jobs. Your profile gets prominent advert space across our homepage and job pages.</p>' +
+        '<div class="candidate-promo-sales-benefits"><span>Homepage visibility</span><span>Job-page visibility</span><span>Employer talent directory</span></div>' +
+      '</div>' +
+      '<div class="candidate-promo-sales-offer">' +
+        '<span class="candidate-promo-sales-label">ONE-TIME APPLICANT ADVERT</span>' +
+        '<strong>KSh 500</strong>' +
+        '<small>Pay by M-Pesa · We check your code · Usually live in 2 minutes after approval</small>' +
+        '<a href="/promote-your-skills/" class="candidate-promo-sales-button">Advertise my profile <span aria-hidden="true">→</span></a>' +
+      '</div>' +
+    '</section>';
   }
   function mountGeneralPlacements(candidates) {
     if (document.body.classList.contains("candidate-promotion-page")) return;
     let spotlight = document.getElementById("candidatePromotionsSpotlight");
     if (!spotlight) {
-      spotlight = document.createElement("section");
+      spotlight = document.createElement("div");
       spotlight.id = "candidatePromotionsSpotlight";
-      spotlight.className = "candidate-promotions-section";
       const featured = document.querySelector(".featured-video-banner");
       const hero = document.querySelector(".hero");
       const market = document.getElementById("countryMarketPanel");
@@ -68,37 +78,30 @@
       else if (market?.parentNode) market.insertAdjacentElement("beforebegin", spotlight);
       else document.querySelector("main")?.prepend(spotlight);
     }
-    if (spotlight) spotlight.innerHTML = spotlightMarkup(candidates);
+    if (spotlight) spotlight.innerHTML = applicantSalesBanner(false);
 
     const jobList = document.getElementById("jobList");
     if (jobList && !jobList.dataset.candidatePromoObserver) {
       jobList.dataset.candidatePromoObserver = "1";
       const addInfeed = () => {
-        const existing = jobList.querySelector(".candidate-promo-infeed");
-        if (existing) return;
+        if (jobList.querySelector(".candidate-promo-infeed")) return;
         const cards = Array.from(jobList.querySelectorAll(".job-card"));
         if (cards.length < 4) return;
-        const slot = document.createElement("section");
+        const slot = document.createElement("div");
         slot.className = "candidate-promo-infeed";
-        slot.style.gridColumn = "1 / -1";
-        slot.innerHTML = '<div class="candidate-promo-infeed-head"><div><span class="candidate-promo-kicker">APPLICANT VISIBILITY · KSh 500</span><h2>Get your skills seen by employers.</h2><p>Advertise your experience and target role in a prominent job-search placement.</p></div><a href="/promote-your-skills/">Advertise your skills →</a></div>' +
-          (candidates.length ? '<div class="candidate-promo-infeed-cards">' + candidates.slice(4, 6).concat(candidates.length < 5 ? candidates.slice(0, 2) : []).map(candidateCard).join("") + '</div>' : '') +
-          '<div class="candidate-promo-infeed-foot"><span>Employers can scout approved profiles and contact candidates directly.</span><a href="/talent/">Browse all talent →</a></div>';
+        slot.innerHTML = applicantSalesBanner(true);
         cards[3].insertAdjacentElement("afterend", slot);
       };
       addInfeed();
       new MutationObserver(addInfeed).observe(jobList, { childList:true, subtree:true });
-    }
-    else {
+    } else {
       const firstGrid = document.querySelector(".category-section .job-grid, main .job-grid");
       const firstGridCards = firstGrid ? Array.from(firstGrid.querySelectorAll(".job-card")) : [];
-      if (firstGrid && firstGridCards.length >= 4) {
-        const slot = document.createElement("section");
+      if (firstGrid && firstGridCards.length >= 4 && !firstGrid.querySelector(".candidate-promo-infeed")) {
+        const slot = document.createElement("div");
         slot.className = "candidate-promo-infeed";
         slot.style.gridColumn = "1 / -1";
-        slot.innerHTML = '<div class="candidate-promo-infeed-head"><div><span class="candidate-promo-kicker">EMPLOYER TALENT SPOTLIGHT</span><h2>Looking for people with the right skills?</h2><p>Discover job seekers advertising their experience and the roles they want.</p></div><a href="/talent/">Browse talent →</a></div>' +
-          (candidates.length ? '<div class="candidate-promo-infeed-cards">' + candidates.slice(4, 6).concat(candidates.length < 5 ? candidates.slice(0, 2) : []).map(candidateCard).join("") + '</div>' : '') +
-          '<div class="candidate-promo-infeed-foot"><span>Job seekers can advertise their skills for KSh 500.</span><a href="/promote-your-skills/">Get seen by employers →</a></div>';
+        slot.innerHTML = applicantSalesBanner(true);
         firstGridCards[3].insertAdjacentElement("afterend", slot);
       }
     }
