@@ -71,12 +71,12 @@
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="/styles.css?v=applicant-promotion-20261231-1">
-  <link rel="stylesheet" href="/candidate-promotions.css?v=2">
+  <link rel="stylesheet" href="/candidate-promotions.css?v=3">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js" defer></script>
   <script src="/ai-model.js" defer></script>
   <script src="/app.js?v=applicant-promotion-20261231-1" defer></script>
-  <script src="/candidate-promotions.js?v=2" defer></script>
+  <script src="/candidate-promotions.js?v=3" defer></script>
 </head>
 <body>
   <div class="announcement"><span class="announcement-dot"></span>FREE TO APPLY · NO RECRUITMENT FEES<span class="announcement-note">Never pay to secure a job or interview.</span></div>
@@ -104,33 +104,23 @@
       <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
       <div class="hero-decoration" aria-hidden="true"><div class="decor-card decor-card-top"><span class="decor-spark">✳</span><span>Make your next move count</span></div><div class="decor-card decor-card-bottom"><span class="decor-check">✓</span><span>Great opportunities, one place</span></div></div>
     </section>
-    <div id="candidatePromotionsSpotlight"><section class="candidate-promo-sales-banner-v2" aria-label="Feature your profile to employers">
-  <div class="candidate-promo-sales-main">
-    <div class="candidate-promo-sales-eyebrow"><span>FEATURE YOUR PROFILE</span><i>FOR JOB SEEKERS</i></div>
-    <h2>Employers are browsing.<br><em>Make sure they can find you.</em></h2>
-    <p>Put your skills, experience and the role you want in a featured profile employers can discover while browsing Casual Jobs.</p>
-    <div class="candidate-promo-sales-points">
-      <span><b>01</b> Homepage spotlight</span>
-      <span><b>02</b> Visibility while people browse jobs</span>
-      <span><b>03</b> Employer talent directory</span>
+    <div id="candidatePromotionsSpotlight"><section class="candidate-feature-ad" aria-label="Advertise your skills to employers">
+  <div class="candidate-feature-ad__copy">
+    <div class="candidate-feature-ad__eyebrow"><span class="candidate-feature-ad__dot"></span>FOR JOB SEEKERS <i>·</i> FEATURED APPLICANT ADVERT</div>
+    <h2>Put your skills where employers can <em>find you.</em></h2>
+    <p>Showcase the work you can do, the experience you bring and the role you want—in prominent spaces across Casual Jobs.</p>
+    <div class="candidate-feature-ad__benefits">
+      <span><b>✓</b> Homepage spotlight</span>
+      <span><b>✓</b> Featured between job listings</span>
+      <span><b>✓</b> Public talent directory</span>
     </div>
   </div>
-  <div class="candidate-promo-profile-preview" aria-hidden="true">
-    <div class="candidate-promo-preview-top"><span>EMPLOYER VIEW</span><span>PROFILE FEATURE</span></div>
-    <div class="candidate-promo-preview-person">
-      <div class="candidate-promo-preview-avatar"><span>✦</span></div>
-      <div><strong>YOUR PROFILE</strong><small>Your name · Your target role</small></div>
-    </div>
-    <div class="candidate-promo-preview-role">Skills that stand out. Experience that matters.</div>
-    <div class="candidate-promo-preview-tags"><span>SKILLS</span><span>EXPERIENCE</span><span>LOCATION</span></div>
-    <div class="candidate-promo-preview-foot">A CLEAR PROFILE. MORE VISIBILITY.</div>
-  </div>
-  <div class="candidate-promo-sales-offer-v2">
-    <span class="candidate-promo-offer-kicker">ONE-TIME APPLICANT ADVERT</span>
-    <div class="candidate-promo-price-v2">KSh <strong>500</strong></div>
-    <p>Pay by M-Pesa. We manually check your receipt code and publish after approval, usually within 2 minutes.</p>
-    <a href="/promote-your-skills/" class="candidate-promo-sales-button-v2">Feature my profile <span aria-hidden="true">→</span></a>
-    <small>Applying for jobs remains free.</small>
+  <div class="candidate-feature-ad__offer">
+    <span class="candidate-feature-ad__offer-label">ONE-TIME PROFILE ADVERT</span>
+    <div class="candidate-feature-ad__price"><small>KSh</small><strong>500</strong></div>
+    <p>Pay by M-Pesa and enter your receipt code. We check it manually and publish your advert after approval.</p>
+    <a href="/promote-your-skills/" class="candidate-feature-ad__button">Advertise my profile <span aria-hidden="true">→</span></a>
+    <small>Usually reviewed in about 2 minutes. Applying for jobs remains free.</small>
   </div>
 </section></div>
     <div id="countryMarketPanel" hidden aria-hidden="true"></div>
