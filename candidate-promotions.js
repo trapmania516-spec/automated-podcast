@@ -3,7 +3,7 @@
   const config = window.WORKWELL_CONFIG || {};
   const endpoint = config.SUPABASE_URL ? config.SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/candidate-promotions" : "";
   const apiKey = config.SUPABASE_ANON_KEY || "";
-  const priceLabel = "KSh 500";
+  const priceLabel = "KSh 200";
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
@@ -62,7 +62,7 @@
   </div>
   <div class="candidate-feature-ad__offer">
     <span class="candidate-feature-ad__offer-label">ONE-TIME PROFILE ADVERT</span>
-    <div class="candidate-feature-ad__price"><small>KSh</small><strong>500</strong></div>
+    <div class="candidate-feature-ad__price"><small>KSh</small><strong>200</strong></div>
     <p>Pay by M-Pesa and enter your receipt code. We check it manually and publish your advert after approval.</p>
     <a href="/promote-your-skills/" class="candidate-feature-ad__button">Advertise my profile <span aria-hidden="true">→</span></a>
     <small>Usually reviewed in about 2 minutes. Applying for jobs remains free.</small>
@@ -156,7 +156,7 @@
     try {
       settings = await callApi("settings");
       if (settings.configured) {
-        instructions.innerHTML = '<ol><li>Open M-Pesa and choose <strong>Lipa na M-Pesa → Paybill</strong>.</li><li>Business name: <strong>' + escapeHtml(settings.merchantName || "SASAPAY") + '</strong>.</li><li>Paybill: <strong>' + escapeHtml(settings.paybill) + '</strong>.</li><li>Account number: <strong>' + escapeHtml(settings.accountReference) + '</strong>.</li><li>Amount: <strong>KSh ' + Number(settings.priceKes || 500).toLocaleString("en-KE") + '</strong>.</li><li>Enter the M-Pesa receipt code below exactly as it appears in your confirmation message.</li></ol><p><strong>Manual review:</strong> Your advert stays pending until our team checks the receipt code and approves it. Reviews are usually completed in about 2 minutes.</p>';
+        instructions.innerHTML = '<ol><li>Open M-Pesa and choose <strong>Lipa na M-Pesa → Paybill</strong>.</li><li>Business name: <strong>' + escapeHtml(settings.merchantName || "SASAPAY") + '</strong>.</li><li>Paybill: <strong>' + escapeHtml(settings.paybill) + '</strong>.</li><li>Account number: <strong>' + escapeHtml(settings.accountReference) + '</strong>.</li><li>Amount: <strong>KSh ' + Number(settings.priceKes || 200).toLocaleString("en-KE") + '</strong>.</li><li>Enter the M-Pesa receipt code below exactly as it appears in your confirmation message.</li></ol><p><strong>Manual review:</strong> Your advert stays pending until our team checks the receipt code and approves it. Reviews are usually completed in about 2 minutes.</p>';
       } else {
         instructions.innerHTML = '<p class="candidate-promo-paybill-missing">The Paybill details are being configured. <strong>Do not send payment yet.</strong> Return here once the payment instructions are displayed.</p>';
       }
@@ -292,7 +292,7 @@
         const candidates = await loadPublicCandidates();
         if (count) count.textContent = candidates.length + (candidates.length === 1 ? " profile" : " profiles");
         grid.innerHTML = candidates.length ? candidates.map(candidateCard).join("") :
-          '<div class="candidate-promo-empty">There are no paid applicant adverts live at the moment. <a href="/promote-your-skills/">Advertise your skills for KSh 500</a>.</div>';
+          '<div class="candidate-promo-empty">There are no paid applicant adverts live at the moment. <a href="/promote-your-skills/">Advertise your skills for KSh 200</a>.</div>';
       }
       return;
     }
