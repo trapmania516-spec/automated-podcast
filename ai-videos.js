@@ -132,9 +132,10 @@
     let rows = videos.slice();
     if (activeFilter === "creator") rows = rows.filter(video => video.contentType === "creator");
     if (activeFilter === "learning") rows = rows.filter(video => video.contentType !== "creator");
-    if (sort === "oldest") return rows.sort((a, b) => new Date(a.createdAt || a.updatedAt || 0) - new Date(b.createdAt || b.updatedAt || 0));
-    if (sort === "title") return rows.sort((a, b) => String(a.title).localeCompare(String(b.title)));
-    return rows.sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
+    const featuredFirst = (a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
+    if (sort === "oldest") return rows.sort((a, b) => featuredFirst(a,b) || new Date(a.createdAt || a.updatedAt || 0) - new Date(b.createdAt || b.updatedAt || 0));
+    if (sort === "title") return rows.sort((a, b) => featuredFirst(a,b) || String(a.title).localeCompare(String(b.title)));
+    return rows.sort((a, b) => featuredFirst(a,b) || new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
   }
 
   function render() {
