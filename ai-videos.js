@@ -12,8 +12,19 @@
   const base = String(config.SUPABASE_URL || "").replace(/\/+$/, "");
   const endpoint = base + "/functions/v1/ai-learning-videos";
   const featuredEndpoint = base + "/functions/v1/featured-video";
+  const creatorEndpoint = base + "/functions/v1/photo-earn";
+  const VIEWER_KEY = "casualJobsPhotoViewerV1";
 
   let videos = [];
+  let activeFilter = "all";
+
+  function creatorViewerId() {
+    try {
+      let id = localStorage.getItem(VIEWER_KEY) || "";
+      if (!/^[0-9a-f-]{36}$/i.test(id)) { id = crypto.randomUUID(); localStorage.setItem(VIEWER_KEY, id); }
+      return id;
+    } catch (_) { return crypto.randomUUID(); }
+  }
 
   function safe(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -44,6 +55,7 @@
 
   function watchHref(video) {
     const id = String(video.id || "");
+    if (video.contentType === "creator") return "/ai-videos/watch/?creator=" + encodeURIComponent(id);
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       ? "/ai-videos/watch/" + slugPart(video.title) + "-" + id + "/"
       : "/ai-videos/watch/?featured=1";
@@ -91,15 +103,18 @@
 
   function card(video, index) {
     const title = safe(video.title);
-    const channel = "Casual Jobs Kenya";
+    const creator = video.contentType === "creator";
+    const channel = creator ? "Community creator" : (video.sourceChannelName || "Casual Jobs Kenya");
     const href = watchHref(video);
     const eager = index === 0;
     const thumbnail = video.thumbnailUrl
       ? '<img class="ai-hub-thumbnail-image yt-video-thumbnail-image" src="' + safe(video.thumbnailUrl) + '" alt="' + title + '" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async">'
-      : '<div class="yt-thumbnail-no-poster" aria-label="No video thumbnail available yet"></div>';
+      : creator
+        ? '<div class="yt-creator-thumbnail" aria-label="Community creator video"><span>CREATOR VIDEO</span><strong>' + safe(String(video.title || "▶").trim().charAt(0).toUpperCase()) + '</strong></div>'
+        : '<div class="yt-thumbnail-no-poster" aria-label="No video thumbnail available yet"></div>';
     const featuredBadge = video.isFeatured
       ? '<span class="yt-featured-badge">FEATURED</span>'
-      : "";
+      : creator ? '<span class="yt-creator-badge">CREATOR</span>' : "";
 
     return '<a class="yt-video-card" href="' + href + '">' +
       '<div class="yt-video-thumbnail">' + thumbnail + featuredBadge +
@@ -114,9 +129,12 @@
 
   function filtered() {
     const sort = $("videoSort")?.value || "newest";
-    if (sort === "oldest") return videos.slice().reverse();
-    if (sort === "title") return videos.slice().sort((a, b) => String(a.title).localeCompare(String(b.title)));
-    return videos.slice();
+    let rows = videos.slice();
+    if (activeFilter === "creator") rows = rows.filter(video => video.contentType === "creator");
+    if (activeFilter === "learning") rows = rows.filter(video => video.contentType !== "creator");
+    if (sort === "oldest") return rows.sort((a, b) => new Date(a.createdAt || a.updatedAt || 0) - new Date(b.createdAt || b.updatedAt || 0));
+    if (sort === "title") return rows.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    return rows.sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
   }
 
   function render() {
@@ -170,6 +188,28 @@
         videos = [featuredVideo, ...videos.filter((video) => video.id !== featuredVideo.id)];
       }
 
+      try {
+        const creatorResponse = await fetch(creatorEndpoint + "?viewer=" + encodeURIComponent(creatorViewerId()), {
+          method: "GET",
+          headers: { apikey: config.SUPABASE_ANON_KEY || "" },
+          cache: "no-store"
+        });
+        if (creatorResponse.ok) {
+          const creatorData = await creatorResponse.json();
+          const creatorVideos = Array.isArray(creatorData.videos) ? creatorData.videos : [];
+          const mapped = creatorVideos.map(video => ({
+            ...video,
+            contentType: "creator",
+            sourceChannelName: "Community creator",
+            category: "Creator video",
+            thumbnailUrl: null
+          }));
+          videos = videos.concat(mapped);
+        }
+      } catch (creatorError) {
+        console.warn("Creator videos could not be added to the main feed:", creatorError);
+      }
+
       render();
     } catch (error) {
       grid.innerHTML = "";
@@ -215,6 +255,17 @@
   compactMenu.addEventListener("change", () => setMenuOpen(!compactMenu.matches));
 
   $("videoSort").addEventListener("change", render);
+  document.querySelectorAll("[data-video-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.videoFilter || "all";
+      document.querySelectorAll("[data-video-filter]").forEach(item => {
+        const selected = item === button;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+      render();
+    });
+  });
 
   setMenuOpen(!compactMenu.matches);
   load().catch(() => {
