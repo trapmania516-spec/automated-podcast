@@ -101,3 +101,27 @@
 .candidate-promo-infeed-foot{font-size:9px}
 @media(max-width:900px){.candidate-promo-grid-featured{grid-template-columns:repeat(2,minmax(0,1fr))}.candidate-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.candidate-promo-form-section{grid-template-columns:1fr;gap:20px}}
 @media(max-width:700px){.candidate-promo-main{padding:18px 14px 45px}.candidate-promo-hero{grid-template-columns:1fr;padding:32px 22px;gap:8px;border-radius:17px}.candidate-promo-hero h1,.candidate-directory-hero h1{font-size:38px}.candidate-promo-hero-copy>p{font-size:12px}.candidate-promo-hero-art{min-height:190px}.candidate-spotlight-ring{width:200px;height:200px}.candidate-spotlight-card{width:250px;padding:19px}.candidate-spotlight-card strong{font-size:20px}.candidate-promo-price-float{right:7%;bottom:0}.candidate-promo-flow{grid-template-columns:1fr;gap:9px;margin:14px 0 30px}.candidate-promo-flow article{padding:15px}.candidate-promo-form-section{padding:20px 15px;gap:14px}.candidate-promo-form-intro h2{font-size:25px}.candidate-promo-fields{grid-template-columns:1fr}.candidate-promo-fields .wide{grid-column:auto}.candidate-directory-hero{padding:24px 0}.candidate-directory-section{padding:17px}.candidate-directory-heading{align-items:flex-start;flex-direction:column}.candidate-promo-grid,.candidate-promo-grid-featured{grid-template-columns:1fr}.candidate-promotions-section{margin:14px 0;padding:20px 14px}.candidate-promo-spotlight-head,.candidate-promo-infeed-head{align-items:flex-start;flex-direction:column}.candidate-promo-spotlight-head h2{font-size:20px}.candidate-promo-spotlight-foot,.candidate-promo-infeed-foot{align-items:flex-start;flex-direction:column}.candidate-promo-infeed{padding:14px}.candidate-promo-infeed-cards{grid-template-columns:1fr}.candidate-promo-infeed-head h2{font-size:15px}}
+
+
+/* High-conversion applicant promotion advert */
+.candidate-promo-sales-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,.36fr);gap:28px;align-items:center;max-width:1240px;margin:22px auto;padding:30px 34px;border-radius:18px;background:linear-gradient(115deg,#10251c 0%,#1c3d2b 62%,#274c34 100%);color:#fff;box-shadow:0 14px 35px rgba(15,39,24,.16);border:1px solid rgba(206,239,177,.16)}
+.candidate-promo-sales-copy{min-width:0}
+.candidate-promo-sales-kicker{display:block;color:#d0f486;font-size:10px;font-weight:900;letter-spacing:.16em}
+.candidate-promo-sales-copy h2{margin:10px 0 9px;color:#fff;font:900 clamp(24px,3.2vw,36px)/1.08 Manrope,sans-serif;letter-spacing:-.045em}
+.candidate-promo-sales-copy h2 span{color:#d0f486}
+.candidate-promo-sales-copy p{max-width:750px;margin:0;color:#e0e9e0;font-size:13px;line-height:1.7}
+.candidate-promo-sales-benefits{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.candidate-promo-sales-benefits span{padding:7px 10px;border:1px solid rgba(222,241,213,.22);border-radius:999px;color:#f1f6ed;font-size:10px;font-weight:700}
+.candidate-promo-sales-offer{display:grid;gap:8px;justify-items:start;padding:19px;border:1px solid rgba(217,242,200,.22);border-radius:13px;background:rgba(255,255,255,.08)}
+.candidate-promo-sales-label{color:#d0f486;font-size:9px;font-weight:900;letter-spacing:.13em}
+.candidate-promo-sales-offer>strong{font:900 34px/1 Manrope,sans-serif;color:#fff}
+.candidate-promo-sales-offer>small{color:#d9e5d8;font-size:10px;line-height:1.55}
+.candidate-promo-sales-button{display:inline-flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin-top:5px;padding:12px 14px;border-radius:8px;background:#d0f486;color:#173222;text-decoration:none;font-size:12px;font-weight:900}
+.candidate-promo-sales-button:hover{background:#e0ff9f;transform:translateY(-1px)}
+.candidate-promo-infeed{grid-column:1/-1;margin:6px 0}
+.candidate-promo-sales-banner-compact{grid-template-columns:minmax(0,1fr) minmax(205px,.36fr);margin:0;padding:22px 24px;border-radius:13px;box-shadow:none}
+.candidate-promo-sales-banner-compact .candidate-promo-sales-copy h2{font-size:clamp(19px,2.4vw,25px)}
+.candidate-promo-sales-banner-compact .candidate-promo-sales-copy p{font-size:11px}
+.candidate-promo-sales-banner-compact .candidate-promo-sales-offer{padding:14px}
+.candidate-promo-sales-banner-compact .candidate-promo-sales-offer>strong{font-size:27px}
+@media(max-width:760px){.candidate-promo-sales-banner,.candidate-promo-sales-banner-compact{grid-template-columns:1fr;gap:16px;margin:13px 0;padding:22px 18px}.candidate-promo-sales-copy h2{font-size:27px}.candidate-promo-sales-offer{grid-template-columns:1fr 1fr;align-items:center}.candidate-promo-sales-label,.candidate-promo-sales-offer>small{grid-column:1/-1}.candidate-promo-sales-offer>strong{font-size:30px}.candidate-promo-sales-button{margin:0}}
