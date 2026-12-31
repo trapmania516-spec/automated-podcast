@@ -323,6 +323,9 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const location = String(job.location || "");
   const countryCode = String(job.country_code || "KE").toUpperCase();
   const countryName = String(job.country_name || (countryCode === "KE" ? "Kenya" : countryCode));
+  const isNairobiJob = countryCode === "KE" && /nairobi/i.test(location) && !unconfirmedRecruiterWorkLocation(job);
+  const jobsBreadcrumbUrl = isNairobiJob ? "/jobs-in-nairobi/" : "/jobs/";
+  const jobsBreadcrumbLabel = isNairobiJob ? "Jobs in Nairobi" : "Jobs in " + countryName;
   const description = String(job.summary || "View this job opportunity in " + countryName + ".");
   const seoTitle = seoJobTitle(job, countryName);
   const normalizedMetaLocation = seoLocation(job, countryName);
@@ -416,7 +419,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     'footer{text-align:center;padding:26px 16px;color:#526356;font-size:13px}@media(max-width:620px){.header-inner{padding:15px 17px}main{margin:22px auto;padding:0 13px 44px}.role-image{height:210px}.role-body{padding:22px 18px}.facts{display:grid;gap:5px}.role-body h1{font-size:32px}.actions{display:grid}.button{width:100%}.related-grid{grid-template-columns:1fr}}' +
     "</style></head><body>" +
     '<header class="site-header"><div class="header-inner"><a class="brand" href="/">Casual Jobs</a><a class="header-link" href="/talent/">Browse talent</a><a class="header-link" href="/promote-your-skills/">Promote skills</a><a class="header-link" href="/' + countryCode.toLowerCase() + '/">Browse jobs in ' + escapeHtml(countryName) + ' →</a></div></header>' +
-    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"/jobs/\">Jobs in " + escapeHtml(countryName) + "</a> › " + escapeHtml(title) + "</nav>" +
+    "<main><nav class=\"breadcrumbs\" aria-label=\"Breadcrumb\"><a href=\"/\">Home</a> › <a href=\"" + escapeHtml(jobsBreadcrumbUrl) + "\">" + escapeHtml(jobsBreadcrumbLabel) + "</a> › " + escapeHtml(title) + "</nav>" +
     '<article class="role-card">' + imageHtml +
     '<div class="role-body"><div class="eyebrow">Job opportunity · ' + escapeHtml(countryName) + '</div>' +
     "<h1>" + escapeHtml(title) + "</h1>" + ownerMarkup +

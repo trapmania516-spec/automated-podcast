@@ -110,7 +110,18 @@ function renderPage(jobs) {
     '<section class="hero"><div class="eyebrow">NAIROBI, KENYA · CURRENT VACANCIES</div><h1>' + escapeHtml(PAGE_HEADING) + '</h1>' +
     '<p>' + escapeHtml(PAGE_INTRO) + '</p>' +
     '<span class="count">' + jobs.length + ' published Nairobi ' + (jobs.length === 1 ? "job" : "jobs") + '</span></section>' +
-    '<nav class="market-links" aria-label="Related job searches"><a href="/ke/">Latest jobs in Kenya</a><a href="/jobs/">Browse jobs across all countries</a></nav>' +
+    '<nav class="market-links" aria-label="Related job searches">
+    <a href="/ke/">Latest jobs in Kenya</a>
+    <a href="/casual-jobs-in-kenya/">Casual and part-time jobs in Kenya</a>
+    <a href="/supermarket-jobs-kenya/">Supermarket and retail jobs</a>
+    <a href="/domestic-jobs-kenya/">Cleaning and domestic jobs</a>
+    <a href="/warehouse-jobs-kenya/">Warehouse and packing jobs</a>
+    <a href="/delivery-driver-jobs-kenya/">Driver and delivery jobs</a>
+    <a href="/hospitality-jobs-kenya/">Hospitality and event jobs</a>
+    <a href="/entry-level-jobs-kenya/">Entry-level jobs in Kenya</a>
+    <a href="/no-experience-jobs-kenya/">Jobs with no experience required</a>
+    <a href="/jobs/">Browse jobs across all countries</a>
+  </nav>' +
     (jobs.length ? '<div class="job-grid">' + jobs.map(renderJob).join("") + '</div><div class="note"><strong>Apply safely:</strong> Applying through Casual Jobs is free. Never pay a recruitment, interview or job-placement fee.</div>' :
       '<div class="empty"><h2>No Nairobi vacancies are currently published.</h2><p>Browse the latest <a href="/ke/">jobs in Kenya</a> or return later.</p></div>') +
     '</main><footer>© ' + new Date().getFullYear() + ' Casual Jobs · Jobs in Nairobi, Kenya</footer></body></html>';

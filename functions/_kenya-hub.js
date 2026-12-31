@@ -195,7 +195,8 @@ function schema(config,jobs,canonical) {
   }).replace(/</g,"\\u003c");
 }
 function relatedHubLinks() {
-  return Object.entries(HUBS).map(([slug,hub])=>'<a href="/'+slug+'/">'+esc(hub.title)+'</a>').join("");
+  return Object.entries(HUBS).map(([slug,hub])=>'<a href="/'+slug+'/">'+esc(hub.title)+'</a>').join("") +
+    '<a href="/jobs-in-nairobi/">Jobs in Nairobi</a>';
 }
 function pageHtml(config,slug,jobs,indexable) {
   const canonical=SITE_URL+"/"+slug+"/";
