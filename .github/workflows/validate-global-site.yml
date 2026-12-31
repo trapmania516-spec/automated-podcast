@@ -489,9 +489,32 @@ jobs:
           for asset in ['href="/styles.css?v=', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=']:
               assert asset in homepage, f"Homepage is missing {asset}"
           assert 'fetch("/cdn-cgi/trace"' in homepage
-          assert '<h2>Earn from your photos and <span class="earn-money-highlight">videos</span></h2>' in homepage
-          assert 'href="/earn-with-photos/"' in homepage and "CREATOR EARNINGS" in homepage
+          assert "earn-money-promo" not in homepage and 'href="/earn-with-photos/"' not in homepage, "Homepage must not show the old Creator Earnings promotional banner"
+          assert 'id="featuredVideoBanner"' not in homepage, "The old Earn Money banner slot must be removed"
           assert 'id="featuredVideoModal"' not in homepage, "Homepage AI banner must link to the video library, not open a single-video modal"
+          with open("app.js", encoding="utf-8") as handle:
+              applicant_app = handle.read()
+          assert "creatorEarningsInFeedAd" not in applicant_app and "earn-money-application-banner" not in applicant_app
+          for route in ["functions/[country].js", "functions/jobs/index.js", "functions/jobs/[id].js"]:
+              with open(route, encoding="utf-8") as handle:
+                  assert "creator-earnings-infeed-ad" not in handle.read(), f"Old Creator Earnings banner remains in {route}"
+          with open("functions/[country].js", encoding="utf-8") as handle:
+              assert "candidate-promotions.js" in handle.read(), "Country pages must load applicant adverts"
+          for route in ["functions/_kenya-hub.js", "functions/jobs-in-nairobi.js"]:
+              with open(route, encoding="utf-8") as handle:
+                  assert "candidate-promotions.js" in handle.read(), f"Applicant adverts must load on {route}"
+          with open("supabase/functions/candidate-promotions/index.ts", encoding="utf-8") as handle:
+              manual_payment_api = handle.read()
+          assert 'payment_status: "pending"' in manual_payment_api and 'status: "pending_payment"' in manual_payment_api
+          assert "candidate_promotion_receipts" not in manual_payment_api, "Applicant receipts must be manually reviewed, not auto-matched"
+          with open("supabase/functions/admin-console/index.ts", encoding="utf-8") as handle:
+              admin_manual_review = handle.read()
+          assert 'candidate-promotions-approve-payment' in admin_manual_review, "Admin must manually approve and publish an applicant advert"
+          with open("supabase/functions/candidate-promotion-callback/index.ts", encoding="utf-8") as handle:
+              assert "410" in handle.read() and "manual M-Pesa review" in handle.read(), "Automatic applicant payment callback must be disabled"
+          with open("supabase/migrations/20261231090000_manual_applicant_ad_payment_review.sql", encoding="utf-8") as handle:
+              payment_migration = handle.read()
+          assert "'756756'" in payment_migration and "'357501'" in payment_migration and "'SASAPAY'" in payment_migration
 
           with open("robots.txt", encoding="utf-8") as handle:
               robots = handle.read()
