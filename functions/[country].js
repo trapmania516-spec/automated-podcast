@@ -266,6 +266,7 @@ export async function onRequestCountry(context, requestedCode) {
         select: JOB_FIELDS,
         status: "eq.published",
         country_code: "eq." + code,
+        category: "not.ilike.*creator earnings*",
         order: "is_pinned.desc,source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
         limit: String(pageSize),
         offset: String(offset)
