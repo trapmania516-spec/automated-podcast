@@ -100,7 +100,7 @@ export const HUBS = {
     description: "Find current sales jobs in Kenya, including sales representatives, sales managers, account managers and business development roles. Check each vacancy and apply free.",
     h1: "Sales jobs in Kenya",
     intro: "Browse current sales and business development vacancies in Kenya, including sales representatives, sales executives, sales managers, account managers and field sales roles. Review the named employer or recruitment advertiser, location, targets, experience and pay terms stated in each vacancy.",
-    terms: /\\b(sales manager|sales executive|sales representative|sales officer|sales assistant|sales consultant|sales coordinator|account manager|key account|business development|territory sales|field sales|commercial sales|sales engineer)\\b/i,
+    terms: /\b(sales manager|sales executive|sales representative|sales officer|sales assistant|sales consultant|sales coordinator|account manager|key account|business development|territory sales|field sales|commercial sales|sales engineer)\\b/i,
     focus: "sales management, sales representatives, account management and business development roles"
   }
 };
