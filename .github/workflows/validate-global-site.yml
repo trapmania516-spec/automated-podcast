@@ -174,7 +174,7 @@ jobs:
           assert 'id="upload-photo"' in creator_studio_html and 'id="upload-video"' in creator_studio_html, "Creator Studio must retain existing photo and video upload forms"
           with open("functions/earn-with-photos/index.js", encoding="utf-8") as handle:
               legacy_creator_route = handle.read()
-          assert 'Response.redirect' in legacy_creator_route and '"/creator-studio/"' in legacy_creator_route, "Legacy Earn page must redirect to Creator Studio"
+          assert 'Response.redirect' in legacy_creator_route and '"/promote-your-skills/"' in legacy_creator_route, "Legacy Earn page must redirect to the job-seeker advert page"
           with open("ai-videos.js", encoding="utf-8") as handle:
               unified_video_feed = handle.read()
           assert 'functions/v1/photo-earn' in unified_video_feed and 'contentType: "creator"' in unified_video_feed, "Homepage must merge approved community creator videos into the public feed"
