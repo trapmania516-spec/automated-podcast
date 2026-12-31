@@ -93,7 +93,7 @@ function cleanSeoSummary(value) {
   }).join(" ").replace(/\s+/g, " ").trim();
 }
 
-function shortenMetaText(value, maxLength) {
+function fitTitle(value, maxLength) {
   const clean = String(value || "").replace(/\s+/g, " ").trim();
   if (clean.length <= maxLength) return clean;
   if (maxLength < 2) return "";
@@ -108,13 +108,13 @@ function buildJobMetaDescription(title, location, summary) {
   const suffix = " Apply free through Casual Jobs.";
   const excerptLength = 155 - prefix.length - suffix.length;
   if (excerptLength >= 16) {
-    return prefix + shortenMetaText(summary, excerptLength) + suffix;
+    return prefix + fitTitle(summary, excerptLength) + suffix;
   }
   const availableWithoutSuffix = 155 - prefix.length;
   if (availableWithoutSuffix > 0) {
-    return prefix + shortenMetaText(summary, availableWithoutSuffix);
+    return prefix + fitTitle(summary, availableWithoutSuffix);
   }
-  return shortenMetaText(String(title || "Job opportunity") + ". " + String(summary || ""), 155);
+  return fitTitle(String(title || "Job opportunity") + ". " + String(summary || ""), 155);
 }
 
 function seoJobTitle(job, countryName) {
@@ -127,7 +127,7 @@ function seoJobTitle(job, countryName) {
   const locationSuffix = location && !titleAlreadyNamesLocation ? " in " + location : "";
   const maxBase = 60 - suffix.length;
   const titleLimit = Math.max(18, maxBase - locationSuffix.length);
-  return shortenMetaText(rawTitle, titleLimit) + locationSuffix + suffix;
+  return fitTitle(rawTitle, titleLimit) + locationSuffix + suffix;
 }
 
 function employmentSchema(value) {
