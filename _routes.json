@@ -20,6 +20,13 @@
     "/*.ttf",
     "/*.map",
     "/admin/*",
-    "/earn-with-photos/*"
+    "/earn-with-photos/*",
+    "/promote-your-skills",
+    "/promote-your-skills/*",
+    "/talent",
+    "/talent/*",
+    "/ai-videos",
+    "/ai-videos/*",
+    "/earn-with-photos"
   ]
 }
