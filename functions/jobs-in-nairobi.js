@@ -109,7 +109,7 @@ function renderPage(jobs) {
     '<main><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/ke/">Jobs in Kenya</a> › Jobs in Nairobi</nav>' +
     '<section class="hero"><div class="eyebrow">NAIROBI, KENYA · CURRENT VACANCIES</div><h1>' + escapeHtml(PAGE_HEADING) + '</h1>' +
     '<p>' + escapeHtml(PAGE_INTRO) + '</p>' +
-    '<span class="count">' + jobs.length + ' published Nairobi ' + (jobs.length === 1 ? "job" : "jobs") + '</span></section>' +
+    '<span class="count">' + (jobs.length >= 60 ? "Latest 60 published Nairobi jobs" : jobs.length + ' published Nairobi ' + (jobs.length === 1 ? "job" : "jobs")) + '</span></section>' +
     '<nav class="market-links" aria-label="Related job searches">' +
     '<a href="/ke/">Latest jobs in Kenya</a>' +
     '<a href="/casual-jobs-in-kenya/">Casual and part-time jobs in Kenya</a>' +
@@ -151,7 +151,7 @@ export async function onRequest(context) {
       const recruiter=String(job.listing_owner_type||"").toLowerCase()==="recruiter";
       const destinationUnconfirmed=recruiter && (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(evidence) || /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(evidence));
       return !destinationUnconfirmed;
-    });
+    }).slice(0,60);
     const page=renderPage(jobs);
     const body=jobs.length>=3?page:page.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">');
     return htmlResponse(body,200,{"Cache-Control":"public, max-age=60, s-maxage=180","Vary":"Accept-Encoding"});
