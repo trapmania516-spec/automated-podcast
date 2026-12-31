@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'candidate-promotions.js'
+      - 'candidate-promotions.css'
+      - 'promote-your-skills/**'
+      - 'talent/**'
       - 'ai-model.js'
       - 'ai-videos.js'
       - 'ai-videos-watch.js'
@@ -64,6 +68,7 @@ jobs:
             node --check --input-type=module < "$file"
           done < <(find functions -type f -name '*.js' -print0)
           node --check --input-type=module < app.js
+          node --check --input-type=module < candidate-promotions.js
           node --check --input-type=module < ai-model.js
           node --check --input-type=module < featured-video.js
           node --check --input-type=module < ai-videos.js
@@ -468,6 +473,18 @@ jobs:
           assert "workflow_dispatch:" in youtube_workflow
           assert "ffmpeg" in youtube_workflow and "requests==2.32.5" in youtube_workflow
 
+          assert 'href="/talent/"' in homepage and 'href="/promote-your-skills/"' in homepage
+          assert 'candidate-promotions.js' in homepage and 'candidate-promotions.css' in homepage
+          with open("candidate-promotions.js", encoding="utf-8") as handle:
+              candidate_js = handle.read()
+          assert "functions/v1/candidate-promotions" in candidate_js
+          assert "M-PESA PAYMENT" in open("promote-your-skills/index.html", encoding="utf-8").read()
+          assert "KSh 500" in candidate_js and "candidate-promo-infeed" in candidate_js
+          with open("talent/index.html", encoding="utf-8") as handle:
+              talent_page = handle.read()
+          assert "candidateDirectory" in talent_page and "Browse talent" in talent_page
+          assert "candidate-promotions" in open("functions/jobs/[id].js", encoding="utf-8").read()
+          assert 'https://casualjobskenya.co.ke/talent/' in open("sitemap.xml", encoding="utf-8").read()
           assert '<base href="/">' not in homepage
           for asset in ['href="/styles.css?v=', 'href="/favicon.svg"', 'src="/config.js"', 'src="/ai-model.js"', 'src="/app.js?v=']:
               assert asset in homepage, f"Homepage is missing {asset}"
@@ -586,7 +603,7 @@ jobs:
               "index.html", "app.js", "featured-video.js", "ai-videos.js", "ai-videos-watch.js", "ai-videos.css", "styles.css", "config.js", "ai-model.js",
               "ai-videos/index.html", "ai-videos/watch/index.html", "ai-videos/learning-guide/index.html",
               "2bf3c9d1044b436f84da220a4e68b05e.txt",
-              "_headers", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
+              "_headers", "candidate-promotions.js", "candidate-promotions.css", "promote-your-skills/index.html", "talent/index.html", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
           print(f"Build verified with {len(countries)} country entries and country-aware routing.")
