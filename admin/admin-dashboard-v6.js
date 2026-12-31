@@ -449,7 +449,9 @@
         ? '<button type="button" data-candidate-promotion-status="paused" data-candidate-promotion-id="' + safe(item.id) + '">Pause advert</button>'
         : (verified && item.status === "paused"
           ? '<button type="button" data-candidate-promotion-status="live" data-candidate-promotion-id="' + safe(item.id) + '">Resume advert</button>'
-          : (item.status !== "rejected" ? '<button type="button" data-candidate-promotion-status="rejected" data-candidate-promotion-id="' + safe(item.id) + '">Reject</button>' : ""));
+          : (item.payment_status === "pending" && item.status === "pending_payment"
+            ? '<button type="button" data-candidate-promotion-approve="' + safe(item.id) + '">Approve &amp; publish</button><button type="button" data-candidate-promotion-status="rejected" data-candidate-promotion-id="' + safe(item.id) + '">Reject</button>'
+            : (item.status !== "rejected" ? '<button type="button" data-candidate-promotion-status="rejected" data-candidate-promotion-id="' + safe(item.id) + '">Reject</button>' : "")));
       return '<tr><td><strong>' + safe(item.display_name || "Applicant") + '</strong><br><small>' + safe(item.role_sought || "") + '</small><br><small>' + safe(formatDate(item.created_at)) + '</small></td>' +
         '<td>' + safe((item.skills || []).join(", ")) + '<br><small>' + safe(item.location || "") + '</small></td>' +
         '<td><strong>' + safe(item.payment_code || "—") + '</strong><br><small>' + safe(item.payment_phone || "No payer phone") + '</small></td>' +
@@ -466,7 +468,7 @@
       $("candidatePromotionRows").innerHTML = "";
       renderCandidatePromotionRows(data.promotions || []);
       $("candidatePromotionPaybillMessage").textContent = data.settings?.paybill
-        ? "Paybill configured · Account reference TALENT · KSh 500"
+        ? "Paybill configured · SASAPAY · Account 357501 · KSh 500"
         : "Paybill not configured. Applicants must not send payment yet.";
     } catch (error) {
       $("candidatePromotionAdminMessage").textContent = "Could not load applicant adverts: " + error.message;
@@ -665,6 +667,23 @@
       } finally { button.disabled = false; }
     });
     $("candidatePromotionRows").addEventListener("click", async (event) => {
+      const approveButton = event.target.closest("[data-candidate-promotion-approve]");
+      if (approveButton) {
+        approveButton.disabled = true;
+        $("candidatePromotionAdminMessage").textContent = "Publishing after manual M-Pesa verification…";
+        try {
+          await api("candidate-promotions-approve-payment", {
+            promotionId: approveButton.dataset.candidatePromotionApprove,
+            reviewNote: "M-Pesa payment manually checked and approved by administrator."
+          });
+          $("candidatePromotionAdminMessage").textContent = "Payment approved. Applicant advert is now live across the talent placements.";
+          await loadCandidatePromotionsAdmin();
+        } catch (error) {
+          $("candidatePromotionAdminMessage").textContent = error.message || "Could not approve applicant payment.";
+          approveButton.disabled = false;
+        }
+        return;
+      }
       const button = event.target.closest("[data-candidate-promotion-status]");
       if (!button) return;
       button.disabled = true;
