@@ -211,7 +211,7 @@ function pageHtml(config,slug,jobs,indexable) {
     : slug==="supermarket-jobs-kenya"
     ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
     : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
-  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>'+
+  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=2"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=2" defer></script>'+
     '<meta name="theme-color" content="#172d22">'+noindex+
     '<meta name="description" content="'+esc(config.description)+'"><link rel="canonical" href="'+canonical+'">'+
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">'+
@@ -222,6 +222,35 @@ function pageHtml(config,slug,jobs,indexable) {
     '<header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><nav class="nav"><a href="/ke/">All Kenya jobs</a><a href="/jobs/">All countries</a><a href="/talent/">Browse talent</a><a href="/promote-your-skills/">Promote skills</a></nav></div></header>'+
     '<main><nav class="crumb"><a href="/">Home</a> › <a href="/ke/">Jobs in Kenya</a> › '+esc(config.title)+'</nav>'+
     '<section class="hero"><div class="kicker">KENYA · LIVE VACANCIES</div><h1>'+esc(config.h1)+'</h1><p>'+esc(config.intro)+'</p><span class="count">'+count+' matching active '+(count===1?"vacancy":"vacancies")+'</span></section>'+
+    '<div id="candidatePromotionsSpotlight"><section class="candidate-promo-sales-banner-v2" aria-label="Feature your profile to employers">
+  <div class="candidate-promo-sales-main">
+    <div class="candidate-promo-sales-eyebrow"><span>FEATURE YOUR PROFILE</span><i>FOR JOB SEEKERS</i></div>
+    <h2>Employers are browsing.<br><em>Make sure they can find you.</em></h2>
+    <p>Put your skills, experience and the role you want in a featured profile employers can discover while browsing Casual Jobs.</p>
+    <div class="candidate-promo-sales-points">
+      <span><b>01</b> Homepage spotlight</span>
+      <span><b>02</b> Visibility while people browse jobs</span>
+      <span><b>03</b> Employer talent directory</span>
+    </div>
+  </div>
+  <div class="candidate-promo-profile-preview" aria-hidden="true">
+    <div class="candidate-promo-preview-top"><span>EMPLOYER VIEW</span><span>PROFILE FEATURE</span></div>
+    <div class="candidate-promo-preview-person">
+      <div class="candidate-promo-preview-avatar"><span>✦</span></div>
+      <div><strong>YOUR PROFILE</strong><small>Your name · Your target role</small></div>
+    </div>
+    <div class="candidate-promo-preview-role">Skills that stand out. Experience that matters.</div>
+    <div class="candidate-promo-preview-tags"><span>SKILLS</span><span>EXPERIENCE</span><span>LOCATION</span></div>
+    <div class="candidate-promo-preview-foot">A CLEAR PROFILE. MORE VISIBILITY.</div>
+  </div>
+  <div class="candidate-promo-sales-offer-v2">
+    <span class="candidate-promo-offer-kicker">ONE-TIME APPLICANT ADVERT</span>
+    <div class="candidate-promo-price-v2">KSh <strong>500</strong></div>
+    <p>Pay by M-Pesa. We manually check your receipt code and publish after approval, usually within 2 minutes.</p>
+    <a href="/promote-your-skills/" class="candidate-promo-sales-button-v2">Feature my profile <span aria-hidden="true">→</span></a>
+    <small>Applying for jobs remains free.</small>
+  </div>
+</section></div>'+
     faq+
     '<div class="section-head"><h2>Current matching vacancies</h2><p>Only published Kenyan jobs that have not expired are shown.</p></div>'+
     '<div class="job-grid">'+cards+'</div>'+
