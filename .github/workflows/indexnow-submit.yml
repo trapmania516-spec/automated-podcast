@@ -264,6 +264,7 @@ jobs:
               "/domestic-jobs-kenya/": "Domestic and cleaning jobs in Kenya",
               "/delivery-driver-jobs-kenya/": "Driver, delivery and rider jobs in Kenya",
               "/casual-jobs-in-kenya/": "Casual, temporary and part-time jobs in Kenya",
+              "/sales-jobs-kenya/": "Sales jobs in Kenya",
           }
           for path, heading in kenya_hubs.items():
               page_html = fetch(base + path, f"Kenya vacancy hub {path}").decode("utf-8", errors="replace").lower()
