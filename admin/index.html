@@ -188,6 +188,7 @@
             <button class="admin-nav-link" type="button" data-admin-view="videos"><span class="nav-symbol">▶</span><span>Video review</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="video-stats"><span class="nav-symbol">▥</span><span>Video statistics</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="photo-earn"><span class="nav-symbol">▧</span><span>Creator earnings</span></button>
+            <button class="admin-nav-link" type="button" data-admin-view="candidate-promotions"><span class="nav-symbol">✦</span><span>Applicant adverts</span></button>
             <button class="admin-nav-link" type="button" data-admin-view="security"><span class="nav-symbol">⚙</span><span>Account security</span></button>
           </nav>
           <div class="sidebar-note"><span class="live-dot"></span>Private admin workspace</div>
@@ -314,6 +315,24 @@
             <section class="panel">
               <div class="panel-head"><h2>M-Pesa withdrawal requests</h2><span>Manual launch-period payouts.</span></div>
               <div class="table-wrap"><table><thead><tr><th>Creator</th><th>Amount</th><th>M-Pesa number</th><th>Requested</th><th>Action</th></tr></thead><tbody id="photoPayoutRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+            </section>
+          </section>
+
+
+          <section id="candidatePromotionsView" class="admin-view hidden" data-admin-section="candidate-promotions">
+            <section class="panel">
+              <div class="panel-head"><div><h2>Applicant advertising Paybill</h2><span>Applicants pay KSh 500 for optional visibility. Applications and interviews remain free.</span></div><span class="status pending">KSh 500</span></div>
+              <form id="candidatePromotionPaybillForm" class="security-body" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+                <div style="flex:1;min-width:220px"><label for="candidatePromotionPaybill">M-Pesa Paybill number</label><input id="candidatePromotionPaybill" name="paybill" inputmode="numeric" pattern="[0-9]{5,7}" maxlength="7" placeholder="Enter your Paybill" required></div>
+                <button class="button button-primary" type="submit">Save Paybill</button>
+                <span id="candidatePromotionPaybillMessage" class="message" role="status" aria-live="polite"></span>
+              </form>
+              <p class="intro" style="padding:0 18px 16px">Account reference shown to applicants: <strong>TALENT</strong>. Price is fixed at KSh 500. Safaricom payment confirmation must also be registered before automatic activation can work.</p>
+            </section>
+            <section class="panel" style="margin-top:18px">
+              <div class="panel-head"><h2>Applicant adverts and payment references</h2><span id="candidatePromotionSummary">Loading…</span></div>
+              <div class="table-wrap"><table><thead><tr><th>Applicant / role</th><th>Skills & location</th><th>M-Pesa receipt</th><th>Payment</th><th>Ad status</th><th>Action</th></tr></thead><tbody id="candidatePromotionRows"><tr><td colspan="6" class="empty">Loading applicant adverts…</td></tr></tbody></table></div>
+              <p id="candidatePromotionAdminMessage" class="intro" style="padding:14px 18px" role="status" aria-live="polite"></p>
             </section>
           </section>
 
