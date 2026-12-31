@@ -479,7 +479,7 @@ jobs:
               candidate_js = handle.read()
           assert "functions/v1/candidate-promotions" in candidate_js
           assert "M-PESA PAYMENT" in open("promote-your-skills/index.html", encoding="utf-8").read()
-          assert "KSh 500" in candidate_js and "candidate-promo-infeed" in candidate_js
+          assert "KSh 200" in candidate_js and "candidate-promo-infeed" in candidate_js
           with open("talent/index.html", encoding="utf-8") as handle:
               talent_page = handle.read()
           assert "candidateDirectory" in talent_page and "Browse talent" in talent_page
