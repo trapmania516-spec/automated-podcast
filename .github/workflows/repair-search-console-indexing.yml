@@ -8,7 +8,7 @@ on:
       - "scripts/job_scout.py"
       - "search-console-affected-job-ids.json"
       - ".github/workflows/repair-search-console-indexing.yml"
-  workflow_dispatch:
+  workflow_dispatch: # Manual run for the current Search Console repair cohort.
 
 concurrency:
   group: search-console-indexing-content-repair
