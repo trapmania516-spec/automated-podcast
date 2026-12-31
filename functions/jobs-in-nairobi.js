@@ -89,7 +89,7 @@ function collectionSchema(jobs) {
 }
 function renderPage(jobs) {
   return '<!doctype html><html lang="en-KE"><head>' +
-    '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>' +
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=2"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=2" defer></script>' +
     '<meta name="robots" content="index,follow,max-image-preview:large">' +
     '<meta name="description" content="Find jobs in Nairobi, including casual and part-time vacancies across retail, delivery, cleaning, warehouse, sales and office roles. Check employer details and apply free.">' +
     '<link rel="canonical" href="' + SITE_URL + '/jobs-in-nairobi/">' +
