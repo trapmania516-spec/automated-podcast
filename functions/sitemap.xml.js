@@ -17,11 +17,6 @@ function videoSlug(title, id) {
   return slug + "-" + id;
 }
 
-function lastmod(value) {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? "<lastmod>" + date.toISOString() + "</lastmod>" : "";
-}
-
 export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
@@ -33,7 +28,7 @@ export async function onRequest(context) {
     for (let offset = 0; offset < 50000; offset += pageSize) {
       const url = new URL(SUPABASE_URL + "/rest/v1/jobs");
       url.search = new URLSearchParams({
-        select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,created_at,last_refreshed_at,country_code,location,listing_owner_type",
+        select: "id,title,category,employment_type,summary,responsibilities,requirements,company_info,country_code,location,listing_owner_type",
         status: "eq.published",
         order: "last_refreshed_at.desc",
         limit: String(pageSize),
@@ -54,16 +49,11 @@ export async function onRequest(context) {
       if (page.length < pageSize) break;
     }
 
-    const latestJobDate = jobs.reduce(function (latest, job) {
-      const value = job.last_refreshed_at || job.created_at;
-      const date = value ? new Date(value) : null;
-      return date && !Number.isNaN(date.getTime()) && (!latest || date > latest) ? date : latest;
-    }, null);
-    const latestLastmod = latestJobDate ? lastmod(latestJobDate.toISOString()) : "";
-
+    // This table has no content-updated timestamp. Routine source refreshes are not page edits.
+    // Keep URLs discoverable without publishing inaccurate lastmod values.
     const entries = [
-      "<url><loc>" + SITE_URL + "/</loc>" + latestLastmod + "</url>",
-      "<url><loc>" + SITE_URL + "/jobs/</loc>" + latestLastmod + "</url>",
+      "<url><loc>" + SITE_URL + "/</loc></url>",
+      "<url><loc>" + SITE_URL + "/jobs/</loc></url>",
       "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
       "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
@@ -71,7 +61,7 @@ export async function onRequest(context) {
     // listings rendered into any one page.
     const jobsPageCount = Math.ceil(jobs.length / 50);
     for (let pageNumber = 2; pageNumber <= jobsPageCount; pageNumber += 1) {
-      entries.push("<url><loc>" + SITE_URL + "/jobs/?page=" + pageNumber + "</loc>" + latestLastmod + "</url>");
+      entries.push("<url><loc>" + SITE_URL + "/jobs/?page=" + pageNumber + "</loc></url>");
     }
 
     // Add one crawlable watch URL for each published, playable lesson.
@@ -88,7 +78,7 @@ export async function onRequest(context) {
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
           if (!video.videoUrl && !video.youtubeEmbedUrl) continue;
           const watchPath = "/ai-videos/watch/" + videoSlug(video.title, id) + "/";
-          entries.push("<url><loc>" + xmlEscape(SITE_URL + watchPath) + "</loc>" + lastmod(video.createdAt) + "</url>");
+          entries.push("<url><loc>" + xmlEscape(SITE_URL + watchPath) + "</loc></url>");
         }
       }
     } catch (_) {
@@ -109,7 +99,7 @@ export async function onRequest(context) {
           const id = String(video.id || "");
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
           const watchUrl = SITE_URL + "/ai-videos/watch/?creator=" + encodeURIComponent(id);
-          entries.push("<url><loc>" + xmlEscape(watchUrl) + "</loc>" + lastmod(video.createdAt) + "</url>");
+          entries.push("<url><loc>" + xmlEscape(watchUrl) + "</loc></url>");
         }
       }
     } catch (_) {
@@ -129,18 +119,14 @@ export async function onRequest(context) {
       for (const job of jobs) {
         const code = String(job.country_code || "").toUpperCase();
         if (!/^[A-Z]{2}$/.test(code) || !validCodes.has(code)) continue;
-        const current = countryStats.get(code) || { count: 0, latest: null, nairobiCount: 0, nairobiLatest: null };
+        const current = countryStats.get(code) || { count: 0, nairobiCount: 0 };
         current.count += 1;
-        const dateValue = job.last_refreshed_at || job.created_at;
-        const date = dateValue ? new Date(dateValue) : null;
-        if (date && !Number.isNaN(date.getTime()) && (!current.latest || date > current.latest)) current.latest = date;
         const recruiterEvidence = [job.company_info || "", ...(Array.isArray(job.requirements) ? job.requirements : [])].join(" ").toLowerCase();
         const unconfirmedRecruiterLocation = String(job.listing_owner_type || "").toLowerCase() === "recruiter" &&
           (/(destination(?: country| location)?|end employer|actual work location|work location).{0,180}(?:did not include|not included|not supplied|not provided|not stated|to be confirmed|must be confirmed|unknown)/i.test(recruiterEvidence) ||
            /(?:did not include|not included|not supplied|not provided|not stated).{0,100}(?:destination|end employer|work location)/i.test(recruiterEvidence));
         if (code === "KE" && /nairobi/i.test(String(job.location || "")) && !unconfirmedRecruiterLocation) {
           current.nairobiCount += 1;
-          if (date && !Number.isNaN(date.getTime()) && (!current.nairobiLatest || date > current.nairobiLatest)) current.nairobiLatest = date;
         }
         countryStats.set(code, current);
         if (code === "KE") {
@@ -154,43 +140,30 @@ export async function onRequest(context) {
         const code = entry[0];
         const stats = entry[1];
         if (stats.count < MIN_INDEXABLE_COUNTRY_JOBS) continue;
-        entries.push(
-          "<url><loc>" + SITE_URL + "/" + code.toLowerCase() + "/</loc>" +
-          (stats.latest ? lastmod(stats.latest.toISOString()) : "") +
-          "</url>"
-        );
+        entries.push("<url><loc>" + SITE_URL + "/" + code.toLowerCase() + "/</loc></url>");
       }
 
       const kenya = countryStats.get("KE");
       if (kenya && kenya.nairobiCount >= 3) {
-        entries.push(
-          "<url><loc>" + SITE_URL + "/jobs-in-nairobi/</loc>" +
-          (kenya.nairobiLatest ? lastmod(kenya.nairobiLatest.toISOString()) : "") +
-          "</url>"
-        );
+        entries.push("<url><loc>" + SITE_URL + "/jobs-in-nairobi/</loc></url>");
       }
 
       // Add focused Kenya job hubs only when each has a useful live vacancy feed.
       for (const hubEntry of kenyaHubCounts.entries()) {
         if (hubEntry[1] < MIN_HUB_JOBS) continue;
-        entries.push("<url><loc>" + SITE_URL + "/" + hubEntry[0] + "/</loc>" + latestLastmod + "</url>");
+        entries.push("<url><loc>" + SITE_URL + "/" + hubEntry[0] + "/</loc></url>");
       }
 
       // The job-advert safety guide is evergreen editorial guidance with official references.
-      entries.push("<url><loc>" + SITE_URL + "/how-to-check-job-adverts-kenya/</loc>" + latestLastmod + "</url>");
-      entries.push("<url><loc>" + SITE_URL + "/how-we-verify-jobs/</loc>" + latestLastmod + "</url>");
-      entries.push("<url><loc>" + SITE_URL + "/kenya-job-market-snapshot/</loc>" + latestLastmod + "</url>");
+      entries.push("<url><loc>" + SITE_URL + "/how-to-check-job-adverts-kenya/</loc></url>");
+      entries.push("<url><loc>" + SITE_URL + "/how-we-verify-jobs/</loc></url>");
+      entries.push("<url><loc>" + SITE_URL + "/kenya-job-market-snapshot/</loc></url>");
     }
 
     for (const job of jobs) {
       const id = String(job.id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
-      const dateValue = job.last_refreshed_at || job.created_at;
-      entries.push(
-        "<url><loc>" + xmlEscape(SITE_URL + "/jobs/" + id) + "</loc>" +
-        lastmod(dateValue) +
-        "</url>"
-      );
+      entries.push("<url><loc>" + xmlEscape(SITE_URL + "/jobs/" + id) + "</loc></url>");
     }
 
     const xml = '<?xml version="1.0" encoding="UTF-8"?>' +
