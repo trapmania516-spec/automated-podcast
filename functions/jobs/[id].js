@@ -137,7 +137,7 @@ function seoJobTitle(job, countryName) {
 }
 
 function employmentSchema(value) {
-  const normalized = String(value || "").trim().toLowerCase().replace(/[\\s_-]+/g, " ");
+  const normalized = String(value || "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
   const types = {
     "full time": "FULL_TIME",
     "permanent": "FULL_TIME",
@@ -152,9 +152,9 @@ function employmentSchema(value) {
     "per diem": "PER_DIEM",
     "casual": "OTHER",
     "freelance": "CONTRACTOR",
-    "other": "OTHER",
-    "to be confirmed": "OTHER"
+    "other": "OTHER"
   };
+  // "To be confirmed" is unknown, not an OTHER employment type.
   return types[normalized] || "";
 }
 
@@ -193,18 +193,29 @@ function pageJsonLd(job) {
     ? String(job.country_code).toUpperCase()
     : "KE";
   const locationText = String(job.location || "").trim();
+  const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
+  const companyName = String(job.company || "").trim();
+  const advertiserName = String(job.advertiser || "").trim();
+  const invalidOrganizationName = /^(employer(?: details)? (?:not supplied|not specified)|not specified|unknown|confidential|n\/a|-)$/i;
+  const hasNamedCompany = Boolean(companyName && !invalidOrganizationName.test(companyName));
+  const recruiterHasNamedHiringOrganization = ownerType === "recruiter" &&
+    hasNamedCompany && Boolean(advertiserName) &&
+    companyName.toLowerCase() !== advertiserName.toLowerCase();
+  const hiringOrganizationName = ownerType === "recruiter"
+    ? (recruiterHasNamedHiringOrganization ? companyName : ((advertiserName || companyName) ? "confidential" : ""))
+    : (hasNamedCompany ? companyName : ((ownerType === "employer" || ownerType === "government") ? "confidential" : ""));
   const jobPosting = {
     "@type": "JobPosting",
     "title": String(job.title || "").trim(),
     "description": description,
     "identifier": {
       "@type": "PropertyValue",
-      "name": String(job.company || "").trim(),
+      "name": hiringOrganizationName,
       "value": job.id
     },
     "hiringOrganization": {
       "@type": "Organization",
-      "name": String(job.company || "").trim()
+      "name": hiringOrganizationName
     }
   };
 
@@ -220,12 +231,34 @@ function pageJsonLd(job) {
     };
   } else {
     const postalAddress = { "@type": "PostalAddress", "addressCountry": countryCode };
-    if (locationText && !/^(remote|worldwide|anywhere|work from home)$/i.test(locationText)) {
-      if (!/^(kenya|united states|united states of america|usa|united kingdom|uk)$/i.test(locationText)) {
-        postalAddress.addressLocality = locationText;
-      }
+    const locationParts = locationText.split(",").map(part => part.trim()).filter(Boolean);
+    const countryName = String(job.country_name || ({
+      KE: "Kenya", US: "United States", GB: "United Kingdom", UK: "United Kingdom",
+      CA: "Canada", AU: "Australia", IN: "India", AE: "United Arab Emirates"
+    }[countryCode] || "")).trim().toLowerCase();
+    const countryAliases = [
+      countryName, countryCode.toLowerCase(),
+      ...(countryCode === "US" ? ["usa", "united states of america"] : []),
+      ...(countryCode === "GB" ? ["uk"] : [])
+    ].filter(Boolean);
+    const lastLocationPart = locationParts[locationParts.length - 1] || "";
+    if (locationParts.length > 1 && countryAliases.includes(lastLocationPart.toLowerCase())) {
+      locationParts.pop();
     }
-    if (job.region) postalAddress.addressRegion = String(job.region).trim();
+    const regionName = String(job.region || "").trim();
+    if (locationParts.length > 1 && regionName &&
+        locationParts[locationParts.length - 1].toLowerCase() === regionName.toLowerCase()) {
+      locationParts.pop();
+    }
+    const locality = locationParts.join(", ").trim();
+    const localityIsCountryOnly = countryAliases.includes(locality.toLowerCase());
+    if (locality && !localityIsCountryOnly && !/^(remote|worldwide|anywhere|work from home)$/i.test(locality)) {
+      postalAddress.addressLocality = locality;
+    }
+    if (regionName && (!postalAddress.addressLocality ||
+        regionName.toLowerCase() !== postalAddress.addressLocality.toLowerCase())) {
+      postalAddress.addressRegion = regionName;
+    }
     jobPosting.jobLocation = {
       "@type": "Place",
       "address": postalAddress
@@ -266,8 +299,7 @@ function pageJsonLd(job) {
   if (hasSourcePostedDate) jobPosting.datePosted = sourcePostedDate.toISOString();
 
   const hasTitle = Boolean(String(job.title || "").trim());
-  const companyName = String(job.company || "").trim();
-  const hasHiringOrganization = Boolean(companyName && !/^(employer|employer details not supplied|not specified|unknown)$/i.test(companyName));
+  const hasHiringOrganization = Boolean(hiringOrganizationName);
   const hasFullDescription = descriptionEvidence.length >= 60;
   const hasLocation = job.is_remote
     ? Boolean(countryCode)
