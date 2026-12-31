@@ -690,9 +690,9 @@ Deno.serve(async (req: Request) => {
 
     if (action === "candidate-promotions-dashboard") {
       const [{ data: settings, error: settingsError }, { data: promotions, error: promotionsError }] = await Promise.all([
-        adminDb.from("candidate_promotion_settings").select("price_kes,paybill,account_reference,updated_at").eq("id", "default").single(),
+        adminDb.from("candidate_promotion_settings").select("price_kes,paybill,account_reference,merchant_name,updated_at").eq("id", "default").single(),
         adminDb.from("candidate_promotions")
-          .select("id,user_id,display_name,role_sought,skills,experience_summary,location,payment_code,payment_phone,payment_status,status,paid_at,created_at")
+          .select("id,user_id,display_name,role_sought,skills,experience_summary,location,payment_code,payment_phone,payment_status,status,paid_amount_kes,paid_at,admin_reviewed_at,admin_review_note,created_at")
           .order("created_at", { ascending: false }).limit(100)
       ]);
       if (settingsError) throw settingsError;
@@ -705,10 +705,48 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await adminDb.from("candidate_promotion_settings")
         .update({ paybill, updated_at: new Date().toISOString() })
         .eq("id", "default")
-        .select("price_kes,paybill,account_reference,updated_at").single();
+        .select("price_kes,paybill,account_reference,merchant_name,updated_at").single();
       if (error) throw error;
       return json({ success: true, settings: data }, 200, origin);
     }
+    if (action === "candidate-promotions-approve-payment") {
+      const promotionId = String(body.promotionId || "");
+      const reviewNote = String(body.reviewNote || "M-Pesa payment checked manually by administrator.").trim().slice(0, 500);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(promotionId)) {
+        return json({ error: "Invalid applicant promotion identifier." }, 400, origin);
+      }
+      const { data: current, error: currentError } = await adminDb.from("candidate_promotions")
+        .select("id,payment_code,payment_status,status").eq("id", promotionId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return json({ error: "Applicant advert not found." }, 404, origin);
+      if (!current.payment_code) return json({ error: "The applicant has not submitted an M-Pesa receipt code." }, 409, origin);
+      if (current.payment_status === "verified" && current.status === "live") {
+        return json({ error: "This applicant advert is already approved and live." }, 409, origin);
+      }
+      if (current.status === "rejected") {
+        return json({ error: "This applicant advert was rejected. Create a new submission before approving payment." }, 409, origin);
+      }
+      const now = new Date().toISOString();
+      const { data, error } = await adminDb.from("candidate_promotions")
+        .update({
+          payment_status: "verified",
+          status: "live",
+          paid_amount_kes: 500,
+          paid_at: now,
+          verified_at: now,
+          admin_reviewed_at: now,
+          admin_review_note: reviewNote,
+          updated_at: now
+        })
+        .eq("id", promotionId)
+        .eq("payment_status", "pending")
+        .eq("status", "pending_payment")
+        .select("id,status,payment_status,paid_amount_kes,paid_at,admin_reviewed_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "This advert has already been reviewed or its status changed. Refresh the list." }, 409, origin);
+      return json({ success: true, promotion: data, message: "Payment manually approved. Applicant advert is now live." }, 200, origin);
+    }
+
     if (action === "candidate-promotions-set-status") {
       const promotionId = String(body.promotionId || "");
       const status = String(body.status || "");
