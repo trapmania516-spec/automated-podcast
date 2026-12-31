@@ -193,17 +193,17 @@ function pageJsonLd(job) {
     ? String(job.country_code).toUpperCase()
     : "KE";
   const locationText = String(job.location || "").trim();
-  const ownerType = String(job.listing_owner_type || "unknown").toLowerCase();
+  const schemaOwnerType = String(job.listing_owner_type || "unknown").toLowerCase();
   const companyName = String(job.company || "").trim();
   const advertiserName = String(job.advertiser || "").trim();
   const invalidOrganizationName = /^(employer(?: details)? (?:not supplied|not specified)|not specified|unknown|confidential|n\/a|-)$/i;
   const hasNamedCompany = Boolean(companyName && !invalidOrganizationName.test(companyName));
-  const recruiterHasNamedHiringOrganization = ownerType === "recruiter" &&
+  const recruiterHasNamedHiringOrganization = schemaOwnerType === "recruiter" &&
     hasNamedCompany && Boolean(advertiserName) &&
     companyName.toLowerCase() !== advertiserName.toLowerCase();
-  const hiringOrganizationName = ownerType === "recruiter"
+  const hiringOrganizationName = schemaOwnerType === "recruiter"
     ? (recruiterHasNamedHiringOrganization ? companyName : ((advertiserName || companyName) ? "confidential" : ""))
-    : (hasNamedCompany ? companyName : ((ownerType === "employer" || ownerType === "government") ? "confidential" : ""));
+    : (hasNamedCompany ? companyName : ((schemaOwnerType === "employer" || schemaOwnerType === "government") ? "confidential" : ""));
   const jobPosting = {
     "@type": "JobPosting",
     "title": String(job.title || "").trim(),
