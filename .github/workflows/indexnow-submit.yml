@@ -2,6 +2,18 @@ name: IndexNow URL Submission
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/indexnow-submit.yml"
+      - "functions/sitemap.xml.js"
+      - "functions/_kenya-hub.js"
+      - "functions/jobs-in-nairobi.js"
+      - "functions/sales-jobs-kenya/**"
+      - "functions/procurement-supply-chain-jobs-kenya/**"
+      - "functions/ict-technology-jobs-kenya/**"
+      - "robots.txt"
+      - "sitemap.xml"
 
 concurrency:
   group: indexnow-submission
