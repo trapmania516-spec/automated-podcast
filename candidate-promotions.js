@@ -48,7 +48,26 @@
       '</div></article>';
   }
   function applicantSalesBanner(compact = false) {
-    return "<section class=\"candidate-promo-sales-banner-v2\" aria-label=\"Feature your profile to employers\">\n  <div class=\"candidate-promo-sales-main\">\n    <div class=\"candidate-promo-sales-eyebrow\"><span>FEATURE YOUR PROFILE</span><i>FOR JOB SEEKERS</i></div>\n    <h2>Employers are browsing.<br><em>Make sure they can find you.</em></h2>\n    <p>Put your skills, experience and the role you want in a featured profile employers can discover while browsing Casual Jobs.</p>\n    <div class=\"candidate-promo-sales-points\">\n      <span><b>01</b> Homepage spotlight</span>\n      <span><b>02</b> Visibility while people browse jobs</span>\n      <span><b>03</b> Employer talent directory</span>\n    </div>\n  </div>\n  <div class=\"candidate-promo-profile-preview\" aria-hidden=\"true\">\n    <div class=\"candidate-promo-preview-top\"><span>EMPLOYER VIEW</span><span>PROFILE FEATURE</span></div>\n    <div class=\"candidate-promo-preview-person\">\n      <div class=\"candidate-promo-preview-avatar\"><span>✦</span></div>\n      <div><strong>YOUR PROFILE</strong><small>Your name · Your target role</small></div>\n    </div>\n    <div class=\"candidate-promo-preview-role\">Skills that stand out. Experience that matters.</div>\n    <div class=\"candidate-promo-preview-tags\"><span>SKILLS</span><span>EXPERIENCE</span><span>LOCATION</span></div>\n    <div class=\"candidate-promo-preview-foot\">A CLEAR PROFILE. MORE VISIBILITY.</div>\n  </div>\n  <div class=\"candidate-promo-sales-offer-v2\">\n    <span class=\"candidate-promo-offer-kicker\">ONE-TIME APPLICANT ADVERT</span>\n    <div class=\"candidate-promo-price-v2\">KSh <strong>500</strong></div>\n    <p>Pay by M-Pesa. We manually check your receipt code and publish after approval, usually within 2 minutes.</p>\n    <a href=\"/promote-your-skills/\" class=\"candidate-promo-sales-button-v2\">Feature my profile <span aria-hidden=\"true\">→</span></a>\n    <small>Applying for jobs remains free.</small>\n  </div>\n</section>".replace('candidate-promo-sales-banner-v2"','candidate-promo-sales-banner-v2' + (compact ? ' candidate-promo-sales-banner-v2-compact' : '') + '"');
+    return `
+<section class="candidate-feature-ad${compact ? " candidate-feature-ad--compact" : ""}" aria-label="Advertise your skills to employers">
+  <div class="candidate-feature-ad__copy">
+    <div class="candidate-feature-ad__eyebrow"><span class="candidate-feature-ad__dot"></span>FOR JOB SEEKERS <i>·</i> FEATURED APPLICANT ADVERT</div>
+    <h2>Put your skills where employers can <em>find you.</em></h2>
+    <p>Showcase the work you can do, the experience you bring and the role you want—in prominent spaces across Casual Jobs.</p>
+    <div class="candidate-feature-ad__benefits">
+      <span><b>✓</b> Homepage spotlight</span>
+      <span><b>✓</b> Featured between job listings</span>
+      <span><b>✓</b> Public talent directory</span>
+    </div>
+  </div>
+  <div class="candidate-feature-ad__offer">
+    <span class="candidate-feature-ad__offer-label">ONE-TIME PROFILE ADVERT</span>
+    <div class="candidate-feature-ad__price"><small>KSh</small><strong>500</strong></div>
+    <p>Pay by M-Pesa and enter your receipt code. We check it manually and publish your advert after approval.</p>
+    <a href="/promote-your-skills/" class="candidate-feature-ad__button">Advertise my profile <span aria-hidden="true">→</span></a>
+    <small>Usually reviewed in about 2 minutes. Applying for jobs remains free.</small>
+  </div>
+</section>`;
   }
   function mountGeneralPlacements(candidates) {
     if (document.body.classList.contains("candidate-promotion-page")) return;
@@ -64,7 +83,7 @@
       else if (market?.parentNode) market.insertAdjacentElement("beforebegin", spotlight);
       else document.querySelector("main")?.prepend(spotlight);
     }
-    if (spotlight && !spotlight.querySelector(".candidate-promo-sales-banner-v2")) spotlight.innerHTML = applicantSalesBanner(false);
+    if (spotlight && !spotlight.querySelector(".candidate-feature-ad")) spotlight.innerHTML = applicantSalesBanner(false);
 
     const jobList = document.getElementById("jobList");
     if (jobList && !jobList.dataset.candidatePromoObserver) {
