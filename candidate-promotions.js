@@ -117,7 +117,7 @@
     if (!box || !form) return;
     form.hidden = true;
     box.hidden = false;
-    box.innerHTML = '<h3>Sign in to advertise your skills</h3><p>You need a free Casual Jobs job seeker account before submitting an applicant advert.</p><div class="candidate-promo-auth-actions"><a class="button button-dark" href="/?auth=signin&amp;next=%2Fpromote-your-skills%2F">Sign in</a><a class="button button-outline" href="/?auth=signup&amp;next=%2Fpromote-your-skills%2F">Create free account</a></div>';
+    box.innerHTML = '<h3>Sign in to advertise your skills</h3><p>You need a free Casual Jobs job seeker account before submitting an applicant advert.</p><div class="candidate-promo-auth-actions"><a class="button button-dark" href="/ke/?auth=signin&amp;next=%2Fpromote-your-skills%2F">Sign in</a><a class="button button-outline" href="/ke/?auth=signup&amp;next=%2Fpromote-your-skills%2F">Create free account</a></div>';
   }
   function statusMarkup(promotion) {
     if (!promotion) return "";
