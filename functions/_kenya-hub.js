@@ -75,6 +75,24 @@ export const HUBS = {
     terms: /\b(casual|temporary|part[\s-]?time|short[\s-]?term|weekend|seasonal|day worker)\b/i,
     focus: "casual, temporary, part-time and short-term roles, without guessing the work terms"
   }
+  "procurement-supply-chain-jobs-kenya": {
+    title: "Procurement and Supply Chain Jobs in Kenya",
+    seoTitle: "Procurement & Supply Chain Jobs in Kenya | Casual Jobs",
+    description: "Browse current procurement, purchasing, sourcing and supply chain jobs in Kenya. Review employer details, role requirements and work locations before applying free.",
+    h1: "Procurement and supply chain jobs in Kenya",
+    intro: "Explore current procurement and supply chain vacancies in Kenya, including procurement officers, procurement managers, purchasing, sourcing and supply chain management roles. Check each listing for its named employer, duties, qualifications and confirmed work location.",
+    terms: /\\b(procurement|purchasing|buyer|sourcing|supply chain)\\b/i,
+    focus: "procurement, purchasing, sourcing and supply chain roles"
+  },
+  "ict-technology-jobs-kenya": {
+    title: "ICT and Technology Jobs in Kenya",
+    seoTitle: "ICT & Technology Jobs in Kenya | Casual Jobs",
+    description: "Find current ICT and technology jobs in Kenya, including IT support, software, data, systems and cyber security roles. Check requirements and employer details.",
+    h1: "ICT and technology jobs in Kenya",
+    intro: "Browse current ICT and technology vacancies in Kenya, including information technology, IT support, software, data, systems, networks and cyber security roles. Review the listed responsibilities, technical requirements, employer and work location.",
+    terms: /\\b(ICT|information technology|IT support|software|systems analyst|network engineer|data analyst|cyber ?security|database|developer|programmer)\\b/i,
+    focus: "ICT, IT support, software, data, systems, network and cyber security roles"
+  }
 };
 
 export function matchesHubJob(job, slug) {

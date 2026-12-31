@@ -120,6 +120,8 @@ function renderPage(jobs) {
     '<a href="/hospitality-jobs-kenya/">Hospitality and event jobs</a>' +
     '<a href="/entry-level-jobs-kenya/">Entry-level jobs in Kenya</a>' +
     '<a href="/no-experience-jobs-kenya/">Jobs with no experience required</a>' +
+    '<a href="/procurement-supply-chain-jobs-kenya/">Procurement and supply chain jobs</a>' +
+    '<a href="/ict-technology-jobs-kenya/">ICT and technology jobs</a>' +
     '<a href="/jobs/">Browse jobs across all countries</a>' +
     '</nav>' +
     (jobs.length ? '<div class="job-grid">' + jobs.map(renderJob).join("") + '</div><div class="note"><strong>Apply safely:</strong> Applying through Casual Jobs is free. Never pay a recruitment, interview or job-placement fee.</div>' :
