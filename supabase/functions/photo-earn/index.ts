@@ -403,7 +403,7 @@ async function recordCreatorVideoView(body: any, req: Request, origin: string) {
   return reply({ success: true, result: result.data }, 200, origin);
 }
 async function myDashboard(user: any, origin: string) {
-  const [settings, posts, videos, wallet, ledger, payouts] = await Promise.all([
+  const [settings, posts, videos, wallet, ledger, payouts, photoViews, creatorVideoViews] = await Promise.all([
     db.from("photo_earn_program").select("reward_per_view_kes,rewards_enabled,funded_balance_kes,minimum_payout_kes").eq("id", true).single(),
     db.from("photo_posts").select("id,caption,status,total_views,rewarded_views,moderation_note,created_at,storage_path").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
     db.from("creator_video_posts").select("id,title,caption,status,total_views,rewarded_views,moderation_note,created_at,storage_path,duration_seconds,file_size").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
