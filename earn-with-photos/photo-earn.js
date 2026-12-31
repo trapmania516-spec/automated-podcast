@@ -334,9 +334,25 @@ async function submitVideo(event){
  }catch(error){setMsg("videoUploadMessage",error.message||"Video submission failed.");}
  finally{updateAuthUI();}
 }
+function renderAnalytics(analytics){
+ const summary=$("creatorAnalyticsSummary"),chart=$("creatorAnalyticsChart");
+ if(!summary||!chart)return;
+ const views=Number(analytics?.views||0),eligible=Number(analytics?.eligibleViews||0),earned=Number(analytics?.earnedKes||0);
+ summary.innerHTML='<article><span>Views</span><strong>'+views.toLocaleString("en-KE")+'</strong></article>'+
+  '<article><span>Eligible views</span><strong>'+eligible.toLocaleString("en-KE")+'</strong></article>'+
+  '<article><span>Earned</span><strong>'+money(earned)+'</strong></article>';
+ const days=Array.isArray(analytics?.daily)?analytics.daily:[];
+ if(!days.length){chart.innerHTML='<p class="empty-note">No recent activity yet. Your daily views will appear here.</p>';return;}
+ const max=Math.max(1,...days.map(item=>Number(item.views||0)));
+ chart.innerHTML=days.map((item,index)=>{
+  const count=Number(item.views||0),height=count?Math.max(4,Math.round(count/max*100)):1;
+  const label=(index%5===0||index===days.length-1)?new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",day:"numeric",month:"short"}).format(new Date(item.day+"T12:00:00+03:00")):"";
+  return '<div class="creator-chart-column" title="'+safe(item.day)+': '+count+' views · '+money(item.earnedKes)+' earned"><div class="creator-chart-track"><i style="height:'+height+'%"></i></div><small>'+safe(label)+'</small></div>';
+ }).join("");
+}
 async function loadDashboard(){
  if(!session)return;
- const data=await call("my-dashboard");dashboard=data;
+ const data=await call("my-dashboard");dashboard=data;renderAnalytics(data.analytics||{});
  const wallet=data.wallet||{};
  $("walletAvailable").textContent=money(wallet.available_balance_kes);
  $("walletLifetime").textContent=money(wallet.lifetime_earned_kes);
@@ -371,7 +387,7 @@ async function requestPayout(event){
 async function sharePhoto(id,sourcePhoto){
  const photo=sourcePhoto||feed.find(x=>x.id===id)||(dashboard?.photos||[]).find(x=>x.id===id);
  if(!photo){toast("This photo is not ready to share yet.");return;}
- const url=window.location.origin+"/earn-with-photos/#photo-"+id;
+ const url=window.location.origin+"/creator-studio/#photo-"+id;
  const active=!!(program?.rewardsEnabled&&program?.funded);
  const encouragement=active
   ?"Share it with more friends and family. Each genuine, eligible view can earn you KSh 1 while rewards are active and funded."
@@ -392,7 +408,7 @@ async function sharePhoto(id,sourcePhoto){
 async function shareVideo(id,sourceVideo){
  const video=sourceVideo||videoFeed.find(x=>x.id===id)||(dashboard?.videos||[]).find(x=>x.id===id);
  if(!video){toast("This video is not ready to share yet.");return;}
- const url=window.location.origin+"/earn-with-photos/#creator-video-"+id;
+ const url=window.location.origin+"/ai-videos/watch/?creator="+encodeURIComponent(id);
  const active=!!(program?.rewardsEnabled&&program?.funded);
  const encouragement=active
   ?"Share it with more friends and family. Each genuine view that plays for at least 10 seconds while visible can earn you KSh 1 while rewards are active and funded."
