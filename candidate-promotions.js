@@ -292,7 +292,7 @@
         const candidates = await loadPublicCandidates();
         if (count) count.textContent = candidates.length + (candidates.length === 1 ? " profile" : " profiles");
         grid.innerHTML = candidates.length ? candidates.map(candidateCard).join("") :
-          '<div class="candidate-promo-empty">There are no paid applicant adverts live at the moment. <a href="/promote-your-skills/">Advertise your skills for KSh 200</a>.</div>';
+          '<div class="candidate-promo-empty">There are no paid applicant adverts live at the moment. <a href="/promote-your-skills/">Advertise your skills for ' + escapeHtml(priceLabel) + '</a>.</div>';
       }
       return;
     }
