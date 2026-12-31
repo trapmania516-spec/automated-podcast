@@ -260,3 +260,18 @@
   .candidate-feature-ad--compact .candidate-feature-ad__copy h2 { font-size:26px; }
   .candidate-feature-ad--application .candidate-feature-ad__copy h2 { font-size:25px; }
 }
+
+
+/* Applicant advert landing-page price feature */
+.candidate-promo-hero-art { min-height:270px; display:grid; place-items:center; }
+.candidate-promo-price-lockup {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:min(100%,300px); aspect-ratio:1/1; padding:34px; border:1px solid rgba(217,242,200,.3);
+  border-radius:50%; background:radial-gradient(circle at 30% 20%,#315d3b 0%,#193d29 45%,#10271c 100%);
+  color:#fff; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,.22),0 0 0 18px rgba(208,244,134,.035);
+}
+.candidate-promo-price-lockup:before { content:""; position:absolute; z-index:-1; inset:13px; border:1px dashed rgba(208,244,134,.38); border-radius:50%; }
+.candidate-promo-price-lockup>span { color:#d0f486; font-size:8px; font-weight:900; letter-spacing:.16em; }
+.candidate-promo-price-lockup>strong { margin:12px 0; font:900 clamp(35px,5vw,49px)/1 Manrope,sans-serif; letter-spacing:-.06em; }
+.candidate-promo-price-lockup>small { max-width:190px; color:#d2dfd2; font-size:9px; line-height:1.6; }
+@media(max-width:700px) { .candidate-promo-hero-art { min-height:220px; } .candidate-promo-price-lockup { width:min(100%,220px); padding:24px; } }
