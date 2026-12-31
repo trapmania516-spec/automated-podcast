@@ -25,8 +25,6 @@
     "/promote-your-skills/*",
     "/talent",
     "/talent/*",
-    "/earn-with-photos",
-    "/promote-your-skills/",
-    "/talent/"
+    "/earn-with-photos"
   ]
 }
