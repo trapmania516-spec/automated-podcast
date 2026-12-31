@@ -41,7 +41,7 @@ jobs:
           base = "https://casualjobskenya.co.ke"
           key_url = f"{base}/{key}.txt"
           pages_dev_key_url = f"https://workwell-764.pages.dev/{key}.txt"
-          sitemap_url = f"{base}/sitemap.xml"
+          sitemap_url = f"{base}/sitemap.xml?indexnow_refresh={int(time.time())}"
 
           def verify_www_redirect():
               from urllib.parse import urljoin, urlparse
@@ -114,6 +114,8 @@ jobs:
                       )
                   time.sleep(10)
 
+          print("Waiting for the latest Cloudflare Pages deployment and edge cache to settle.")
+          time.sleep(75)
           xml_data = None
           for attempt in range(6):
               try:
