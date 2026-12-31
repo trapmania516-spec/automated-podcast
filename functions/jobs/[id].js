@@ -68,25 +68,66 @@ function salaryText(job) {
   return "Up to " + currency + " " + format(job.salary_max);
 }
 
+function seoLocation(job, countryName) {
+  if (unconfirmedRecruiterWorkLocation(job)) return "";
+  const country = String(countryName || "").trim();
+  const parts = String(job.location || "").split(",").map(part => part.trim()).filter(Boolean);
+  while (parts.length > 1 && country && parts[parts.length - 1].toLowerCase() === country.toLowerCase()) {
+    parts.pop();
+  }
+  const locality = parts.join(", ");
+  if (!locality) return country;
+  if (!country || locality.toLowerCase() === country.toLowerCase()) return locality;
+  return locality + ", " + country;
+}
+
+function cleanSeoSummary(value) {
+  const source = String(value || "").replace(/\s+/g, " ").trim();
+  if (!source) return "";
+  const sentences = source.match(/[^.!?]+(?:[.!?]+|$)/g) || [source];
+  return sentences.filter(sentence => {
+    const text = String(sentence || "").trim();
+    const refersToUnspecifiedFact = /\b(destination|end employer|pay|salary|entry criteria|work location|actual work location|employer details)\b/i.test(text);
+    const saysUnconfirmed = /\b(must be confirmed|to be confirmed|not confirmed|not supplied|not provided|not stated|unknown|will be confirmed|needs? confirmation)\b/i.test(text);
+    return !(refersToUnspecifiedFact && saysUnconfirmed);
+  }).join(" ").replace(/\s+/g, " ").trim();
+}
+
+function shortenMetaText(value, maxLength) {
+  const clean = String(value || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLength) return clean;
+  if (maxLength < 2) return "";
+  const cut = clean.slice(0, maxLength - 1);
+  const boundary = cut.lastIndexOf(" ");
+  const shortened = boundary >= Math.min(12, Math.floor(maxLength * 0.55)) ? cut.slice(0, boundary) : cut;
+  return shortened.trimEnd().replace(/[,:;\s]+$/, "") + "…";
+}
+
+function buildJobMetaDescription(title, location, summary) {
+  const prefix = String(title || "Job opportunity") + (location ? " in " + location : "") + ". ";
+  const suffix = " Apply free through Casual Jobs.";
+  const excerptLength = 155 - prefix.length - suffix.length;
+  if (excerptLength >= 16) {
+    return prefix + shortenMetaText(summary, excerptLength) + suffix;
+  }
+  const availableWithoutSuffix = 155 - prefix.length;
+  if (availableWithoutSuffix > 0) {
+    return prefix + shortenMetaText(summary, availableWithoutSuffix);
+  }
+  return shortenMetaText(String(title || "Job opportunity") + ". " + String(summary || ""), 155);
+}
+
 function seoJobTitle(job, countryName) {
   const suffix = " | Casual Jobs";
-  const rawTitle = String(job.title || "Job opportunity").replace(/\\s+at\\s+[^|]+$/i, "").trim();
-  const location = String(job.location || "").split(",")[0].trim() || countryName;
+  // Keep the complete employer/job wording; "at Company" is often part of the real job title.
+  const rawTitle = String(job.title || "Job opportunity").replace(/\s+/g, " ").trim();
+  const normalizedLocation = seoLocation(job, countryName);
+  const location = normalizedLocation.split(",")[0].trim();
+  const titleAlreadyNamesLocation = Boolean(location && rawTitle.toLowerCase().includes(location.toLowerCase()));
+  const locationSuffix = location && !titleAlreadyNamesLocation ? " in " + location : "";
   const maxBase = 60 - suffix.length;
-  function fitTitle(value, limit) {
-    const clean = String(value || "").replace(/\s+/g, " ").trim();
-    if (clean.length <= limit) return clean;
-    const cut = clean.slice(0, Math.max(8, limit - 1));
-    const boundary = cut.lastIndexOf(" ");
-    const shortened = boundary >= Math.min(14, Math.floor(limit * 0.45)) ? cut.slice(0, boundary) : cut;
-    return shortened.trimEnd() + "…";
-  }
-  const locationSuffix = location ? " in " + location : "";
-  if (rawTitle.length + locationSuffix.length <= maxBase) return rawTitle + locationSuffix + suffix;
-  if (locationSuffix.length <= 20 && maxBase - locationSuffix.length >= 22) {
-    return fitTitle(rawTitle, maxBase - locationSuffix.length) + locationSuffix + suffix;
-  }
-  return fitTitle(rawTitle, maxBase) + suffix;
+  const titleLimit = Math.max(18, maxBase - locationSuffix.length);
+  return shortenMetaText(rawTitle, titleLimit) + locationSuffix + suffix;
 }
 
 function employmentSchema(value) {
@@ -234,7 +275,7 @@ function pageJsonLd(job) {
     "@type": "WebPage",
     "name": String(job.title || "Job opportunity") + " job in " + (job.location || ""),
     "url": pageUrl,
-    "description": job.summary || "",
+    "description": cleanSeoSummary(job.summary) || "",
     "inLanguage": "en"
   };
 
@@ -278,7 +319,11 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
   const countryName = String(job.country_name || (countryCode === "KE" ? "Kenya" : countryCode));
   const description = String(job.summary || "View this job opportunity in " + countryName + ".");
   const seoTitle = seoJobTitle(job, countryName);
-  const metaDescription = (title + " in " + location + ", " + countryName + ". " + description + " Applying through Casual Jobs is free.").slice(0, 155);
+  const locationForMeta = seoLocation(job, countryName);
+  const summaryForMeta = cleanSeoSummary(description) ||
+    cleanSeoSummary(Array.isArray(job.responsibilities) ? job.responsibilities.find(item => String(item || "").trim()) : "") ||
+    "Review the listed responsibilities and requirements before applying.";
+  const metaDescription = buildJobMetaDescription(title, locationForMeta, summaryForMeta);
   const canonical = SITE_URL + "/jobs/" + encodeURIComponent(job.id);
   const image = safeImageUrl(job.image_url);
   const imageHtml = image
@@ -339,7 +384,7 @@ function renderJobPage(job, relatedJobs, relatedHeading) {
     '<meta name="twitter:title" content="' + escapeHtml(seoTitle) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(metaDescription) + '">' +
     '<meta property="og:title" content="' + escapeHtml(seoTitle) + '">' +
-    '<meta property="og:description" content="' + escapeHtml(description) + '">' +
+    '<meta property="og:description" content="' + escapeHtml(metaDescription) + '">' +
     (image ? '<meta property="og:image" content="' + escapeHtml(image) + '"><meta property="og:image:alt" content="' + escapeHtml(title + " — illustrative workplace image") + '"><meta name="twitter:image" content="' + escapeHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : "") +
     '<title>' + escapeHtml(seoTitle) + "</title>" +
     '<script type="application/ld+json">' + pageJsonLd(job) + "</script>" +
