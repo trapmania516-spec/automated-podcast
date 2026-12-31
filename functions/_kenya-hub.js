@@ -51,9 +51,9 @@ export const HUBS = {
   "domestic-jobs-kenya": {
     title: "Domestic and Cleaning Jobs in Kenya",
     seoTitle: "Domestic & Cleaning Jobs in Kenya | Casual Jobs",
-    description: "Find current domestic, nanny, housekeeping and cleaning vacancies in Kenya. Review duties, employer identity and working location before applying.",
+    description: "Find domestic, nanny, housekeeping and cleaning jobs in Kenya, including listings tagged Nairobi. Check duties, employers and work locations before applying.",
     h1: "Domestic and cleaning jobs in Kenya",
-    intro: "Browse current housekeeping, nanny, home-support, facilities and cleaning roles. Check who is advertising the vacancy, whether the hiring household or organisation is identified, the duties, the actual work location and any live-in or schedule requirements supplied.",
+    intro: "Browse housekeeping, nanny, home-support, facilities and cleaning roles across Kenya. See current Nairobi-tagged cleaner and housekeeping listings where available. Check the named advertiser, hiring organisation, actual work location, duties and schedule before applying.",
     terms: /\b(nanny|house help|housekeeper|housekeeping|domestic|household|caregiver|cleaner|cleaning|mama fua|compound cleaner|hospital cleaner|office cleaner|school cleaner|window cleaner|carpet cleaner|garbage collector|fumigation helper|bush clearer)\b/i,
     focus: "household, childcare, housekeeping and cleaning roles"
   },
@@ -230,6 +230,13 @@ function pageHtml(config,slug,jobs,indexable) {
     : slug==="supermarket-jobs-kenya"
     ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
     : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
+  const nairobiCleaningCount = slug === "domestic-jobs-kenya"
+    ? jobs.filter(job => /nairobi/i.test(String(job.location || "")) &&
+        /\b(cleaner|cleaning|housekeeper|housekeeping|mama fua|janitor|sanitation)\b/i.test(String(job.title || ""))).length
+    : 0;
+  const localNairobiGuide = slug === "domestic-jobs-kenya" && nairobiCleaningCount
+    ? '<section class="answer"><h2>Cleaning jobs in Nairobi</h2><p>There are currently ' + nairobiCleaningCount + ' cleaning and housekeeping listings in this collection with Nairobi recorded as the location. Titles include hospital, office, school, window and post-construction cleaning, as well as housekeeping roles. Some agency-advertised vacancies may not identify the final hiring organisation or duty location, so check the full advert before applying.</p><p><a href="/jobs-in-nairobi/">Browse all jobs in Nairobi →</a></p></section>'
+    : "";
   return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=4"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=4" defer></script>'+
     '<meta name="theme-color" content="#172d22">'+noindex+
     '<meta name="description" content="'+esc(config.description)+'"><link rel="canonical" href="'+canonical+'">'+
@@ -241,7 +248,7 @@ function pageHtml(config,slug,jobs,indexable) {
     '<header class="header"><div class="header-inner"><a class="brand" href="/">Casual Jobs in Kenya</a><nav class="nav"><a href="/ke/">All Kenya jobs</a><a href="/jobs/">All countries</a><a href="/talent/">Browse talent</a><a href="/promote-your-skills/">Promote skills</a></nav></div></header>'+
     '<main><nav class="crumb"><a href="/">Home</a> › <a href="/ke/">Jobs in Kenya</a> › '+esc(config.title)+'</nav>'+
     '<section class="hero"><div class="kicker">KENYA · LIVE VACANCIES</div><h1>'+esc(config.h1)+'</h1><p>'+esc(config.intro)+'</p><span class="count">'+count+' matching active '+(count===1?"vacancy":"vacancies")+'</span></section>'+
-    faq+
+    faq+localNairobiGuide+
     '<div class="section-head"><h2>Current matching vacancies</h2><p>Only published Kenyan jobs that have not expired are shown.</p></div>'+
     '<div class="job-grid">'+cards+'</div>'+
     '<section class="safety"><strong>Apply safely:</strong> Applying through Casual Jobs is free. Never pay a recruitment or interview fee to this platform. Check the full job details before applying.</section>'+
