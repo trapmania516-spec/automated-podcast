@@ -52,8 +52,8 @@
     return '<section class="' + klass + '" aria-label="Advertise your skills to employers">' +
       '<div class="candidate-promo-sales-copy">' +
         '<span class="candidate-promo-sales-kicker">FOR JOB SEEKERS · KSh 500</span>' +
-        '<h2>Don’t just apply. <span>Get seen by employers.</span></h2>' +
-        '<p>Put your skills, experience and the role you want in front of employers browsing Casual Jobs. Your profile gets prominent advert space across our homepage and job pages.</p>' +
+        '<h2>Looking for work? <span>Let employers find you.</span></h2>' +
+        '<p>Give employers another way to discover you. We put your skills, experience and target role in prominent applicant advert spaces across Casual Jobs, including the homepage and job pages.</p>' +
         '<div class="candidate-promo-sales-benefits"><span>Homepage visibility</span><span>Job-page visibility</span><span>Employer talent directory</span></div>' +
       '</div>' +
       '<div class="candidate-promo-sales-offer">' +
