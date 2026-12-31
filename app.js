@@ -522,6 +522,7 @@ $("existingPhoneForm").addEventListener("submit",async e=>{
   const{error}=await db.from("profiles").update({phone}).eq("id",session.user.id);if(error)throw error;
   await loadProfile();const returnJobId=pendingPhoneSetupReturnJobId;pendingPhoneSetupReturnJobId=null;
   closeModal(authModal);
+  const returnTo=authContinuationUrl();if(returnTo){window.location.assign(returnTo);return;}
   if(returnJobId)openApplicationPage(returnJobId,true);else toast("Your mobile number has been saved.");
  }catch(error){toast(error.message||"Could not save your mobile number.");}
  finally{button.disabled=false;button.innerHTML='Save mobile number <span aria-hidden="true">→</span>';}
