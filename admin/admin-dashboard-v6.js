@@ -23,6 +23,7 @@
     videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
     "video-stats": { eyebrow: "Content analytics", title: "Video statistics", description: "Track the size, publishing activity and comment activity of the video library." },
     "photo-earn": { eyebrow: "Creator programme", title: "Creator earnings", description: "Review creator photos and videos, manage funded rewards and process M-Pesa withdrawals." },
+    "candidate-promotions": { eyebrow: "Paid applicant visibility", title: "Applicant adverts", description: "Configure the KSh 500 Paybill and monitor verified applicant promotions." },
     security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
   };
 
@@ -432,6 +433,46 @@
     }).join("");
   }
 
+
+  function renderCandidatePromotionRows(rows) {
+    const target = $("candidatePromotionRows");
+    const items = Array.isArray(rows) ? rows : [];
+    $("candidatePromotionSummary").textContent = items.length + " applicant advert" + (items.length === 1 ? "" : "s");
+    if (!items.length) {
+      target.innerHTML = '<tr><td colspan="6" class="empty">No applicant adverts have been submitted yet.</td></tr>';
+      return;
+    }
+    target.innerHTML = items.map(item => {
+      const verified = item.payment_status === "verified";
+      const live = item.status === "live";
+      const action = live
+        ? '<button type="button" data-candidate-promotion-status="paused" data-candidate-promotion-id="' + safe(item.id) + '">Pause advert</button>'
+        : (verified && item.status === "paused"
+          ? '<button type="button" data-candidate-promotion-status="live" data-candidate-promotion-id="' + safe(item.id) + '">Resume advert</button>'
+          : (item.status !== "rejected" ? '<button type="button" data-candidate-promotion-status="rejected" data-candidate-promotion-id="' + safe(item.id) + '">Reject</button>' : ""));
+      return '<tr><td><strong>' + safe(item.display_name || "Applicant") + '</strong><br><small>' + safe(item.role_sought || "") + '</small><br><small>' + safe(formatDate(item.created_at)) + '</small></td>' +
+        '<td>' + safe((item.skills || []).join(", ")) + '<br><small>' + safe(item.location || "") + '</small></td>' +
+        '<td><strong>' + safe(item.payment_code || "—") + '</strong><br><small>' + safe(item.payment_phone || "No payer phone") + '</small></td>' +
+        '<td><span class="status ' + (verified ? "approved" : "pending") + '">' + (verified ? "Verified · KSh 500" : safe(item.payment_status || "Pending")) + '</span>' + (item.paid_at ? '<br><small>' + safe(formatDate(item.paid_at)) + '</small>' : "") + '</td>' +
+        '<td><span class="status ' + (live ? "approved" : "pending") + '">' + safe(item.status || "Pending") + '</span></td>' +
+        '<td><div class="photo-admin-actions">' + action + '</div></td></tr>';
+    }).join("");
+  }
+
+  async function loadCandidatePromotionsAdmin() {
+    try {
+      const data = await api("candidate-promotions-dashboard");
+      $("candidatePromotionPaybill").value = data.settings?.paybill || "";
+      $("candidatePromotionRows").innerHTML = "";
+      renderCandidatePromotionRows(data.promotions || []);
+      $("candidatePromotionPaybillMessage").textContent = data.settings?.paybill
+        ? "Paybill configured · Account reference TALENT · KSh 500"
+        : "Paybill not configured. Applicants must not send payment yet.";
+    } catch (error) {
+      $("candidatePromotionAdminMessage").textContent = "Could not load applicant adverts: " + error.message;
+    }
+  }
+
   async function loadDashboard() {
     if (!token || mustChangePassword || loading) return;
     loading = true;
@@ -466,6 +507,7 @@
       renderActiveUsers(data.activeUsers || []);
       await loadCreatorVideoReview();
       await loadPhotoEarnAdmin();
+      await loadCandidatePromotionsAdmin();
       $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
       $("dashboardAlert").textContent = "Dashboard data could not be loaded: " + error.message;
@@ -606,6 +648,38 @@
     $("overviewView").addEventListener("click", (event) => {
       const button = event.target.closest("[data-admin-view]");
       if (button) navigateAdmin(button.dataset.adminView);
+    });
+    $("candidatePromotionPaybillForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector("button[type='submit']");
+      button.disabled = true;
+      $("candidatePromotionPaybillMessage").textContent = "Saving…";
+      try {
+        const result = await api("candidate-promotions-set-paybill", { paybill: $("candidatePromotionPaybill").value.trim() });
+        $("candidatePromotionPaybillMessage").textContent = "Paybill saved. Account reference TALENT · KSh 500.";
+        $("candidatePromotionPaybillMessage").style.color = "#2f754a";
+        await loadCandidatePromotionsAdmin();
+      } catch (error) {
+        $("candidatePromotionPaybillMessage").textContent = error.message || "Could not save Paybill.";
+        $("candidatePromotionPaybillMessage").style.color = "";
+      } finally { button.disabled = false; }
+    });
+    $("candidatePromotionRows").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-candidate-promotion-status]");
+      if (!button) return;
+      button.disabled = true;
+      $("candidatePromotionAdminMessage").textContent = "Updating applicant advert…";
+      try {
+        await api("candidate-promotions-set-status", {
+          promotionId: button.dataset.candidatePromotionId,
+          status: button.dataset.candidatePromotionStatus
+        });
+        $("candidatePromotionAdminMessage").textContent = "Applicant advert status updated.";
+        await loadCandidatePromotionsAdmin();
+      } catch (error) {
+        $("candidatePromotionAdminMessage").textContent = error.message || "Could not update applicant advert.";
+        button.disabled = false;
+      }
     });
     $("photoFundingForm").addEventListener("submit", async (event) => {
       event.preventDefault();
