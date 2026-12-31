@@ -80,6 +80,7 @@
         if (cards.length < 4) return;
         const slot = document.createElement("section");
         slot.className = "candidate-promo-infeed";
+        slot.style.gridColumn = "1 / -1";
         slot.innerHTML = '<div class="candidate-promo-infeed-head"><div><span class="candidate-promo-kicker">EMPLOYER TALENT SPOTLIGHT</span><h2>Looking for people with the right skills?</h2><p>Discover job seekers advertising their experience and the roles they want.</p></div><a href="/talent/">Browse talent →</a></div>' +
           (candidates.length ? '<div class="candidate-promo-infeed-cards">' + candidates.slice(4, 6).concat(candidates.length < 5 ? candidates.slice(0, 2) : []).map(candidateCard).join("") + '</div>' : '') +
           '<div class="candidate-promo-infeed-foot"><span>Job seekers can advertise their skills for KSh 500.</span><a href="/promote-your-skills/">Get seen by employers →</a></div>';
@@ -89,14 +90,15 @@
       new MutationObserver(addInfeed).observe(jobList, { childList:true, subtree:true });
     }
     else {
-      const firstGrid = document.querySelector(".category-section .job-grid");
-      if (firstGrid && firstGrid.querySelectorAll(".job-card").length >= 4) {
+      const firstGrid = document.querySelector(".category-section .job-grid, main .job-grid");
+      const firstGridCards = firstGrid ? Array.from(firstGrid.querySelectorAll(".job-card")) : [];
+      if (firstGrid && firstGridCards.length >= 4) {
         const slot = document.createElement("section");
         slot.className = "candidate-promo-infeed";
         slot.innerHTML = '<div class="candidate-promo-infeed-head"><div><span class="candidate-promo-kicker">EMPLOYER TALENT SPOTLIGHT</span><h2>Looking for people with the right skills?</h2><p>Discover job seekers advertising their experience and the roles they want.</p></div><a href="/talent/">Browse talent →</a></div>' +
           (candidates.length ? '<div class="candidate-promo-infeed-cards">' + candidates.slice(4, 6).concat(candidates.length < 5 ? candidates.slice(0, 2) : []).map(candidateCard).join("") + '</div>' : '') +
           '<div class="candidate-promo-infeed-foot"><span>Job seekers can advertise their skills for KSh 500.</span><a href="/promote-your-skills/">Get seen by employers →</a></div>';
-        firstGrid.insertAdjacentElement("afterend", slot);
+        firstGridCards[3].insertAdjacentElement("afterend", slot);
       }
     }
   }
