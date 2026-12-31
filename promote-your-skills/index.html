@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d22">
+  <meta name="robots" content="noindex,follow">
+  <meta name="description" content="Advertise your skills to employers on Casual Jobs Kenya for KSh 500.">
+  <link rel="canonical" href="https://casualjobskenya.co.ke/promote-your-skills/">
+  <link rel="stylesheet" href="/styles.css?v=applicant-promotion-20261231-1">
+  <link rel="stylesheet" href="/candidate-promotions.css?v=1">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/config.js" defer></script>
+  <script src="/candidate-promotions.js?v=1" defer></script>
+  <title>Promote Your Skills to Employers | Casual Jobs Kenya</title>
+</head>
+<body class="candidate-promotion-page">
+  <div class="announcement"><span class="announcement-dot"></span>OPTIONAL APPLICANT ADVERTISING · JOB APPLICATIONS REMAIN FREE</div>
+  <header class="site-header candidate-page-header">
+    <a class="brand" href="/" aria-label="Casual Jobs home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Casual Jobs</span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a class="nav-link" href="/">Find a job</a><a class="nav-link active" href="/talent/">Browse talent</a></nav>
+    <div class="header-actions"><a class="button button-outline header-account" href="/?auth=signin&amp;next=%2Fpromote-your-skills%2F">Sign in</a></div>
+  </header>
+  <main class="candidate-promo-main">
+    <section class="candidate-promo-hero">
+      <div class="candidate-promo-hero-copy">
+        <span class="candidate-promo-kicker">BE SEEN BY EMPLOYERS</span>
+        <h1>Put your skills <span>in the spotlight.</span></h1>
+        <p>Advertise your professional profile in prominent Casual Jobs placements so employers can discover the work you do and the roles you want.</p>
+        <div class="candidate-promo-price"><strong>KSh 500</strong><span>per applicant advert</span></div>
+        <a class="candidate-promo-hero-link" href="#promotion-form">Promote my profile <span>→</span></a>
+        <p class="candidate-promo-disclaimer">This is optional advertising, not a recruitment fee. Applying for jobs, attending interviews and being considered for employment on Casual Jobs remain free. Paid visibility does not guarantee an interview or job.</p>
+      </div>
+      <div class="candidate-promo-hero-art" aria-hidden="true">
+        <div class="candidate-spotlight-ring"></div>
+        <div class="candidate-spotlight-card"><span>EMPLOYER TALENT SPOTLIGHT</span><strong>Your next role starts with being seen.</strong><i>Skills · Experience · Location</i></div>
+        <div class="candidate-promo-price-float">KSh 500</div>
+      </div>
+    </section>
+    <section class="candidate-promo-flow">
+      <article><span>01</span><h2>Create your advert</h2><p>Tell employers your target role, skills, experience and location.</p></article>
+      <article><span>02</span><h2>Pay by M-Pesa</h2><p>Pay KSh 500 to the Paybill shown and enter the receipt code from your M-Pesa message.</p></article>
+      <article><span>03</span><h2>Go live after verification</h2><p>Your profile is placed in applicant advertising spots after the payment is confirmed.</p></article>
+    </section>
+    <section class="candidate-promo-form-section" id="promotion-form">
+      <div class="candidate-promo-form-intro"><span class="candidate-promo-kicker">APPLICANT ADVERT</span><h2>Promote your skills</h2><p>Only the details you choose for your public advert are shown to employers. Your M-Pesa receipt code and payment phone number remain private.</p></div>
+      <div id="candidatePromotionAuth" class="candidate-promo-auth" hidden></div>
+      <div id="candidatePromotionStatus" class="candidate-promo-status" hidden aria-live="polite"></div>
+      <form id="candidatePromotionForm" class="candidate-promo-form" hidden>
+        <div class="candidate-promo-fields">
+          <label><span>Name to show employers *</span><input name="displayName" maxlength="60" required placeholder="Your preferred public name"></label>
+          <label><span>What role are you seeking? *</span><input name="roleSought" maxlength="90" required placeholder="e.g. Customer care assistant"></label>
+          <label class="wide"><span>Skills (separate with commas) *</span><input name="skills" maxlength="350" required placeholder="e.g. Customer service, MS Office, sales"></label>
+          <label><span>Experience and training *</span><input name="experienceSummary" maxlength="220" required placeholder="e.g. 2 years retail, KCSE, trained in first aid"></label>
+          <label><span>Your location *</span><input name="location" maxlength="90" required placeholder="e.g. Nairobi, Kenya"></label>
+          <label><span>Work preference</span><select name="employmentType"><option>Any suitable work</option><option>Full-time</option><option>Part-time</option><option>Casual / temporary</option><option>Contract</option><option>Remote</option></select></label>
+          <label class="wide"><span>Short profile for employers *</span><textarea name="bio" minlength="20" maxlength="500" rows="4" required placeholder="Briefly describe what you can do, the work you have done and the value you can bring."></textarea></label>
+          <label class="wide"><span>Public portfolio or professional link (optional)</span><input name="publicContactUrl" type="url" maxlength="240" placeholder="https://"></label>
+          <label class="wide candidate-public-phone"><span><input type="checkbox" name="showPhone"> Show my phone number publicly to employers</span><input name="publicPhone" maxlength="20" placeholder="07xx xxx xxx" disabled></label>
+        </div>
+        <div class="candidate-mpesa-box">
+          <div class="candidate-mpesa-heading"><span>M-PESA PAYMENT</span><strong>KSh 500</strong></div>
+          <div id="candidateMpesaInstructions" class="candidate-mpesa-instructions">Loading Paybill instructions…</div>
+          <label><span>M-Pesa receipt code *</span><input name="paymentCode" required maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="e.g. QAB12C3XYZ"></label>
+          <label><span>Phone number used to pay (optional)</span><input name="paymentPhone" maxlength="20" inputmode="tel" placeholder="07xx xxx xxx"></label>
+        </div>
+        <div class="candidate-promo-fee-note"><strong>Important:</strong> KSh 500 buys optional visibility for your applicant advert only. It does not pay for a job, interview, application or job offer. Do not pay anyone who promises employment.</div>
+        <button id="candidatePromotionSubmit" class="button button-dark form-submit" type="submit" disabled>Submit payment details</button>
+        <p class="candidate-promo-private-note">Your private account details, payment code and payment phone are not published in the talent directory.</p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Casual Jobs</span></a><p>Connecting job seekers and employers.</p><span class="footer-copy">© <span id="promotionYear">2026</span> Casual Jobs</span></footer>
+</body>
+</html>
