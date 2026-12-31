@@ -47,3 +47,19 @@
 .photo-breadcrumb a:hover{text-decoration:underline}
 .photo-breadcrumb li[aria-current="page"]{color:#6d7b70}
 @media(max-width:600px){.photo-breadcrumb{padding:11px 18px 0}.photo-breadcrumb ol{font-size:10px}}
+
+
+/* Creator Studio private analytics */
+.creator-analytics-panel{margin:0 0 24px;padding:22px 24px;border:1px solid #e4eae5;border-radius:16px;background:#fff;box-shadow:0 8px 26px #1428200a}
+.creator-analytics-period{font-size:10px;font-weight:800;letter-spacing:.12em;color:#65756b}
+.creator-analytics-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.creator-analytics-summary article{display:flex;flex-direction:column;gap:7px;padding:14px 16px;border-radius:12px;background:#f5f8f5}
+.creator-analytics-summary span{font-size:12px;color:#68776e}
+.creator-analytics-summary strong{font:800 clamp(17px,2.4vw,23px)/1.1 Manrope,sans-serif;color:#193226}
+.creator-analytics-chart{height:150px;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));align-items:end;gap:5px;overflow:hidden;padding:8px 0 0}
+.creator-chart-column{height:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:7px}
+.creator-chart-track{height:118px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid #e7ece8;background:linear-gradient(to bottom,transparent 32%,#f5f7f5 32%,#f5f7f5 33%,transparent 33%,transparent 66%,#f5f7f5 66%,#f5f7f5 67%,transparent 67%)}
+.creator-chart-track i{display:block;width:min(100%,13px);min-height:2px;border-radius:5px 5px 1px 1px;background:#8bbd5b}
+.creator-chart-column small{height:13px;white-space:nowrap;overflow:hidden;text-align:center;font-size:9px;color:#89968e}
+.creator-chart-axis{display:flex;justify-content:space-between;margin-top:5px;color:#89968e;font-size:10px}
+@media(max-width:620px){.creator-analytics-panel{padding:16px}.creator-analytics-summary{gap:7px}.creator-analytics-summary article{padding:11px 9px}.creator-analytics-summary span{font-size:10px}.creator-analytics-chart{gap:2px}.creator-chart-column small{font-size:8px}}
