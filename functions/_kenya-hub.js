@@ -211,7 +211,7 @@ function pageHtml(config,slug,jobs,indexable) {
     : slug==="supermarket-jobs-kenya"
     ? '<section class="answer"><h2>Which supermarket roles are listed here?</h2><p>Eligible vacancies may include cashiers, shop assistants, merchandisers, shelf-stackers and other retail support roles. The live listings below determine which roles are currently available.</p></section>'
     : '<section class="answer"><h2>What counts as a casual job?</h2><p>Employers may describe work as casual, temporary, part-time or short-term. These terms can involve different schedules and contract conditions. Check the actual advert rather than assuming a daily rate or fixed number of hours.</p></section>';
-  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=2"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=2" defer></script>'+
+  return '<!doctype html><html lang="en-KE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/candidate-promotions.css?v=3"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=3" defer></script>'+
     '<meta name="theme-color" content="#172d22">'+noindex+
     '<meta name="description" content="'+esc(config.description)+'"><link rel="canonical" href="'+canonical+'">'+
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Casual Jobs in Kenya"><meta property="og:locale" content="en_KE">'+
