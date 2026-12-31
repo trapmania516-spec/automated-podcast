@@ -164,3 +164,99 @@
 .candidate-promo-sales-banner-v2-compact .candidate-promo-sales-main h2{font-size:clamp(20px,2.2vw,27px)}
 @media(max-width:1020px){.candidate-promo-sales-banner-v2{grid-template-columns:minmax(0,1fr) minmax(220px,.72fr)}.candidate-promo-sales-offer-v2{grid-column:1/-1;display:grid;grid-template-columns:auto auto minmax(180px,1fr);gap:8px 16px;align-items:center}.candidate-promo-offer-kicker{grid-column:1/-1}.candidate-promo-price-v2{margin:0}.candidate-promo-sales-offer-v2>p{margin:0}.candidate-promo-sales-button-v2{min-height:43px}.candidate-promo-sales-offer-v2>small{grid-column:1/-1;margin-top:0}}
 @media(max-width:700px){.candidate-promo-sales-banner-v2,.candidate-promo-sales-banner-v2-compact{grid-template-columns:1fr;gap:15px;margin:14px 0;padding:20px 17px;border-radius:14px}.candidate-promo-sales-main h2{font-size:27px}.candidate-promo-sales-main>p{font-size:11px}.candidate-promo-sales-points{gap:7px}.candidate-promo-profile-preview{max-width:360px}.candidate-promo-sales-offer-v2{grid-column:auto;display:flex;padding:17px}.candidate-promo-price-v2{margin:7px 0}.candidate-promo-price-v2 strong{font-size:38px}.candidate-promo-sales-offer-v2>p{margin:0 0 13px;font-size:9px}.candidate-promo-sales-offer-v2>small{margin-top:9px}}
+
+
+/* Applicant advert campaign — clean editorial layout, no fictional profile mockup. */
+#candidatePromotionsSpotlight { width:100%; }
+.candidate-feature-ad {
+  position:relative; isolation:isolate; display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(250px,.42fr);
+  gap:30px; align-items:stretch; width:min(1240px,calc(100% - 40px));
+  margin:24px auto; padding:30px;
+  overflow:hidden; border:1px solid #dce6d5; border-radius:20px;
+  background:linear-gradient(112deg,#f7f8ef 0%,#eef4e5 63%,#e5efd9 100%);
+  color:#183324; box-shadow:0 16px 36px rgba(25,54,35,.10);
+}
+.candidate-feature-ad:before {
+  content:""; position:absolute; z-index:-1; right:225px; top:-190px;
+  width:360px; height:360px; border:1px solid rgba(74,124,66,.12);
+  border-radius:50%; box-shadow:0 0 0 25px rgba(74,124,66,.035),0 0 0 58px rgba(74,124,66,.025);
+}
+.candidate-feature-ad__copy { display:flex; flex-direction:column; justify-content:center; min-width:0; }
+.candidate-feature-ad__eyebrow {
+  display:flex; align-items:center; gap:9px; color:#517a45;
+  font-size:9px; font-weight:900; letter-spacing:.15em; text-transform:uppercase;
+}
+.candidate-feature-ad__eyebrow i { color:#a3b49b; font-style:normal; }
+.candidate-feature-ad__dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#78a94d; box-shadow:0 0 0 4px rgba(120,169,77,.15); }
+.candidate-feature-ad__copy h2 {
+  max-width:690px; margin:13px 0 10px; color:#173322;
+  font:900 clamp(29px,3.5vw,45px)/1.04 Manrope,sans-serif; letter-spacing:-.055em;
+}
+.candidate-feature-ad__copy h2 em { color:#548642; font-style:normal; }
+.candidate-feature-ad__copy>p { max-width:650px; margin:0; color:#526657; font-size:13px; line-height:1.75; }
+.candidate-feature-ad__benefits { display:flex; flex-wrap:wrap; gap:9px 17px; margin-top:21px; }
+.candidate-feature-ad__benefits>span { display:inline-flex; align-items:center; gap:7px; color:#314c37; font-size:10px; font-weight:800; }
+.candidate-feature-ad__benefits b { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#dcebc9; color:#426f35; font-size:10px; }
+.candidate-feature-ad__offer {
+  position:relative; display:flex; flex-direction:column; justify-content:center; align-items:stretch;
+  min-width:0; padding:22px; border:1px solid rgba(223,245,207,.20); border-radius:15px;
+  background:linear-gradient(145deg,#173c28 0%,#102a1d 100%); color:#fff;
+  box-shadow:0 12px 26px rgba(19,50,31,.15);
+}
+.candidate-feature-ad__offer:after {
+  content:""; position:absolute; right:-58px; top:-76px; width:180px; height:180px;
+  border:1px solid rgba(213,244,174,.13); border-radius:50%;
+  box-shadow:0 0 0 15px rgba(213,244,174,.025),0 0 0 34px rgba(213,244,174,.018);
+  pointer-events:none;
+}
+.candidate-feature-ad__offer-label { position:relative; z-index:1; color:#d2edac; font-size:8px; font-weight:900; letter-spacing:.15em; }
+.candidate-feature-ad__price { position:relative; z-index:1; display:flex; align-items:baseline; gap:9px; margin:9px 0 7px; }
+.candidate-feature-ad__price small { color:#d7e5d4; font-size:16px; font-weight:800; }
+.candidate-feature-ad__price strong { color:#fff; font:900 62px/.95 Manrope,sans-serif; letter-spacing:-.07em; }
+.candidate-feature-ad__offer>p { position:relative; z-index:1; margin:0 0 15px; color:#d9e5d9; font-size:10px; line-height:1.65; }
+.candidate-feature-ad__button {
+  position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-height:46px; padding:0 15px; border-radius:8px;
+  background:#d2f18e; color:#193322; text-decoration:none; font-size:11px; font-weight:900;
+  transition:background .18s ease,transform .18s ease;
+}
+.candidate-feature-ad__button:hover { background:#e2ffad; transform:translateY(-1px); }
+.candidate-feature-ad__offer>small { position:relative; z-index:1; margin-top:10px; color:#b7cbb5; font-size:8px; line-height:1.5; text-align:center; }
+.candidate-feature-ad--compact { width:100%; grid-template-columns:minmax(0,1fr) minmax(210px,.43fr); gap:20px; margin:0; padding:22px; border-radius:14px; box-shadow:none; }
+.candidate-feature-ad--compact .candidate-feature-ad__copy h2 { max-width:580px; font-size:clamp(22px,2.4vw,30px); }
+.candidate-feature-ad--compact .candidate-feature-ad__copy>p { font-size:11px; }
+.candidate-feature-ad--compact .candidate-feature-ad__benefits { gap:7px 12px; margin-top:13px; }
+.candidate-feature-ad--compact .candidate-feature-ad__benefits>span { font-size:9px; }
+.candidate-feature-ad--compact .candidate-feature-ad__offer { padding:17px; }
+.candidate-feature-ad--compact .candidate-feature-ad__price strong { font-size:48px; }
+.candidate-feature-ad--compact .candidate-feature-ad__offer>p { font-size:9px; }
+.candidate-promo-infeed { grid-column:1/-1; margin:20px 0; padding:0; border:0; background:transparent; }
+.candidate-promo-infeed .candidate-feature-ad { margin:0; }
+.candidate-feature-ad--application { width:100%; grid-template-columns:minmax(0,1fr) minmax(190px,.35fr); margin:0 0 20px; padding:19px 21px; border-radius:13px; }
+.candidate-feature-ad--application .candidate-feature-ad__copy h2 { margin:7px 0 5px; font-size:clamp(20px,2.2vw,26px); }
+.candidate-feature-ad--application .candidate-feature-ad__copy>p { font-size:10px; }
+.candidate-feature-ad--application .candidate-feature-ad__benefits { display:none; }
+.candidate-feature-ad--application .candidate-feature-ad__offer { padding:13px 15px; }
+.candidate-feature-ad--application .candidate-feature-ad__price strong { font-size:36px; }
+.candidate-feature-ad--application .candidate-feature-ad__offer>p { font-size:8px; margin-bottom:8px; }
+.candidate-feature-ad--application .candidate-feature-ad__offer>small { font-size:7px; margin-top:6px; }
+@media(max-width:850px) {
+  .candidate-feature-ad { grid-template-columns:minmax(0,1fr) minmax(220px,.55fr); gap:18px; padding:24px; }
+  .candidate-feature-ad__copy h2 { font-size:34px; }
+  .candidate-feature-ad__benefits { gap:8px 12px; }
+}
+@media(max-width:650px) {
+  .candidate-feature-ad,.candidate-feature-ad--compact,.candidate-feature-ad--application {
+    width:100%; grid-template-columns:1fr; gap:15px; margin:14px 0; padding:20px 17px; border-radius:14px;
+  }
+  #candidatePromotionsSpotlight .candidate-feature-ad { width:calc(100% - 28px); margin:14px auto; }
+  .candidate-feature-ad__copy h2 { max-width:none; margin:11px 0 8px; font-size:29px; }
+  .candidate-feature-ad__copy>p { font-size:11px; }
+  .candidate-feature-ad__benefits { gap:8px 13px; margin-top:14px; }
+  .candidate-feature-ad__benefits>span { font-size:9px; }
+  .candidate-feature-ad__offer { padding:17px; }
+  .candidate-feature-ad__price strong { font-size:49px; }
+  .candidate-feature-ad--compact .candidate-feature-ad__copy h2 { font-size:26px; }
+  .candidate-feature-ad--application .candidate-feature-ad__copy h2 { font-size:25px; }
+}
