@@ -244,7 +244,7 @@ function countryCopy(html, country, countries, activeCountryCodes, jobs) {
   const liveCodes = Array.isArray(activeCountryCodes) ? activeCountryCodes : [];
   const hreflang = Array.from(new Set([code,...liveCodes])).filter(value=>/^[A-Z]{2}$/.test(String(value||""))).map(value=>'<link rel="alternate" hreflang="en-'+value+'" href="'+SITE_URL+'/'+value.toLowerCase()+'/">').join("");
   const context = {code:country.code,name:country.name,currency:country.currency,flag:country.flag,group:country.group};
-  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/">');
+  html = html.replace('<head>','<head><script>window.COUNTRY_CONTEXT='+JSON.stringify(context)+';</script>'+hreflang+'<link rel="alternate" hreflang="x-default" href="'+SITE_URL+'/"><link rel="stylesheet" href="/candidate-promotions.css?v=1"><script src="/config.js" defer></script><script src="/candidate-promotions.js?v=1" defer></script>');
   return html;
 }
 export async function onRequestCountry(context, requestedCode) {
@@ -284,10 +284,7 @@ export async function onRequestCountry(context, requestedCode) {
     if (jobs.length < MIN_INDEXABLE_COUNTRY_JOBS) html = html.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,follow">');
     const visibleJobs = jobs;
     const renderedCountryJobs = visibleJobs.map(job=>renderJob(job,country));
-    const creatorInFeedAd = '<a href="/earn-with-photos/" class="creator-earnings-infeed-ad" aria-label="Earn money from photos and videos" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border-radius:18px;background:linear-gradient(115deg,#142820,#244936);color:#fff;text-decoration:none;box-shadow:0 12px 28px rgba(20,40,32,.14)"><span style="display:grid;gap:4px;min-width:200px;flex:1"><span style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d0f486">CREATOR EARNINGS · FREE TO JOIN</span><strong style="font-size:clamp(18px,2.6vw,25px);line-height:1.2">Earn KSh 1 per eligible view.</strong><span style="font-size:13px;line-height:1.55;color:#e1ece2">Upload original photos and videos. Get rewarded for genuine qualifying views while the programme is funded.</span></span><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:#d0f486;color:#173222;font-size:13px;font-weight:900;white-space:nowrap">Start earning →</span></a>';
-    const countryJobCards = renderedCountryJobs.length > 8
-      ? renderedCountryJobs.slice(0,8).join("") + creatorInFeedAd + renderedCountryJobs.slice(8).join("")
-      : renderedCountryJobs.join("");
+    const countryJobCards = renderedCountryJobs.join("");
     const listHtml = jobs.length ? countryJobCards :
       '<div class="empty-state"><div class="empty-icon">⌕</div><h3>No published vacancies in ' + esc(country.name) + ' just yet</h3><p>This country page is ready. New opportunities will appear here when verified local vacancies are added.</p><a class="button button-outline" href="/' + code.toLowerCase() + '/">Check ' + esc(country.name) + ' jobs again</a></div>';
     html = html.replace('<div class="job-list" id="jobList" aria-live="polite"></div>','<div class="job-list" id="jobList" aria-live="polite">' + listHtml + '</div>');
