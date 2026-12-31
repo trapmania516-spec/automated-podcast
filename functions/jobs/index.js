@@ -182,7 +182,6 @@ function renderPage(jobs, pagination) {
   const canonical = pageNumber > 1 ? SITE_URL + "/jobs/?page=" + pageNumber : SITE_URL + "/jobs/";
   const schema = itemListSchema(jobs, pageNumber, totalJobs, pageSize, canonical);
   const keywordLinks = '<nav class="browse" aria-label="Popular Kenya job searches"><strong>Popular job searches in Kenya</strong><div class="category-links"><a href="/ke/">Latest jobs in Kenya</a><a href="/jobs-in-nairobi/">Jobs in Nairobi</a></div></nav>';
-  const creatorEarningsBanner = '<a href="/earn-with-photos/" class="creator-earnings-infeed-ad" aria-label="Earn money from photos and videos" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0;padding:20px 24px;border-radius:18px;background:linear-gradient(115deg,#142820,#244936);color:#fff;text-decoration:none;box-shadow:0 12px 28px rgba(20,40,32,.14)"><span style="display:grid;gap:4px;min-width:200px;flex:1"><span style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#d0f486">CREATOR EARNINGS · FREE TO JOIN</span><strong style="font-size:clamp(18px,2.6vw,25px);line-height:1.2">Earn KSh 1 per eligible view.</strong><span style="font-size:13px;line-height:1.55;color:#e1ece2">Upload original photos and videos. Get rewarded for genuine qualifying views while the programme is funded.</span></span><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:#d0f486;color:#173222;font-size:13px;font-weight:900;white-space:nowrap">Start earning →</span></a>';
   const paginationLinks = '<nav class="pagination" aria-label="Job listing pages">' +
     (pageNumber > 1 ? '<a rel="prev" href="/jobs/' + (pageNumber - 1 > 1 ? '?page=' + (pageNumber - 1) : '') + '">← Previous</a>' : '<span aria-disabled="true">← Previous</span>') +
     '<span class="pagination-status">Page ' + pageNumber + ' of ' + totalPages + ' · ' + totalJobs + ' jobs</span>' +
@@ -212,7 +211,7 @@ function renderPage(jobs, pagination) {
     '<section class="hero"><div class="eyebrow">KENYA-FIRST · CURRENT VACANCIES ACROSS MARKETS</div><h1>Latest jobs in Kenya and worldwide</h1>' +
     '<p>Browse jobs in Kenya today, including the latest vacancies in Nairobi and across the counties. Every listing shows its actual location and country, with international opportunities kept in their own market feeds.</p>' +
     '<span class="count">' + jobs.length + ' published ' + (jobs.length === 1 ? 'opportunity' : 'opportunities') + '</span></section>' +
-    keywordLinks + creatorEarningsBanner +
+    keywordLinks +
     (jobs.length ? '<nav class="browse" aria-label="Browse jobs by category"><strong>Browse by job category</strong><div class="category-links">' + categoryLinks + '</div></nav>' +
       pinnedSection + categorySections + paginationLinks +
       '<div class="note"><strong>Before you apply:</strong> Review the full job details and confirm any information shown as not yet supplied by the employer. Applying through Casual Jobs is free. Never pay a recruitment fee, interview fee or job-placement fee.</div>'
