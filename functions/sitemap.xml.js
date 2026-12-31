@@ -85,26 +85,9 @@ export async function onRequest(context) {
       // Keep the main jobs sitemap available if the independent video feed is unavailable.
     }
 
-    // Add public creator video watch pages to the same discovery sitemap.
-    try {
-      const viewerId = crypto.randomUUID();
-      const creatorResponse = await fetch(
-        SUPABASE_URL + "/functions/v1/photo-earn?viewer=" + encodeURIComponent(viewerId),
-        { headers: { "apikey": SUPABASE_KEY, "Origin": SITE_URL, "Accept": "application/json" } }
-      );
-      if (creatorResponse.ok) {
-        const creatorPayload = await creatorResponse.json();
-        const creatorVideos = Array.isArray(creatorPayload.videos) ? creatorPayload.videos : [];
-        for (const video of creatorVideos) {
-          const id = String(video.id || "");
-          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
-          const watchUrl = SITE_URL + "/ai-videos/watch/?creator=" + encodeURIComponent(id);
-          entries.push("<url><loc>" + xmlEscape(watchUrl) + "</loc></url>");
-        }
-      }
-    } catch (_) {
-      // Creator video URLs are additive; keep the main sitemap available if that feed is unavailable.
-    }
+    // Creator video query URLs share a generic watch template rather than unique
+    // indexable pages. Keep them out of the XML sitemap until dedicated canonical
+    // watch pages with unique titles, descriptions and VideoObject data exist.
 
     // A country page joins the indexable sitemap only after it has at least
     // ten current vacancies. Smaller feeds remain accessible but use noindex.
