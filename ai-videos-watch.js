@@ -4,6 +4,14 @@ const $=id=>document.getElementById(id),player=$("watchPlayer");if(!player)retur
 const config=window.WORKWELL_CONFIG||{SUPABASE_URL:"https://alsdctyhfabyuuiephlh.supabase.co",SUPABASE_ANON_KEY:"sb_publishable_sKap4qPT7xm40wnY5VVqVQ_-5Tu1iKI"};
 const apiBase=String(config.SUPABASE_URL||"").replace(/\/+$/,""),endpoint=apiBase+"/functions/v1/ai-learning-videos",featuredEndpoint=apiBase+"/functions/v1/featured-video";
 const params=new URLSearchParams(window.location.search);
+const creatorVideoId=params.get("creator")||"";
+const creatorEndpoint=apiBase+"/functions/v1/photo-earn";
+const CREATOR_VIEWER_KEY="casualJobsPhotoViewerV1";
+let creatorVideo=null;
+function getCreatorViewerId(){
+ try{let id=localStorage.getItem(CREATOR_VIEWER_KEY)||"";if(!/^[0-9a-f-]{36}$/i.test(id)){id=window.crypto.randomUUID();localStorage.setItem(CREATOR_VIEWER_KEY,id);}return id;}
+ catch(_){return window.crypto.randomUUID();}
+}
 const pathVideoMatch=window.location.pathname.match(/-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
 const id=params.get("v")||pathVideoMatch?.[1]||"",isFeatured=params.get("featured")==="1";
 let activeVideoId=id;
@@ -22,10 +30,11 @@ function showVideo(v){
  const description=String(v.description||"").trim()||"Watch this free practical AI tutorial from AI Money Classroom by Casual Jobs Kenya. Explore the tools, skills and workflow demonstrated in this lesson.";
  const category=String(v.category||"AI learning").trim();
  const sourceNode=$("watchSource");
- if(sourceNode)sourceNode.textContent="Source: Casual Jobs Kenya";
+ if(sourceNode)sourceNode.textContent=creatorVideoId?"Community creator":"Source: Casual Jobs Kenya";
  $("watchTitle").textContent=title;
  $("watchDate").textContent=v.createdAt?"Published "+date(v.createdAt):"";
  $("watchDescription").textContent=description;
+ const contextPanel=document.querySelector(".ai-watch-context");if(contextPanel)contextPanel.hidden=!!creatorVideoId;
  const categoryNode=$("watchCategory");
  if(categoryNode)categoryNode.textContent=category;
  document.title=title+" | AI Money Classroom | Casual Jobs Kenya";
@@ -118,17 +127,27 @@ async function recordQualifiedVideoView(){
  if(!activeVideoId||viewTrackingComplete||viewTrackingInFlight)return;
  viewTrackingInFlight=true;
  try{
-  const response=await fetch(endpoint,{
-   method:"POST",
-   headers:{"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json"},
-   body:JSON.stringify({action:"record-view",videoId:activeVideoId,viewerId:getAnonymousViewerId()}),
-   cache:"no-store",
-   keepalive:true
-  });
-  if(!response.ok)throw new Error("View tracking returned "+response.status);
+  if(creatorVideoId&&creatorVideo?.viewTicket){
+   const headers={"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json"};
+   if(db){const current=await db.auth.getSession();const token=current.data?.session?.access_token;if(token)headers.Authorization="Bearer "+token;}
+   const response=await fetch(creatorEndpoint,{
+    method:"POST",headers,
+    body:JSON.stringify({action:"record-video-view",videoId:creatorVideoId,viewerId:getCreatorViewerId(),viewTicket:creatorVideo.viewTicket}),
+    cache:"no-store",keepalive:true
+   });
+   if(!response.ok)throw new Error("Creator view tracking returned "+response.status);
+  }else{
+   const response=await fetch(endpoint,{
+    method:"POST",
+    headers:{"apikey":config.SUPABASE_ANON_KEY||"","Content-Type":"application/json"},
+    body:JSON.stringify({action:"record-view",videoId:activeVideoId,viewerId:getAnonymousViewerId()}),
+    cache:"no-store",keepalive:true
+   });
+   if(!response.ok)throw new Error("View tracking returned "+response.status);
+  }
   viewTrackingComplete=true;
  }catch(error){
-  console.warn("Could not record AI video view:",error);
+  console.warn("Could not record video view:",error);
  }finally{
   viewTrackingInFlight=false;
  }
@@ -247,7 +266,7 @@ async function loadComments(){
 }
 async function initComments(){
  const section=$("commentsSection");if(!section)return;
- if(!/^[0-9a-f-]{36}$/i.test(activeVideoId)){section.hidden=true;return;}
+ if(creatorVideoId||!/^[0-9a-f-]{36}$/i.test(activeVideoId)){section.hidden=true;return;}
  section.hidden=false;
  if(!db){
   $("commentCompose").hidden=true;
@@ -286,12 +305,19 @@ function related(v){
   ?'<img class="ai-hub-thumbnail-image" src="'+safe(v.thumbnailUrl)+'" alt="'+safe(v.title)+'" loading="lazy" decoding="async">'
   :'<div class="yt-thumbnail-no-poster"></div>';
  const slug=String(v.title||"ai-learning-video").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,72).replace(/-+$/g,"")||"ai-learning-video";
- return '<a class="ai-watch-related-card" href="/ai-videos/watch/'+slug+'-'+encodeURIComponent(v.id)+'/"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+'Casual Jobs Kenya · '+safe(date(v.createdAt))+'</small></div></a>';
+ const href=v.contentType==="creator"?"/ai-videos/watch/?creator="+encodeURIComponent(v.id):"/ai-videos/watch/"+slug+"-"+encodeURIComponent(v.id)+"/";
+ return '<a class="ai-watch-related-card" href="'+href+'"><div class="ai-hub-thumbnail">'+thumb+'<span class="ai-hub-play" aria-hidden="true">▶</span></div><div class="ai-watch-related-copy"><strong>'+safe(v.title)+'</strong><small>'+(v.contentType==="creator"?"Community creator":"Casual Jobs Kenya")+' · '+safe(date(v.createdAt))+'</small></div></a>';
 }
 async function loadRelated(){
  try{
-  const d=await getJson(endpoint),rows=(Array.isArray(d.videos)?d.videos:[]).filter(v=>v.id!==activeVideoId).slice(0,10);
-  $("relatedVideos").innerHTML=rows.length?rows.map(related).join(""):'<p class="ai-watch-loading">More videos will appear here when they are published.</p>';
+  const [lessonResult,creatorResult]=await Promise.allSettled([
+   getJson(endpoint),
+   getJson(creatorEndpoint+"?viewer="+encodeURIComponent(getCreatorViewerId()))
+  ]);
+  const lessons=lessonResult.status==="fulfilled"&&Array.isArray(lessonResult.value.videos)?lessonResult.value.videos:[];
+  const creatorRows=creatorResult.status==="fulfilled"&&Array.isArray(creatorResult.value.videos)?creatorResult.value.videos.map(v=>({...v,contentType:"creator"})):[];
+  const rows=lessons.concat(creatorRows).filter(v=>v.id!==activeVideoId).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,10);
+  $("relatedVideos").innerHTML=rows.length?rows.map(related).join(""):'<p class="ai-watch-loading">More videos will appear here when creators publish them.</p>';
  }catch(_){$("relatedVideos").innerHTML='<p class="ai-watch-loading">More videos will appear here soon.</p>';}
 }
 function showError(message){
@@ -315,10 +341,17 @@ function initMenu(){
 }
 async function init(){
  initMenu();
- if(!isFeatured&&!/^[0-9a-f-]{36}$/i.test(id)){showError("This video link is not valid. Browse the published lessons and choose a video to watch.");return;}
+ if(creatorVideoId&&!/^[0-9a-f-]{36}$/i.test(creatorVideoId)){showError("This creator video link is not valid. Browse the videos and choose another clip.");return;}
+ if(!creatorVideoId&&!isFeatured&&!/^[0-9a-f-]{36}$/i.test(id)){showError("This video link is not valid. Browse the videos and choose a video to watch.");return;}
  try{
   let video=null;
-  if(isFeatured){
+  if(creatorVideoId){
+   const payload=await getJson(creatorEndpoint+"?viewer="+encodeURIComponent(getCreatorViewerId()));
+   const row=(Array.isArray(payload.videos)?payload.videos:[]).find(item=>item.id===creatorVideoId);
+   if(!row)throw new Error("Creator video not found.");
+   creatorVideo=row;activeVideoId=creatorVideoId;viewTrackingComplete=false;
+   video={...row,category:"Creator video",description:row.caption||"A short video shared by a community creator on Casual Jobs Kenya.",sourceChannelName:"Community creator"};
+  }else if(isFeatured){
    const featured=await getJson(featuredEndpoint);
    if(!featured.active||!featured.videoId)throw new Error("The featured video is not linked to the video library yet.");
    activeVideoId=featured.videoId;
@@ -331,7 +364,7 @@ async function init(){
   if(!video?.videoUrl&&!video?.youtubeEmbedUrl)throw new Error("The stored video file is not available.");
   showVideo(video);
   await Promise.allSettled([loadRelated(),initComments()]);
- }catch(_error){showError("This video is unavailable or is no longer published. Return to the AI Money Classroom to browse available lessons.");}
+ }catch(_error){showError("This video is unavailable or is no longer published. Return to the video homepage to browse available videos.");}
 }
 initNativeViewTracking();
 init();
