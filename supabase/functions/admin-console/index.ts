@@ -687,6 +687,52 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, video: data }, 200, origin);
     }
 
+
+    if (action === "candidate-promotions-dashboard") {
+      const [{ data: settings, error: settingsError }, { data: promotions, error: promotionsError }] = await Promise.all([
+        adminDb.from("candidate_promotion_settings").select("price_kes,paybill,account_reference,updated_at").eq("id", "default").single(),
+        adminDb.from("candidate_promotions")
+          .select("id,user_id,display_name,role_sought,skills,experience_summary,location,payment_code,payment_phone,payment_status,status,paid_at,created_at")
+          .order("created_at", { ascending: false }).limit(100)
+      ]);
+      if (settingsError) throw settingsError;
+      if (promotionsError) throw promotionsError;
+      return json({ settings, promotions: promotions ?? [] }, 200, origin);
+    }
+    if (action === "candidate-promotions-set-paybill") {
+      const paybill = String(body.paybill || "").replace(/\s+/g, "");
+      if (!/^\d{5,7}$/.test(paybill)) return json({ error: "Enter a valid 5–7 digit M-Pesa Paybill number." }, 400, origin);
+      const { data, error } = await adminDb.from("candidate_promotion_settings")
+        .update({ paybill, updated_at: new Date().toISOString() })
+        .eq("id", "default")
+        .select("price_kes,paybill,account_reference,updated_at").single();
+      if (error) throw error;
+      return json({ success: true, settings: data }, 200, origin);
+    }
+    if (action === "candidate-promotions-set-status") {
+      const promotionId = String(body.promotionId || "");
+      const status = String(body.status || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(promotionId)) {
+        return json({ error: "Invalid applicant promotion identifier." }, 400, origin);
+      }
+      if (!["paused", "live", "rejected"].includes(status)) {
+        return json({ error: "Unsupported applicant advert status." }, 400, origin);
+      }
+      const { data: current, error: currentError } = await adminDb.from("candidate_promotions")
+        .select("id,payment_status").eq("id", promotionId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return json({ error: "Applicant promotion not found." }, 404, origin);
+      if (status === "live" && current.payment_status !== "verified") {
+        return json({ error: "An advert can go live only after M-Pesa payment is verified." }, 409, origin);
+      }
+      const { data, error } = await adminDb.from("candidate_promotions")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", promotionId)
+        .select("id,status,payment_status").single();
+      if (error) throw error;
+      return json({ success: true, promotion: data }, 200, origin);
+    }
+
     if (action === "metrics") return await metrics(origin);
     if (action === "application-detail") {
       return await applicationDetail(String(body.applicationId || ""), origin);
