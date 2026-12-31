@@ -339,7 +339,7 @@ function renderAnalytics(analytics){
  if(!summary||!chart)return;
  const views=Number(analytics?.views||0),eligible=Number(analytics?.eligibleViews||0),earned=Number(analytics?.earnedKes||0);
  summary.innerHTML='<article><span>Views</span><strong>'+views.toLocaleString("en-KE")+'</strong></article>'+
-  '<article><span>Eligible views</span><strong>'+eligible.toLocaleString("en-KE")+'</strong></article>'+
+  '<article><span>Rewarded views</span><strong>'+eligible.toLocaleString("en-KE")+'</strong></article>'+
   '<article><span>Earned</span><strong>'+money(earned)+'</strong></article>';
  const days=Array.isArray(analytics?.daily)?analytics.daily:[];
  if(!days.length){chart.innerHTML='<p class="empty-note">No recent activity yet. Your daily views will appear here.</p>';return;}
