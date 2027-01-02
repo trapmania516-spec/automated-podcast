@@ -135,7 +135,23 @@ async function loadJobs(){
   const{data,error}=await query.range(offset,offset+pageSize-1);
   if(error){
    console.error(error);
-   // Preserve the server-rendered listings if the client refresh fails.
+   // When the database API is quota-blocked, hydrate the existing server-rendered
+   // country feed from the static snapshot so search, filters, load-more and apply
+   // buttons still have the full job records they need.
+   if(COUNTRY_CONTEXT?.code){
+    try{
+     const snapshotResponse=await fetch("/country-jobs-snapshot.json",{cache:"force-cache"});
+     if(!snapshotResponse.ok)throw new Error("Country job snapshot unavailable");
+     const snapshot=await snapshotResponse.json();
+     const countryRows=snapshot?.countries?.[COUNTRY_CONTEXT.code];
+     if(!Array.isArray(countryRows))throw new Error("No snapshot data for this country");
+     jobs=countryRows.map(toJob);
+     populateCategoryFilter();
+     renderJobs();
+     return;
+    }catch(snapshotError){console.error(snapshotError);}
+   }
+   // Preserve server-rendered listings if the client refresh fails.
    if(!$("jobList").children.length)$("jobList").innerHTML='<div class="empty-state"><h3>We could not load the job feed</h3><p>Please refresh the page or try again in a moment.</p></div>';
    return;
   }
