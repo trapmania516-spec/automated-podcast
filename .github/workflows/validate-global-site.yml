@@ -10,22 +10,12 @@ on:
       - 'promote-your-skills/**'
       - 'talent/**'
       - 'ai-model.js'
-      - 'ai-videos.js'
-      - 'ai-videos-watch.js'
-      - 'ai-videos.css'
-      - 'ai-videos/**'
-      - 'creator-studio/**'
-      - 'earn-with-photos/**'
       - 'functions/ai-videos/**'
       - 'functions/earn-with-photos/**'
-      - 'functions/video-sitemap.xml.js'
       - 'sitemap.xml'
       - 'robots.txt'
       - '_routes.json'
       - 'supabase/migrations/**'
-      - 'supabase/functions/featured-video-r2/**'
-      - 'supabase/functions/photo-earn/**'
-      - 'supabase/functions/ai-learning-videos/**'
       - 'admin/**'
       - '_headers'
       - 'supabase/functions/admin-console/**'
@@ -37,8 +27,6 @@ on:
       - 'build.sh'
       - 'functions/**'
       - 'scripts/job_scout.py'
-      - 'scripts/youtube_creator_import.py'
-      - '.github/workflows/youtube-creator-video-import.yml'
       - '.github/workflows/hourly-job-publisher.yml'
       - '.github/workflows/kenya-job-posting-cron.yml'
       - '.github/workflows/validate-global-site.yml'
@@ -70,13 +58,9 @@ jobs:
           node --check --input-type=module < app.js
           node --check --input-type=module < candidate-promotions.js
           node --check --input-type=module < ai-model.js
-          node --check --input-type=module < featured-video.js
-          node --check --input-type=module < ai-videos.js
-          node --check --input-type=module < ai-videos-watch.js
           node --check --input-type=module < functions/ai-videos/index.js
           node --check --input-type=module < functions/ai-videos/watch/index.js
           node --check --input-type=module < 'functions/ai-videos/watch/[slug].js'
-          node --check --input-type=module < functions/video-sitemap.xml.js
           node --check --input-type=module < functions/sitemap.xml.js
           node --check --input-type=module < admin/admin.js
           node --check --input-type=module < admin/admin-login-v3.js
@@ -87,7 +71,6 @@ jobs:
       - name: Validate Python automation syntax
         run: |
           python -m py_compile scripts/job_scout.py
-          python -m py_compile scripts/youtube_creator_import.py
 
       - name: Validate global catalogue and ten-minute country runners
         run: |
