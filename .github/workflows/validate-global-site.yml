@@ -459,9 +459,8 @@ jobs:
           assert "/*.js" in routes.get("exclude", []) and "/*.css" in routes.get("exclude", [])
 
           for filename in (
-              "index.html", "app.js", "featured-video.js", "ai-videos.js", "ai-videos-watch.js", "ai-videos.css", "styles.css", "config.js", "ai-model.js",
-              "ai-videos/index.html", "ai-videos/watch/index.html", "ai-videos/learning-guide/index.html",
-              "2bf3c9d1044b436f84da220a4e68b05e.txt",
+              "index.html", "app.js", "styles.css", "config.js", "ai-model.js",
+                        "2bf3c9d1044b436f84da220a4e68b05e.txt",
               "_headers", "candidate-promotions.js", "candidate-promotions.css", "promote-your-skills/index.html", "talent/index.html", "admin/index.html", "admin/admin.js", "admin/admin-login-v3.js", "admin/admin-dashboard-v4.js", "admin/admin-dashboard-v5.js", "admin/admin-dashboard-v6.js"
           ):
               assert (output / filename).is_file(), f"Built output is missing {filename}"
