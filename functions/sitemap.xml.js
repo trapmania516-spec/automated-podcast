@@ -10,13 +10,6 @@ function xmlEscape(value) {
   });
 }
 
-function videoSlug(title, id) {
-  const slug = String(title || "ai-learning-video").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "").slice(0, 72).replace(/-+$/g, "") || "ai-learning-video";
-  return slug + "-" + id;
-}
-
 export async function onRequest(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
@@ -54,8 +47,6 @@ export async function onRequest(context) {
     const entries = [
       "<url><loc>" + SITE_URL + "/</loc></url>",
       "<url><loc>" + SITE_URL + "/jobs/</loc></url>",
-      "<url><loc>" + SITE_URL + "/ai-videos/</loc></url>",
-      "<url><loc>" + SITE_URL + "/ai-videos/learning-guide/</loc></url>"
     ];
     // Keep each jobs collection page discoverable while limiting the number of
     // listings rendered into any one page.
@@ -63,31 +54,6 @@ export async function onRequest(context) {
     for (let pageNumber = 2; pageNumber <= jobsPageCount; pageNumber += 1) {
       entries.push("<url><loc>" + SITE_URL + "/jobs/?page=" + pageNumber + "</loc></url>");
     }
-
-    // Add one crawlable watch URL for each published, playable lesson.
-    // The public feed only returns videos that are published.
-    try {
-      const videoResponse = await fetch(SUPABASE_URL + "/functions/v1/ai-learning-videos", {
-        headers: { "apikey": SUPABASE_KEY, "Origin": SITE_URL, "Accept": "application/json" }
-      });
-      if (videoResponse.ok) {
-        const videoPayload = await videoResponse.json();
-        const videos = Array.isArray(videoPayload.videos) ? videoPayload.videos : [];
-        for (const video of videos) {
-          const id = String(video.id || "");
-          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) continue;
-          if (!video.videoUrl && !video.youtubeEmbedUrl) continue;
-          const watchPath = "/ai-videos/watch/" + videoSlug(video.title, id) + "/";
-          entries.push("<url><loc>" + xmlEscape(SITE_URL + watchPath) + "</loc></url>");
-        }
-      }
-    } catch (_) {
-      // Keep the main jobs sitemap available if the independent video feed is unavailable.
-    }
-
-    // Creator video query URLs share a generic watch template rather than unique
-    // indexable pages. Keep them out of the XML sitemap until dedicated canonical
-    // watch pages with unique titles, descriptions and VideoObject data exist.
 
     // A country page joins the indexable sitemap only after it has at least
     // ten current vacancies. Smaller feeds remain accessible but use noindex.
