@@ -75,11 +75,9 @@
     if (!spotlight) {
       spotlight = document.createElement("div");
       spotlight.id = "candidatePromotionsSpotlight";
-      const featured = document.querySelector(".featured-video-banner");
       const hero = document.querySelector(".hero");
       const market = document.getElementById("countryMarketPanel");
-      if (featured?.parentNode) featured.insertAdjacentElement("afterend", spotlight);
-      else if (hero?.parentNode) hero.insertAdjacentElement("afterend", spotlight);
+      if (hero?.parentNode) hero.insertAdjacentElement("afterend", spotlight);
       else if (market?.parentNode) market.insertAdjacentElement("beforebegin", spotlight);
       else document.querySelector("main")?.prepend(spotlight);
     }
