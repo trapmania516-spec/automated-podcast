@@ -251,25 +251,34 @@ export async function onRequestCountry(context, requestedCode) {
     const countries = await catalogResponse.json();
     const country = countries.find(item => item.code === code);
     if (!country) return new Response("Country not found",{status:404,headers:{"Content-Type":"text/plain; charset=utf-8"}});
-    const jobs = [];
-    const pageSize = 500;
-    for (let offset = 0; offset < 50000; offset += pageSize) {
-      const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
-      jobsUrl.search = new URLSearchParams({
-        select: JOB_FIELDS,
-        status: "eq.published",
-        country_code: "eq." + code,
-        category: "not.ilike.*creator earnings*",
-        order: "is_pinned.desc,source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
-        limit: String(pageSize),
-        offset: String(offset)
-      }).toString();
-      const jobsResponse = await fetch(jobsUrl.toString(), { headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" } });
-      if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
-      const page = await jobsResponse.json();
-      if (!Array.isArray(page) || !page.length) break;
-      jobs.push(...page);
-      if (page.length < pageSize) break;
+    let jobs = [];
+    try {
+      const pageSize = 500;
+      for (let offset = 0; offset < 50000; offset += pageSize) {
+        const jobsUrl = new URL(SUPABASE_URL + "/rest/v1/jobs");
+        jobsUrl.search = new URLSearchParams({
+          select: JOB_FIELDS,
+          status: "eq.published",
+          country_code: "eq." + code,
+          category: "not.ilike.*creator earnings*",
+          order: "is_pinned.desc,source_type.desc,company.asc,last_refreshed_at.desc,id.asc",
+          limit: String(pageSize),
+          offset: String(offset)
+        }).toString();
+        const jobsResponse = await fetch(jobsUrl.toString(), { headers: { "apikey": SUPABASE_KEY, "Accept": "application/json" } });
+        if (!jobsResponse.ok) throw new Error("Could not load country vacancies (" + jobsResponse.status + ")");
+        const page = await jobsResponse.json();
+        if (!Array.isArray(page) || !page.length) break;
+        jobs.push(...page);
+        if (page.length < pageSize) break;
+      }
+    } catch (apiError) {
+      const snapshotResponse = await context.env.ASSETS.fetch(new URL("/country-jobs-snapshot.json",request.url));
+      if (!snapshotResponse.ok) throw apiError;
+      const snapshot = await snapshotResponse.json();
+      const snapshotJobs = snapshot && snapshot.countries && snapshot.countries[code];
+      if (!Array.isArray(snapshotJobs)) throw apiError;
+      jobs = snapshotJobs;
     }
     const assetResponse = await context.env.ASSETS.fetch(new URL("/",request.url));
     if (!assetResponse.ok) throw new Error("Homepage template unavailable");
