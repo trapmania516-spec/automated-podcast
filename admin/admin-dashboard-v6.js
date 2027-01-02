@@ -20,9 +20,6 @@
     overview: { eyebrow: "Casual Jobs · operations overview", title: "Overview", description: "A clear view of site activity and the work that needs attention." },
     applications: { eyebrow: "Recruitment workspace", title: "Applications", description: "Review applicant information and manage application decisions." },
     users: { eyebrow: "Account management", title: "Users", description: "Monitor new registrations and users currently signed in." },
-    videos: { eyebrow: "Content moderation", title: "Video review", description: "Review creator-submitted videos before making them public." },
-    "video-stats": { eyebrow: "Content analytics", title: "Video statistics", description: "Track the size, publishing activity and comment activity of the video library." },
-    "photo-earn": { eyebrow: "Creator programme", title: "Creator earnings", description: "Review creator photos and videos, manage funded rewards and process M-Pesa withdrawals." },
     "candidate-promotions": { eyebrow: "Paid applicant visibility", title: "Applicant adverts", description: "Configure the KSh 500 Paybill and monitor verified applicant promotions." },
     security: { eyebrow: "Workspace settings", title: "Account security", description: "Manage the password used to access private administration." }
   };
@@ -43,76 +40,6 @@
     $("adminViewEyebrow").textContent = details.eyebrow;
     $("adminViewTitle").textContent = details.title;
     $("adminViewDescription").textContent = details.description;
-  }
-
-  async function photoAdminApi(action, body = {}) {
-    if (!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY || !token) throw new Error("Admin sign-in required.");
-    const response = await fetch(config.SUPABASE_URL + "/functions/v1/photo-earn-admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": config.SUPABASE_ANON_KEY, "Authorization": "Bearer " + token },
-      body: JSON.stringify({ action, ...body }),
-      cache: "no-store"
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (response.status === 401) { clearSession(); show("login"); }
-      throw new Error(data.error || "Photo admin request failed.");
-    }
-    return data;
-  }
-
-  function photoMoney(value) {
-    return "KSh " + Number(value || 0).toLocaleString("en-KE", { maximumFractionDigits: 2 });
-  }
-
-  async function loadPhotoEarnAdmin() {
-    if (!token || mustChangePassword) return;
-    try {
-      const data = await photoAdminApi("dashboard");
-      const metrics = data.metrics || {};
-      $("photoEarnTotal").textContent = String(metrics.totalPhotos ?? 0);
-      $("photoEarnPending").textContent = String(metrics.pendingPhotos ?? 0);
-      $("photoEarnApproved").textContent = String(metrics.approvedPhotos ?? 0);
-      $("photoEarnViews").textContent = Number(metrics.totalPhotoViews ?? 0).toLocaleString("en-KE");
-      $("photoEarnCreators").textContent = String(metrics.creators ?? 0);
-      $("creatorVideoTotal").textContent = String(metrics.totalVideos ?? 0);
-      $("creatorVideoPending").textContent = String(metrics.pendingVideos ?? 0);
-      $("creatorVideoApproved").textContent = String(metrics.approvedVideos ?? 0);
-      $("creatorVideoViews").textContent = Number(metrics.totalVideoViews ?? 0).toLocaleString("en-KE");
-      const program = data.program || {};
-      $("photoEarnFunded").textContent = photoMoney(program.funded_balance_kes);
-      $("photoEarnRate").textContent = "Reward rate: " + photoMoney(program.reward_per_view_kes || 1) + " per eligible view · minimum payout " + photoMoney(program.minimum_payout_kes || 100);
-      const enabled = program.rewards_enabled === true;
-      $("photoEarnProgramBadge").textContent = enabled ? "Rewards enabled" : "Rewards paused";
-      $("photoEarnProgramBadge").className = "status " + (enabled ? "approved" : "pending");
-      $("photoRewardsToggle").textContent = enabled ? "Pause rewards" : "Enable rewards";
-      $("photoRewardsToggle").dataset.enabled = enabled ? "true" : "false";
-      const photos = data.pendingPhotos || [];
-      $("photoPendingRows").innerHTML = photos.length ? photos.map(item =>
-        "<tr><td><div class='photo-review-cell'><img class='photo-admin-image' src='" + safe(item.imageUrl) + "' alt=''><div class='photo-review-caption'><strong>" + safe(item.caption || "Photo without a caption") + "</strong><br><small>" + Number(item.total_views || 0) + " views</small></div></div></td>" +
-        "<td>" + safe(item.creator?.full_name || "Creator") + "<br><small>" + safe(item.creator?.phone || "No phone on profile") + "</small></td>" +
-        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
-        "<td><div class='photo-admin-actions'><input data-photo-note='" + safe(item.id) + "' maxlength='500' placeholder='Reason if rejecting'><button type='button' data-photo-status='approved' data-photo-id='" + safe(item.id) + "'>Approve</button><button type='button' data-photo-status='rejected' data-photo-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
-      ).join("") : '<tr><td colspan="4" class="empty">No photos are waiting for review.</td></tr>';
-      const videos = data.pendingVideos || [];
-      $("creatorVideoPendingRows").innerHTML = videos.length ? videos.map(item =>
-        "<tr><td><div class='creator-video-review-item'><video class='creator-video-admin-preview' src='" + safe(item.videoUrl) + "' controls playsinline preload='metadata'></video><strong class='creator-video-review-title'>" + safe(item.title || "Untitled creator video") + "</strong>" +
-        (item.caption ? "<small>" + safe(item.caption) + "</small>" : "") + "</div></td>" +
-        "<td>" + safe(item.creator?.full_name || "Creator") + "<br><small>" + safe(item.creator?.phone || "No phone on profile") + "</small></td>" +
-        "<td><small>" + Number(item.duration_seconds || 0).toFixed(1) + " seconds</small><small>" + (Number(item.file_size || 0) / 1024 / 1024).toFixed(1) + " MB · " + safe(item.mime_type || "") + "</small></td>" +
-        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td>" +
-        "<td><div class='creator-video-review-actions'><input data-video-note='" + safe(item.id) + "' maxlength='500' placeholder='Reason if rejecting'><button type='button' data-video-status='approved' data-video-id='" + safe(item.id) + "'>Approve</button><button type='button' data-video-status='rejected' data-video-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
-      ).join("") : '<tr><td colspan="5" class="empty">No creator videos are waiting for review.</td></tr>';
-      const payouts = data.payouts || [];
-      $("photoPayoutRows").innerHTML = payouts.length ? payouts.map(item =>
-        "<tr><td><strong>" + safe(item.creator?.full_name || "Creator") + "</strong><br><small>" + safe(item.creator?.phone || "") + "</small></td>" +
-        "<td><strong>" + photoMoney(item.amount_kes) + "</strong></td><td>" + safe(item.mpesa_phone) + "</td>" +
-        "<td><small>" + safe(formatDate(item.requested_at)) + "</small><br><small>" + safe(item.status) + "</small></td>" +
-        "<td><div class='photo-admin-actions'><input data-payout-reference='" + safe(item.id) + "' maxlength='120' placeholder='M-Pesa reference'><input data-payout-note='" + safe(item.id) + "' maxlength='500' placeholder='Admin note'><button type='button' data-payout-status='processing' data-payout-id='" + safe(item.id) + "'>Processing</button><button type='button' data-payout-status='paid' data-payout-id='" + safe(item.id) + "'>Mark paid</button><button type='button' data-payout-status='rejected' data-payout-id='" + safe(item.id) + "'>Reject</button></div></td></tr>"
-      ).join("") : '<tr><td colspan="5" class="empty">No unpaid withdrawal requests.</td></tr>';
-    } catch (error) {
-      $("photoEarnMessage").textContent = "Photo programme data could not be loaded: " + error.message;
-    }
   }
 
   function safe(value) {
@@ -345,95 +272,6 @@
 
 
 
-  function renderCreatorVideoReview(rows) {
-    const target = $("creatorVideoReviewRows");
-    if (!rows.length) {
-      target.innerHTML = '<p class="creator-video-empty">No unpublished creator videos are waiting for approval.</p>';
-      $("creatorVideoReviewSummary").textContent = "All caught up";
-      return;
-    }
-    $("creatorVideoReviewSummary").textContent = rows.length + " video" + (rows.length === 1 ? "" : "s") + " waiting for your approval";
-    target.innerHTML = rows.map((item) => {
-      const thumbnail = item.thumbnail_url
-        ? '<img class="creator-video-thumb" src="' + safe(item.thumbnail_url) + '" alt="' + safe(item.title) + ' thumbnail" loading="lazy">'
-        : '<div class="creator-video-thumb creator-video-no-thumb">No thumbnail</div>';
-      const size = fileSize(item.file_size);
-      return '<article class="creator-video-card">' + thumbnail +
-        '<div class="creator-video-info"><div class="creator-video-creator">' + safe(item.source_channel_name || "YouTube creator") + '</div>' +
-        '<h3>' + safe(item.title || "Untitled video") + '</h3>' +
-        '<div class="creator-video-meta">' + safe(item.category || "AI Money") + (size ? " · " + safe(size) : "") + ' · ' + safe(formatDate(item.created_at)) + '</div>' +
-        '<div class="creator-video-actions">' +
-        (item.source_video_url ? '<a href="' + safe(item.source_video_url) + '" target="_blank" rel="noopener noreferrer">View source</a>' : "") +
-        '<button class="view-app" type="button" data-publish-learning-video="' + safe(item.id) + '">Publish video</button>' +
-        '</div></div></article>';
-    }).join("");
-  }
-
-  async function loadCreatorVideoReview() {
-    const data = await api("learning-video-list");
-    renderCreatorVideoReview(Array.isArray(data.videos) ? data.videos : []);
-  }
-
-  async function publishCreatorVideo(videoId, button) {
-    if (!videoId || button?.disabled) return;
-    button.disabled = true;
-    button.textContent = "Publishing…";
-    try {
-      await api("learning-video-set-published", { videoId, isPublished: true });
-      // Refresh dashboard metrics and the recent-video table immediately so
-      // the newly published video changes from "Awaiting review" to "Published".
-      await loadDashboard();
-      $("creatorVideoReviewFeedback").textContent = "Video published immediately to the AI videos library.";
-      $("creatorVideoReviewFeedback").style.color = "#2f754a";
-    } catch (error) {
-      button.disabled = false;
-      button.textContent = "Publish video";
-      $("creatorVideoReviewFeedback").textContent = error.message || "Could not publish this video.";
-      $("creatorVideoReviewFeedback").style.color = "";
-    }
-  }
-
-  function renderTopVideoViews(rows) {
-    const body = $("topVideoRows");
-    if (!body) return;
-    if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="4" class="empty">No qualified views yet. Views appear after a video has played for 10 seconds.</td></tr>';
-      return;
-    }
-    body.innerHTML = rows.map((item) =>
-      "<tr><td><strong>" + safe(item.title || "Untitled video") + "</strong></td>" +
-      '<td><strong class="video-view-number">' + safe(Number(item.view_count || 0).toLocaleString("en-KE")) + "</strong></td>" +
-      "<td>" + safe(Number(item.views_today || 0).toLocaleString("en-KE")) + "</td>" +
-      "<td>" + safe(Number(item.views_last_7_days || 0).toLocaleString("en-KE")) + "</td></tr>"
-    ).join("");
-  }
-
-  function renderRecentVideos(rows) {
-    const body = $("recentVideoRows");
-    if (!body) return;
-    if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="empty">No videos have been added yet.</td></tr>';
-      return;
-    }
-    body.innerHTML = rows.map((item) => {
-      const source = item.source_platform === "youtube"
-        ? "YouTube · " + (item.source_channel_name || "Creator import")
-        : "Site upload";
-      const isPending = item.is_published !== true && item.source_platform === "youtube" && item.file_type === "video/mp4";
-      const status = item.is_published === true
-        ? '<span class="video-status">Published</span>'
-        : isPending
-          ? '<span class="video-status pending">Awaiting review</span>'
-          : '<span class="video-status unpublished">Unpublished</span>';
-      return "<tr><td><strong>" + safe(item.title || "Untitled video") + "</strong></td>" +
-        "<td>" + safe(source) + "</td><td>" + status + "</td>" +
-        "<td>" + safe(Number(item.view_count || 0).toLocaleString("en-KE")) + "</td>" +
-        "<td>" + safe(fileSize(item.file_size)) + "</td>" +
-        "<td><small>" + safe(formatDate(item.created_at)) + "</small></td></tr>";
-    }).join("");
-  }
-
-
   function renderCandidatePromotionRows(rows) {
     const target = $("candidatePromotionRows");
     const items = Array.isArray(rows) ? rows : [];
@@ -493,22 +331,9 @@
       $("todayAccounts").textContent = String(m.accountsToday ?? 0) + " created today";
       $("pendingApplications").textContent = String(m.pendingApplications ?? 0);
       $("weekAccounts").textContent = String(m.accountsLast7Days ?? 0);
-      $("videoTotal").textContent = String(m.totalVideos ?? 0);
-      $("videoPublished").textContent = String(m.publishedVideos ?? 0);
-      $("videoPendingReview").textContent = String(m.videosAwaitingReview ?? 0);
-      $("videoComments").textContent = String(m.totalVideoComments ?? 0);
-      $("videoCommentsNote").textContent = String(m.videoCommentsToday ?? 0) + " posted today";
-      $("videoAddedThisWeek").textContent = String(m.videosLast7Days ?? 0);
-      $("videoViewsTotal").textContent = Number(m.totalVideoViews ?? 0).toLocaleString("en-KE");
-      $("videoViewsToday").textContent = Number(m.videoViewsToday ?? 0).toLocaleString("en-KE");
-      $("videoViewsWeek").textContent = Number(m.videoViewsLast7Days ?? 0).toLocaleString("en-KE");
-      renderTopVideoViews(data.topVideoViews || []);
-      renderRecentVideos(data.recentVideos || []);
       renderApplications(data.recentApplications || []);
       renderAccounts(data.recentAccounts || []);
       renderActiveUsers(data.activeUsers || []);
-      await loadCreatorVideoReview();
-      await loadPhotoEarnAdmin();
       await loadCandidatePromotionsAdmin();
       $("lastRefresh").textContent = "Last updated: " + formatDate(data.refreshedAt);
     } catch (error) {
@@ -699,77 +524,6 @@
         $("candidatePromotionAdminMessage").textContent = error.message || "Could not update applicant advert.";
         button.disabled = false;
       }
-    });
-    $("photoFundingForm").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const button = event.currentTarget.querySelector("button[type='submit']");
-      button.disabled = true;
-      $("photoEarnMessage").textContent = "";
-      try {
-        await photoAdminApi("add-funding", {
-          amountKes: Number($("photoFundingAmount").value),
-          reference: $("photoFundingReference").value.trim()
-        });
-        event.currentTarget.reset();
-        $("photoEarnMessage").textContent = "Funding recorded. Rewards remain off until you enable them.";
-        await loadPhotoEarnAdmin();
-      } catch (error) { $("photoEarnMessage").textContent = error.message; }
-      finally { button.disabled = false; }
-    });
-    $("photoRewardsToggle").addEventListener("click", async () => {
-      const enabled = $("photoRewardsToggle").dataset.enabled !== "true";
-      $("photoRewardsToggle").disabled = true;
-      $("photoEarnMessage").textContent = "";
-      try {
-        await photoAdminApi("toggle-rewards", { enabled });
-        $("photoEarnMessage").textContent = enabled ? "Creator rewards are now enabled." : "Creator rewards have been paused.";
-        await loadPhotoEarnAdmin();
-      } catch (error) { $("photoEarnMessage").textContent = error.message; }
-      finally { $("photoRewardsToggle").disabled = false; }
-    });
-    $("photoPendingRows").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-photo-status]");
-      if (!button) return;
-      const id = button.dataset.photoId, status = button.dataset.photoStatus;
-      const note = document.querySelector("[data-photo-note='" + id + "']")?.value || "";
-      if (status === "rejected" && !note.trim()) { $("photoEarnMessage").textContent = "Add a reason before rejecting a photo."; return; }
-      button.disabled = true;
-      try {
-        await photoAdminApi("moderate-photo", { photoId: id, status, note });
-        $("photoEarnMessage").textContent = status === "approved" ? "Photo approved and published." : "Photo rejected.";
-        await loadPhotoEarnAdmin();
-      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
-    });
-    $("creatorVideoPendingRows").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-video-status]");
-      if (!button) return;
-      const id = button.dataset.videoId, status = button.dataset.videoStatus;
-      const note = document.querySelector("[data-video-note='" + id + "']")?.value || "";
-      if (status === "rejected" && !note.trim()) { $("photoEarnMessage").textContent = "Add a reason before rejecting a video."; return; }
-      button.disabled = true;
-      try {
-        await photoAdminApi("moderate-video", { videoId: id, status, note });
-        $("photoEarnMessage").textContent = status === "approved" ? "Creator video approved and published." : "Creator video rejected.";
-        await loadPhotoEarnAdmin();
-      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
-    });
-    $("photoPayoutRows").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-payout-status]");
-      if (!button) return;
-      const id = button.dataset.payoutId, status = button.dataset.payoutStatus;
-      const reference = document.querySelector("[data-payout-reference='" + id + "']")?.value || "";
-      const note = document.querySelector("[data-payout-note='" + id + "']")?.value || "";
-      if (status === "paid" && !reference.trim()) { $("photoEarnMessage").textContent = "Enter the M-Pesa transaction reference after sending payment."; return; }
-      button.disabled = true;
-      try {
-        await photoAdminApi("finish-payout", { payoutId: id, status, reference, note });
-        $("photoEarnMessage").textContent = "Withdrawal request updated.";
-        await loadPhotoEarnAdmin();
-      } catch (error) { $("photoEarnMessage").textContent = error.message; button.disabled = false; }
-    });
-    $("creatorVideoReviewRows").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-publish-learning-video]");
-      if (button) publishCreatorVideo(button.dataset.publishLearningVideo, button);
     });
     $("recentApplications").addEventListener("click", (event) => {
       const button = event.target.closest("[data-view-application]");
