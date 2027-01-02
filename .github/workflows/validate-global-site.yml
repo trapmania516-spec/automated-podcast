@@ -304,111 +304,11 @@ jobs:
 
           with open("index.html", encoding="utf-8") as handle:
               homepage = handle.read()
-          assert Path("scripts/youtube_creator_import.py").exists()
-          with open("scripts/youtube_creator_import.py", encoding="utf-8") as handle:
-              youtube_importer = handle.read()
-          assert "INITIAL_IMPORT_SCAN_LIMIT" in youtube_importer and "YOUTUBE_INITIAL_SCAN_LIMIT" in youtube_importer
-          assert "source_platform" in youtube_importer and "source_video_id" in youtube_importer
-          assert "learning-video-multipart-create" in youtube_importer
-          assert "learning-video-multipart-complete" in youtube_importer
-          assert "youtube_channel_sources" in youtube_importer
-          assert "INVIDIOUS_INSTANCE" in youtube_importer
-          assert "/api/v1/resolveurl" in youtube_importer and "/api/v1/channels/" in youtube_importer, "Creator discovery must use Invidious channel APIs, not YouTube page scraping"
-          assert "/api/v1/videos/" in youtube_importer and "latest_version" in youtube_importer
-          assert '"local": "true"' in youtube_importer, "Media tracks must use the proven Invidious local proxy"
-          assert '"isPublished": False' in youtube_importer, "Creator imports must be staged hidden for admin review"
-          assert "yt-dlp" not in youtube_importer and "YOUTUBE_COOKIES_BASE64" not in youtube_importer
-          assert "INVIDIOUS_STREAM_READ_TIMEOUT" in youtube_importer and "retrying once" in youtube_importer
-          assert '["-c:a", "copy"]' in youtube_importer, "AAC audio must be stream-copied rather than re-encoded"
-          assert "YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer and "duration_seconds > YOUTUBE_MAX_DURATION_SECONDS" in youtube_importer
-          assert "INITIAL_IMPORT_SCAN_LIMIT" in youtube_importer and "completed >= target" in youtube_importer
-          assert "INITIAL_IMPORT_TARGET = 10" in youtube_importer
-          assert "FULL_CATALOGUE_SCAN" in youtube_importer and "CATALOGUE_SCAN_LIMIT" in youtube_importer
-          assert "relevance_reason" in youtube_importer and "catalogue_matches" in youtube_importer
-          assert "business_model" in youtube_importer and "shopify" in youtube_importer and "dropship" in youtube_importer
-          assert r"a\.i" in youtube_importer, "Dotted AI titles must be included in the creator topic filter"
-          assert "Topic filter kept" in youtube_importer
-          assert "channel_existing_ids" in youtube_importer and "total_existing + staged" in youtube_importer
-          assert "initial_target_met" in youtube_importer and "Candidate skips are warnings" in youtube_importer
-          assert "return staged, 0" in youtube_importer
-          assert "learning-video-multipart-create" in youtube_importer
-          assert "thumbnail_url" in youtube_importer
-          with open("ai-videos.js", encoding="utf-8") as handle:
-              ai_video_cards = handle.read()
-          assert "ai-hub-thumbnail-image" in ai_video_cards and "video.thumbnailUrl" in ai_video_cards
-          with open("ai-videos-watch.js", encoding="utf-8") as handle:
-              ai_video_watch = handle.read()
-          assert "if(v.thumbnailUrl)player.poster=v.thumbnailUrl;" in ai_video_watch
-          with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
-              ai_video_feed = handle.read()
-          assert "thumbnail_url" in ai_video_feed
-          assert '.eq("is_published", true)' in ai_video_feed, "Public video feed must hide creator videos until admin publication"
-          with open("supabase/functions/featured-video-r2/index.ts", encoding="utf-8") as handle:
-              video_upload_api = handle.read()
-          assert "const isPublished=body.isPublished!==false" in video_upload_api
-          assert "is_published:isPublished" in video_upload_api and "isPublished:data.is_published" in video_upload_api
-          with open("admin/admin-dashboard-v6.js", encoding="utf-8") as handle:
-              admin_video_ui = handle.read()
-          with open("admin/index.html", encoding="utf-8") as handle:
-              admin_video_html = handle.read()
-          with open("supabase/functions/admin-console/index.ts", encoding="utf-8") as handle:
-              admin_api = handle.read()
-          assert "creatorVideoReviewPanel" in admin_video_html and "creatorVideoReviewRows" in admin_video_html, "Admin dashboard must show the private creator-video review queue"
-          assert 'data-admin-section="video-stats"' in admin_video_html and 'data-admin-view="video-stats"' in admin_video_html, "Admin dashboard must expose a dedicated video statistics workspace"
-          assert 'id="videoTotal"' in admin_video_html and 'id="videoPublished"' in admin_video_html and 'id="videoPendingReview"' in admin_video_html and 'id="videoComments"' in admin_video_html, "Video statistics workspace must show real video and comment metrics"
-          assert 'id="videoViewsTotal"' in admin_video_html and 'id="videoViewsToday"' in admin_video_html and 'id="videoViewsWeek"' in admin_video_html and 'id="topVideoRows"' in admin_video_html, "Admin video statistics must display actual playback views"
-          with open("ai-videos-watch.js", encoding="utf-8") as handle:
-              watch_tracking = handle.read()
-          with open("supabase/functions/ai-learning-videos/index.ts", encoding="utf-8") as handle:
-              video_tracking_api = handle.read()
-          with open("supabase/migrations/20261215180000_create_ai_learning_video_views.sql", encoding="utf-8") as handle:
-              video_views_migration = handle.read()
-          assert "recordQualifiedVideoView" in watch_tracking and "nativeWatchedSeconds>=10" in watch_tracking and "youtubeWatchedSeconds>=10" in watch_tracking, "Player must count views only after ten seconds of actual playback"
-          assert 'action:"record-view"' in watch_tracking and 'onConflict: "video_id,viewer_id,view_day"' in video_tracking_api, "View events must be deduplicated per browser, video and day"
-          assert "ai_learning_video_views" in video_views_migration and "enable row level security" in video_views_migration and "grant all on table public.ai_learning_video_views to service_role" in video_views_migration, "Video view storage must remain private with RLS enabled"
-          assert "admin_ai_learning_video_view_counts" in admin_api and "totalVideoViews" in admin_api and "topVideoViews" in admin_api, "Admin API must aggregate total, daily, weekly and per-video views"
-          assert "featured-video-multipart-create" not in admin_video_ui and "learning-video-set-published" in admin_video_ui and "youtube-channel-add" not in admin_video_ui, "Admin dashboard must only expose the explicit publish control for imported creator videos"
-          with open("supabase/migrations/20261215143000_add_ai_learning_video_thumbnail_url.sql", encoding="utf-8") as handle:
-              thumbnail_migration = handle.read()
-          assert "thumbnail_url" in thumbnail_migration
-          with open(".github/workflows/youtube-creator-video-import.yml", encoding="utf-8") as handle:
-              youtube_workflow = handle.read()
-          assert 'cron: "20 1 * * *"' in youtube_workflow
-          assert 'requests==2.32.5' in youtube_workflow
-          assert 'INVIDIOUS_INSTANCE:' in youtube_workflow
-          assert 'INVIDIOUS_INSTANCES:' in youtube_workflow
-          assert "DEFAULT_INVIDIOUS_INSTANCES" in youtube_importer
-          assert "LAST_INVIDIOUS_INSTANCE" in youtube_importer
-          assert "maintained public Invidious instances" in youtube_importer
-          assert "def piped_json(" in youtube_importer
-          assert "def discover_channel_piped(" in youtube_importer
-          assert "def download_piped_video(" in youtube_importer
-          assert 'PIPED_INSTANCES:' in youtube_workflow
-          assert 'YOUTUBE_IMPORT_DRY_RUN: "false"' in youtube_workflow
-          assert 'YOUTUBE_IMPORT_MAX_PER_CHANNEL: "10"' in youtube_workflow
-          assert 'YOUTUBE_FULL_CATALOGUE_SCAN:' in youtube_workflow
-          assert 'YOUTUBE_CATALOGUE_SCAN_LIMIT: "10000"' in youtube_workflow
-          assert 'full_catalogue_scan:' in youtube_workflow
-          assert 'YOUTUBE_MAX_VIDEO_HEIGHT: "480"' in youtube_workflow
-          assert 'YOUTUBE_STREAM_READ_TIMEOUT_SECONDS: "30"' in youtube_workflow
-          assert "INVIDIOUS_TIMEOUT = (8, 15)" in youtube_importer
-          assert "for instance in INVIDIOUS_INSTANCES:" in youtube_importer
-          assert 'YOUTUBE_STREAM_MAX_SECONDS: "600"' in youtube_workflow
-          assert 'YOUTUBE_FFMPEG_TIMEOUT_SECONDS: "1200"' in youtube_workflow
-          assert "MAX_TRACK_DOWNLOAD_SECONDS" in youtube_importer
-          assert "FFMPEG_TIMEOUT_SECONDS" in youtube_importer
-          assert "h264_pool" in youtube_importer
-          assert 'YOUTUBE_INITIAL_SCAN_LIMIT: "30"' in youtube_workflow
-          assert 'YOUTUBE_MAX_DURATION_SECONDS: "7200"' in youtube_workflow
-          assert 'timeout-minutes: 360' in youtube_workflow
-          assert 'cancel-in-progress: true' in youtube_workflow
-          assert "Stage new creator videos as hidden MP4s in R2" in youtube_workflow
-          assert "workflow_dispatch:" in youtube_workflow and "schedule:" in youtube_workflow
-          assert "push:" not in youtube_workflow, "The creator importer must not run on every repository push"
-          assert 'yt-dlp' not in youtube_workflow and 'bgutil' not in youtube_workflow
-          assert "secrets.SUPABASE_SERVICE_ROLE_KEY" in youtube_workflow
-          assert "workflow_dispatch:" in youtube_workflow
-          assert "ffmpeg" in youtube_workflow and "requests==2.32.5" in youtube_workflow
+          assert "earn-money-promo" not in homepage and 'href="/earn-with-photos/"' not in homepage
+          for retired_path in ["ai-videos/index.html", "creator-studio/index.html", "earn-with-photos/index.html", "ai-videos.js", "ai-videos-watch.js", "featured-video.js"]:
+              assert not Path(retired_path).exists(), f"Retired feature asset still exists: {retired_path}"
+          for retired_route in ["functions/ai-videos/index.js", "functions/ai-videos/watch/index.js", "functions/ai-videos/watch/[slug].js", "functions/ai-videos/learning-guide/index.js", "functions/earn-with-photos/index.js", "functions/creator-studio/index.js"]:
+              assert "status: 410" in Path(retired_route).read_text(encoding="utf-8"), f"{retired_route} must return Gone"
 
           assert 'href="/talent/"' in homepage and 'href="/promote-your-skills/"' in homepage
           assert 'candidate-promotions.js' in homepage and 'candidate-promotions.css' in homepage
@@ -458,7 +358,6 @@ jobs:
           with open("robots.txt", encoding="utf-8") as handle:
               robots = handle.read()
           assert "Disallow: /admin/" in robots, "Private admin path must be excluded from crawling"
-          assert "Sitemap: https://casualjobskenya.co.ke/video-sitemap.xml" in robots, "Robots.txt must advertise the Google video sitemap"
 
           with open("admin/index.html", encoding="utf-8") as handle:
               admin_page = handle.read()
@@ -490,8 +389,6 @@ jobs:
           assert "update-application-status" in admin_api and "needs_fixing" in admin_api, "Admin API must support secure application review decisions"
           assert "decisionMessage" in admin_api and "reviewed_at" in admin_api, "Application review decisions must save an applicant-facing message and reviewed timestamp"
           assert "applicant_phone" in admin_api and "recent applications" in admin_api, "Admin API must expose applicant phone details"
-          assert 'if (action === "learning-video-list")' in admin_api and 'if (action === "learning-video-set-published")' in admin_api, "Admin API must provide authenticated creator-video review and publish actions"
-          assert "totalVideoComments" in admin_api and "videosAwaitingReview" in admin_api and "recentVideos" in admin_api, "Private admin metrics must expose real video library and comment counts"
           with open("supabase/schema.sql", encoding="utf-8") as handle:
               database_schema = handle.read()
           assert "applications_two_per_user_limit" not in database_schema
