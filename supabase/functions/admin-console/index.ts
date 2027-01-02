@@ -310,148 +310,6 @@ async function applicationDetail(applicationId: string, origin: string) {
 
 
 
-const FEATURED_VIDEO_BUCKET = "featured-videos";
-const FEATURED_VIDEO_TYPES: Record<string, string> = {
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-  "video/quicktime": "mov"
-};
-
-async function ensureFeaturedVideoBucket() {
-  const { data, error } = await adminDb.storage.getBucket(FEATURED_VIDEO_BUCKET);
-  if (data && !error) {
-    // Remove this bucket's custom upload cap. Supabase's project/plan-wide
-    // maximum still applies independently of this bucket setting.
-    const { error: updateError } = await adminDb.storage.updateBucket(FEATURED_VIDEO_BUCKET, {
-      public: true,
-      fileSizeLimit: null,
-      allowedMimeTypes: Object.keys(FEATURED_VIDEO_TYPES)
-    });
-    if (updateError) throw updateError;
-    return;
-  }
-  const message = String(error?.message || "");
-  if (error && !/not found|does not exist|404/i.test(message)) throw error;
-  const { error: createError } = await adminDb.storage.createBucket(FEATURED_VIDEO_BUCKET, {
-    public: true,
-    allowedMimeTypes: Object.keys(FEATURED_VIDEO_TYPES)
-  });
-  if (createError && !/already exists|duplicate/i.test(String(createError.message || ""))) {
-    throw createError;
-  }
-}
-
-async function readFeaturedVideo() {
-  const { data, error } = await adminDb.from("featured_videos")
-    .select("id,title,storage_path,is_active,created_at,updated_at")
-    .eq("id", "main").maybeSingle();
-  if (error) throw error;
-  return data;
-}
-
-async function featuredVideoDetails(origin: string) {
-  await ensureFeaturedVideoBucket();
-  const video = await readFeaturedVideo();
-  if (!video) return json({ video: null }, 200, origin);
-  const { data } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(video.storage_path);
-  return json({
-    video: {
-      title: video.title,
-      storagePath: video.storage_path,
-      videoUrl: data.publicUrl,
-      isActive: video.is_active === true,
-      updatedAt: video.updated_at
-    },
-  }, 200, origin);
-}
-
-async function createFeaturedVideoUploadUrl(body: any, origin: string) {
-  await ensureFeaturedVideoBucket();
-  const mime = String(body.fileType || "").toLowerCase();
-  const extension = FEATURED_VIDEO_TYPES[mime];
-  const size = Number(body.fileSize || 0);
-  const title = String(body.title || "").trim();
-  if (!extension) return json({ error: "Choose an MP4, WebM or MOV video." }, 400, origin);
-  if (!Number.isFinite(size) || size < 1) {
-    return json({ error: "Select a valid video file." }, 400, origin);
-  }
-  if (title.length < 3 || title.length > 140) {
-    return json({ error: "The video title must be between 3 and 140 characters." }, 400, origin);
-  }
-  const path = "featured/" + crypto.randomUUID() + "." + extension;
-  const { data, error } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET).createSignedUploadUrl(path);
-  if (error || !data?.token) {
-    console.error("Featured video signed upload URL failed:", error?.message || "No upload token returned");
-    throw new Error("FEATURED_VIDEO_UPLOAD_URL_FAILED");
-  }
-  return json({ path, token: data.token, bucket: FEATURED_VIDEO_BUCKET }, 200, origin);
-}
-
-async function publishFeaturedVideo(body: any, origin: string) {
-  const title = String(body.title || "").trim();
-  const path = String(body.path || "");
-  if (title.length < 3 || title.length > 140) {
-    return json({ error: "The video title must be between 3 and 140 characters." }, 400, origin);
-  }
-  if (!/^featured\/[0-9a-f-]{36}\.(mp4|webm|mov)$/i.test(path)) {
-    return json({ error: "The uploaded video path is invalid." }, 400, origin);
-  }
-
-  await ensureFeaturedVideoBucket();
-  const slash = path.lastIndexOf("/");
-  const folder = path.slice(0, slash);
-  const filename = path.slice(slash + 1);
-  const { data: objects, error: listError } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET)
-    .list(folder, { limit: 100, search: filename });
-  if (listError) throw listError;
-  if (!(objects || []).some((item: any) => item.name === filename)) {
-    return json({ error: "The video upload has not completed. Please upload it again." }, 400, origin);
-  }
-
-  const previous = await readFeaturedVideo();
-  const { error } = await adminDb.from("featured_videos").upsert({
-    id: "main",
-    title,
-    storage_path: path,
-    is_active: true,
-    updated_at: new Date().toISOString()
-  }, { onConflict: "id" });
-  if (error) throw error;
-
-  if (previous?.storage_path && previous.storage_path !== path) {
-    const { error: removeError } = await adminDb.storage.from(FEATURED_VIDEO_BUCKET).remove([previous.storage_path]);
-    if (removeError) console.error("Previous featured video cleanup failed:", removeError.message || "Unknown storage error");
-  }
-
-  const { data: publicData } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(path);
-  return json({
-    success: true,
-    video: { title, storagePath: path, videoUrl: publicData.publicUrl, isActive: true }
-  }, 200, origin);
-}
-
-async function setFeaturedVideoActive(active: boolean, origin: string) {
-  const existing = await readFeaturedVideo();
-  if (!existing) return json({ error: "Upload a video before publishing it." }, 404, origin);
-  const { data, error } = await adminDb.from("featured_videos")
-    .update({ is_active: active, updated_at: new Date().toISOString() })
-    .eq("id", "main")
-    .select("title,storage_path,is_active,updated_at")
-    .single();
-  if (error) throw error;
-  const { data: publicData } = adminDb.storage.from(FEATURED_VIDEO_BUCKET).getPublicUrl(data.storage_path);
-  return json({
-    success: true,
-    video: {
-      title: data.title,
-      storagePath: data.storage_path,
-      videoUrl: publicData.publicUrl,
-      isActive: data.is_active === true,
-      updatedAt: data.updated_at
-    }
-  }, 200, origin);
-}
-
 async function metrics(origin: string) {
   const today = nairobiMidnightIso();
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -492,44 +350,6 @@ async function metrics(origin: string) {
     .gte("last_seen_at", activeSince).order("last_seen_at", { ascending: false }).limit(20));
   const pending = await run("pending applications", adminDb.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending"));
   const weekly = await run("accounts in past seven days", adminDb.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", week));
-
-  const totalVideos = await run("total video library records", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }));
-  const publishedVideos = await run("published videos", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }).eq("is_published", true));
-  const videosAwaitingReview = await run("creator videos awaiting review", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true })
-    .eq("source_platform", "youtube").eq("is_published", false).eq("file_type", "video/mp4"));
-  const totalVideoComments = await run("total video comments", adminDb.from("ai_learning_video_comments").select("id", { count: "exact", head: true }));
-  const videoCommentsToday = await run("video comments today", adminDb.from("ai_learning_video_comments").select("id", { count: "exact", head: true }).gte("created_at", today));
-  const videosLast7Days = await run("videos added in past seven days", adminDb.from("ai_learning_videos").select("id", { count: "exact", head: true }).gte("created_at", week));
-  const recentVideoRows = await run("recent video library records", adminDb.from("ai_learning_videos")
-    .select("id,title,source_platform,source_channel_name,is_published,file_type,file_size,created_at")
-    .order("created_at", { ascending: false }).limit(10));
-  const videoLibraryForViews = await run("video library titles for view analytics", adminDb.from("ai_learning_videos")
-    .select("id,title,source_platform,source_channel_name,is_published,created_at")
-    .order("created_at", { ascending: false }).limit(500));
-  const videoViewStats = await run("qualified video playback view counts", adminDb.rpc("admin_ai_learning_video_view_counts"));
-  const viewStatsRows = videoViewStats.data ?? [];
-  const viewsByVideoId = new Map(viewStatsRows.map((item: any) => [item.video_id, item]));
-  const videoMetadataById = new Map((videoLibraryForViews.data ?? []).map((item: any) => [item.id, item]));
-  const totalVideoViews = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.view_count || 0), 0);
-  const videoViewsToday = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.views_today || 0), 0);
-  const videoViewsLast7Days = viewStatsRows.reduce((sum: number, item: any) => sum + Number(item.views_last_7_days || 0), 0);
-  const topVideoViews = viewStatsRows.map((item: any) => {
-    const video = videoMetadataById.get(item.video_id) ?? {};
-    return {
-      id: item.video_id,
-      title: (video as any).title ?? "Video no longer in library",
-      source_platform: (video as any).source_platform ?? null,
-      source_channel_name: (video as any).source_channel_name ?? null,
-      is_published: (video as any).is_published === true,
-      view_count: Number(item.view_count || 0),
-      views_today: Number(item.views_today || 0),
-      views_last_7_days: Number(item.views_last_7_days || 0)
-    };
-  }).sort((a: any, b: any) => b.view_count - a.view_count).slice(0, 10);
-  const recentVideosWithViews = (recentVideoRows.data ?? []).map((item: any) => ({
-    ...item,
-    view_count: Number((viewsByVideoId.get(item.id) as any)?.view_count || 0)
-  }));
 
   const recentApplicantIds = Array.from(new Set((recentApps.data ?? []).map((item: any) => item.applicant_id).filter(Boolean)));
   const applicationProfiles = recentApplicantIds.length
@@ -597,18 +417,7 @@ async function metrics(origin: string) {
       applicationsToday: applicationsToday.count ?? 0,
       pendingApplications: pending.count ?? 0,
       accountsLast7Days: weekly.count ?? 0,
-      totalVideos: totalVideos.count ?? 0,
-      publishedVideos: publishedVideos.count ?? 0,
-      videosAwaitingReview: videosAwaitingReview.count ?? 0,
-      totalVideoComments: totalVideoComments.count ?? 0,
-      videoCommentsToday: videoCommentsToday.count ?? 0,
-      videosLast7Days: videosLast7Days.count ?? 0,
-      totalVideoViews,
-      videoViewsToday,
-      videoViewsLast7Days
     },
-    recentVideos: recentVideosWithViews,
-    topVideoViews,
     recentApplications,
     recentAccounts,
     activeUsers,
@@ -648,45 +457,6 @@ Deno.serve(async (req: Request) => {
     if (credential.must_change_password === true && action !== "change-password" && action !== "logout") {
       return json({ error: "Change your temporary password before accessing dashboard data.", mustChangePassword: true }, 403, origin);
     }
-
-    if (action === "featured-video-details") return await featuredVideoDetails(origin);
-    if (action === "featured-video-upload-url") return await createFeaturedVideoUploadUrl(body, origin);
-    if (action === "featured-video-publish") return await publishFeaturedVideo(body, origin);
-    if (action === "featured-video-set-active") return await setFeaturedVideoActive(body.active === true, origin);
-
-
-    if (action === "learning-video-list") {
-      const { data, error } = await adminDb.from("ai_learning_videos")
-        .select("id,title,category,file_type,file_size,is_published,source_video_url,source_channel_name,thumbnail_url,created_at")
-        .eq("source_platform", "youtube")
-        .eq("is_published", false)
-        .eq("file_type", "video/mp4")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw new Error("LEARNING_VIDEO_LIST_FAILED");
-      return json({ videos: data ?? [] }, 200, origin);
-    }
-    if (action === "learning-video-set-published") {
-      const videoId = String(body.videoId || "");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
-        return json({ error: "Invalid video identifier." }, 400, origin);
-      }
-      if (body.isPublished !== true) {
-        return json({ error: "Only an explicit publish action is supported here." }, 400, origin);
-      }
-      const { data, error } = await adminDb.from("ai_learning_videos")
-        .update({ is_published: true, updated_at: new Date().toISOString() })
-        .eq("id", videoId)
-        .eq("source_platform", "youtube")
-        .eq("is_published", false)
-        .eq("file_type", "video/mp4")
-        .select("id,title,is_published,updated_at")
-        .maybeSingle();
-      if (error) throw new Error("LEARNING_VIDEO_PUBLISH_FAILED");
-      if (!data) return json({ error: "The unpublished creator video was not found." }, 404, origin);
-      return json({ success: true, video: data }, 200, origin);
-    }
-
 
     if (action === "candidate-promotions-dashboard") {
       const [{ data: settings, error: settingsError }, { data: promotions, error: promotionsError }] = await Promise.all([
